@@ -1,0 +1,70 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import Navbar from './components/Navbar';
+import HeroSection from './components/HeroSection';
+import FeaturesSection from './components/FeaturesSection';
+import Footer from './components/Footer';
+import DiplomaSearchPage from './pages/index';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import { AuthProvider } from './auth/AuthContext';
+import Onboarding from './pages/Onboarding';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import AIAssistant from './pages/AIAssistant';
+import Colleges from './pages/Colleges';
+import Guide from './pages/Guide';
+import ChangePassword from './pages/ChangePassword';
+import Profile from './pages/Profile';
+import CollegeOptionsGenerator from './components/CollegeOptionsGenerator';
+import Subscription from './pages/Subscription';
+import Cutoffs from './pages/Cutoffs';
+import AdminDashboard from './pages/AdminDashboard';
+import CollegeDetails from './pages/CollegeDetails';
+import SeatMatrix from './pages/SeatMatrix';
+
+export default function App() {
+  const handleSearch = (query) => {
+    // Scroll to search section and trigger search
+    const searchSection = document.getElementById('search-section');
+    if (searchSection) {
+      searchSection.scrollIntoView({ behavior: 'smooth' });
+      // You can also trigger the search functionality here
+    }
+  };
+
+  return (
+    <Router>
+      <AuthProvider>
+        <div className="min-h-screen">
+          <Navbar />
+          <Routes>
+            <Route path="/" element={
+              <>
+                <HeroSection onSearch={handleSearch} />
+                <FeaturesSection />
+              </>
+            } />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/ai" element={<AIAssistant />} />
+            <Route path="/subscription" element={<Subscription />} />
+            <Route path="/change-password" element={<ChangePassword />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/colleges" element={<Colleges />} />
+            <Route path="/colleges/:code" element={<CollegeDetails />} />
+            <Route path="/seat-matrix" element={<SeatMatrix />} />
+            <Route path="/courses" element={<Cutoffs />} />
+            <Route path="/guide" element={<Guide />} />
+            <Route path="/about" element={<CollegeOptionsGenerator />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+          </Routes>
+          <Footer />
+        </div>
+      </AuthProvider>
+    </Router>
+  );
+}

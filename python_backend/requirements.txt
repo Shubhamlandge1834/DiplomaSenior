@@ -1,0 +1,15 @@
+fastapi
+langchain
+langchain_core
+langgraph
+pydantic
+python-dotenv
+typing_extensions
+uvicorn
+langchain-community
+langchain-google-genai
+pypdf
+faiss-cpu
+cohere
+python-multipart
+langchain-text-splitters

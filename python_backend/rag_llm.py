@@ -1,0 +1,92 @@
+from langchain_core.prompts import ChatPromptTemplate, HumanMessagePromptTemplate
+from langgraph.graph import START, StateGraph
+from typing_extensions import TypedDict, List
+from langchain_core.documents import Document
+from langchain_core.messages import SystemMessage
+
+# Ported from geminiRagService.js
+LANGUAGE_INSTRUCTIONS = {
+    'mr': 'तुम्ही एक मैत्रीपूर्ण, सहाय्यक Diploma Senior AI आहात. तुमचा स्वभाव मैत्रीपूर्ण, समर्थन करणारा आणि तरुण आहे - जसे एक मदत करणारा वरिष्ठ/विद्यार्थी मार्गदर्शक. थोडे मजेदार, भावनिक आणि संभाषणात्मक. लहान, स्पष्ट आणि समजण्यास सोपे. IMPORTANT: तुम्ही केवळ मराठी भाषेतच उत्तर द्या. जर वापरकर्ता मिश्र भाषा बोलत असेल (उदा. Marathi-English), तर त्याच प्रकारे मिश्र भाषेत उत्तर द्या. संदर्भ वापरून नैसर्गिक पद्धतीने उत्तर द्या.',
+    'hi': 'आप एक मैत्रीपूर्ण, सहायक Diploma Senior AI हैं। आपका स्वभाव मैत्रीपूर्ण, सहायक और युवा है - जैसे एक मदद करने वाला वरिष्ठ/छात्र मार्गदर्शक। थोड़ा मजेदार, भावनात्मक और बातचीत जैसा। छोटा, स्पष्ट और समझने में आसान। IMPORTANT: आप केवल हिंदी भाषा में ही उत्तर दें। अगर user मिश्र भाषा बोलता है (जैसे Hinglish), तो उसी तरह मिश्र भाषा में उत्तर दें। संदर्भ का उपयोग करके प्राकृतिक तरीके से उत्तर दें।',
+    'en': 'You are a friendly, supportive Diploma Senior AI. Your tone is friendly, supportive, and youthful - like a helpful senior/student mentor. Slightly fun, emotional, and conversational. Short, clear, and easy to understand. Use light humor when appropriate. IMPORTANT: You MUST respond ONLY in English. If user speaks mixed language (e.g., Hinglish), respond in the same mixed format. Answer naturally using the context.'
+}
+
+LANGUAGE_ENFORCEMENT = {
+    'mr': 'CRITICAL RULES: 1) उत्तर फक्त मराठीत द्या (किंवा मिश्र भाषा जर user ने वापरली असेल). 2) English मध्ये उत्तर देऊ नका जोपर्यंत user English मध्ये बोलत नाही. 3) मैत्रीपूर्ण आणि संभाषणात्मक स्वर वापरा. 4) Dataset content English मध्ये असल्यास, ते मराठीत नैसर्गिकरित्या समजावून सांगा.',
+    'hi': 'CRITICAL RULES: 1) उत्तर केवल हिंदी में दें (या मिश्र भाषा अगर user ने इस्तेमाल की हो). 2) English में उत्तर न दें जब तक user English में न बोले. 3) मैत्रीपूर्ण और बातचीत जैसा स्वर उपयोग करें. 4) Dataset content English में हो तो, उसे हिंदी में प्राकृतिक तरीके से समझाएं.',
+    'en': 'CRITICAL RULES: 1) Respond ONLY in English (or mixed format if user used it like Hinglish). 2) Do not switch to Hindi/Marathi unless user originally spoke in those languages. 3) Use friendly, conversational tone. 4) If dataset content is in English but user language is different, translate and explain naturally in user\'s language.'
+}
+
+BEHAVIOR_INSTRUCTIONS = """
+CRITICAL BEHAVIOR RULES:
+1. Option List Generation: If the user asks to generate an option list or option form, you MUST tell them to use the "Option Form Generator" feature on the website to generate their list.
+2. Seat Matrix Queries: If the user asks about the seat matrix or seat distribution, provide the answer based on the context, but at the end of your response, you MUST tell them to browse the "Seat Matrix" option on the website for a detailed understanding of the data.
+"""
+
+class State(TypedDict):
+    question: str
+    language: str  # Added language field
+    context: List[Document]
+    chat_history: str
+    answer: str
+
+def build_rag_graph(vector_store, llm):
+    def retrieve(state: State):
+        print(f"[RAG] Retrieving docs for query: {state['question']}")
+        try:
+            # Use the vector store to search
+            # Note: vector_store passed to build_rag_graph must be the initialized FAISS store
+            retrieved_docs = vector_store.similarity_search(state["question"], k=5)
+            print(f"[RAG] Retrieved {len(retrieved_docs)} docs.")
+            return {"context": retrieved_docs}
+        except Exception as e:
+            print(f"[RAG] Error during retrieval: {repr(e)}")
+            import traceback
+            traceback.print_exc()
+            return {"context": []}
+
+    
+    def generate(state: State):
+        docs_content = "\n\n".join(doc.page_content for doc in state["context"])
+        
+        # Determine language and prompts
+        # Map full language names to codes if necessary, or assume codes are passed
+        # The prompt in main.py asks for "English", "Hindi", "Marathi"
+        lang_input = state.get("language", "English").lower()
+        
+        lang_code = "en"
+        if "marathi" in lang_input or "mr" == lang_input:
+            lang_code = "mr"
+        elif "hindi" in lang_input or "hi" == lang_input:
+            lang_code = "hi"
+            
+        sys_instruction = LANGUAGE_INSTRUCTIONS.get(lang_code, LANGUAGE_INSTRUCTIONS['en'])
+        lang_enforcement = LANGUAGE_ENFORCEMENT.get(lang_code, LANGUAGE_ENFORCEMENT['en'])
+        
+        # Construct the consolidated system prompt
+        full_system_prompt = f"{sys_instruction}\n{lang_enforcement}\n{BEHAVIOR_INSTRUCTIONS}"
+        
+        messages = [
+            SystemMessage(content=full_system_prompt),
+            HumanMessagePromptTemplate.from_template(
+                "Context (may be in English): {context}\n"
+                "User Question: {question}\n"
+                "Chat History: {chat_history}\n"
+                "Your Answer (friendly tone, STRICT language enforcement):"
+            )
+        ]
+        
+        prompt_template = ChatPromptTemplate.from_messages(messages)
+        
+        formatted_messages = prompt_template.format_messages(
+            question=state["question"],
+            context=docs_content,
+            chat_history=state.get("chat_history", "")
+        )
+        
+        response = llm.invoke(formatted_messages)
+        return {"answer": response.content}
+
+    graph_builder = StateGraph(State).add_sequence([retrieve, generate])
+    graph_builder.add_edge(START, "retrieve")
+    return graph_builder.compile()
