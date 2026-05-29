@@ -393,9 +393,9 @@ export default function CollegeOptionsGenerator() {
             <button
               onClick={generateOptions}
               disabled={isGenerating}
-              className={`w-full px-4 py-3 rounded-xl text-white font-semibold transition-colors ${isGenerating
+              className={`w-full px-4 py-3 rounded-xl text-white font-bold transition-all shadow-md hover:shadow-lg ${isGenerating
                 ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700'
+                : 'bg-blue-600 hover:bg-blue-700 active:scale-95'
                 }`}
             >
               {isGenerating ? 'Generating...' : 'Generate Option Form'}
@@ -457,7 +457,7 @@ export default function CollegeOptionsGenerator() {
                       <div className="text-sm mb-3">Upgrade to Premium to view all {options.length} options</div>
                       <button
                         onClick={() => navigate('/subscription')}
-                        className="px-6 py-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-lg hover:from-yellow-600 hover:to-orange-600 font-semibold animate-pulse"
+                        className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold transition-all shadow-md hover:shadow-lg animate-pulse"
                       >
                         Get Premium Access
                       </button>

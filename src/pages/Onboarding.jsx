@@ -6,12 +6,12 @@ import rawData from '../data/final_json.json';
 export default function Onboarding() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [showWarningModal, setShowWarningModal] = useState(true);
   const [form, setForm] = useState({
     diplomaCollege: '',
     diplomaStatus: '', // 'Completed' or 'Pursuing'
     passingYear: '',
-    tenthRollNo: '',
-    tenthMarks: '',
+    dob: '',
     totalMarks: '',
     obtainedMarks: '',
     percentage: '',
@@ -38,6 +38,17 @@ export default function Onboarding() {
     return (Math.round((o / t) * 10000) / 100).toFixed(2);
   }
 
+  const handleDobChange = (e) => {
+    let value = e.target.value;
+    value = value.replace(/\D/g, ''); // Keep only numbers
+    if (value.length > 2 && value.length <= 4) {
+      value = `${value.slice(0, 2)}/${value.slice(2)}`;
+    } else if (value.length > 4) {
+      value = `${value.slice(0, 2)}/${value.slice(2, 4)}/${value.slice(4, 8)}`;
+    }
+    setForm(f => ({ ...f, dob: value }));
+  };
+
   useEffect(() => {
     const computed = computePercent(form.totalMarks, form.obtainedMarks);
     if (computed) setForm(f => ({ ...f, percentage: computed }));
@@ -46,6 +57,36 @@ export default function Onboarding() {
   async function submit(e) {
     e.preventDefault();
     setError('');
+
+    // Verify DOB format (DD/MM/YYYY)
+    const dobRegex = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/;
+    if (!dobRegex.test(form.dob)) {
+      setError('Date of Birth must be in the format DD/MM/YYYY (e.g., 28/05/2004)');
+      return;
+    }
+
+    // Verify total marks, obtained marks, and percentage (should not go beyond 100%)
+    if (form.diplomaStatus === 'Completed') {
+      const total = Number(form.totalMarks);
+      const obtained = Number(form.obtainedMarks);
+      const pct = Number(form.percentage);
+
+      if (total <= 0) {
+        setError('Diploma Total Marks must be greater than 0');
+        return;
+      }
+      if (obtained < 0) {
+        setError('Obtained Marks cannot be negative');
+        return;
+      }
+      if (obtained > total || pct > 100) {
+        setError('Obtained Marks cannot be greater than Total Marks (percentage cannot exceed 100%)');
+        return;
+      }
+    }
+
+    const confirmSave = window.confirm("Please make sure all details are valid. They will be required for password reset and cannot be updated later. Do you want to save your profile?");
+    if (!confirmSave) return;
     try {
       const res = await fetch('/api/profile', {
         method: 'POST',
@@ -65,11 +106,52 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="pt-20 min-h-screen flex items-center justify-center bg-gradient-to-b from-blue-50 to-white px-4">
-      <div className="w-full max-w-lg bg-white p-6 rounded-xl shadow-lg border border-gray-200">
-        <h1 className="text-2xl font-bold mb-2 text-gray-900">Complete your profile</h1>
-        <div className="mb-3 p-3 text-center text-red-700 bg-red-50 border border-red-200 rounded-lg font-semibold">Please review details carefully. After submission these details cannot be modified.</div>
-        {error && <div className="mb-3 text-red-600 text-sm">{error}</div>}
+    <div className="pt-20 min-h-screen flex items-center justify-center bg-gradient-to-b from-blue-50 to-white px-4 relative">
+      {/* Premium Toggle Warning Modal */}
+      {showWarningModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-red-100 overflow-hidden transform transition-all duration-300 scale-100">
+            <div className="bg-gradient-to-r from-red-500 to-orange-500 p-6 text-white text-center">
+              <div className="text-4xl mb-2 animate-bounce">⚠️</div>
+              <h2 className="text-xl font-bold">Important Security Notice</h2>
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-gray-600 text-sm leading-relaxed">
+                Please provide Valid data
+              </p>
+              <div className="bg-red-50 border-l-4 border-red-500 p-4 text-red-800 text-sm md:text-base font-extrabold rounded-r-lg leading-relaxed shadow-sm">
+                These details will be strictly required for future Password Resets and cannot be modified after submission.
+              </div>
+              <button 
+                type="button"
+                onClick={() => setShowWarningModal(false)}
+                className="w-full py-3 bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white font-bold rounded-xl transition duration-200 shadow-md hover:shadow-lg focus:outline-none"
+              >
+                I Understand, Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="w-full max-w-lg bg-white p-6 rounded-xl shadow-lg border border-gray-200 z-10">
+        <div className="flex justify-between items-center mb-4 border-b pb-3">
+          <h1 className="text-xl font-bold text-gray-900">Complete your profile</h1>
+          <style>{`
+            @keyframes strongBlink {
+              0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+              50% { opacity: 0.5; transform: scale(0.96); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+            }
+          `}</style>
+          <button 
+            type="button"
+            onClick={() => setShowWarningModal(true)}
+            className="text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-full flex items-center gap-1 transition"
+            style={{ animation: 'strongBlink 1.2s infinite ease-in-out' }}
+          >
+            ⚠️ Caution
+          </button>
+        </div>
         <form onSubmit={submit} className="grid grid-cols-1 gap-3">
 
           <div className="space-y-1">
@@ -92,13 +174,16 @@ export default function Onboarding() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700">10th Marks (Out of 500) <span className="text-red-500">*</span></label>
-            <input className="w-full border rounded-lg px-3 py-2" placeholder="Obtained marks" type="number" value={form.tenthMarks} onChange={e => setForm({ ...form, tenthMarks: e.target.value })} />
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700">10th Board Roll No <span className="text-red-500">*</span></label>
-            <input className="w-full border rounded-lg px-3 py-2" placeholder="Enter roll number" value={form.tenthRollNo} onChange={e => setForm({ ...form, tenthRollNo: e.target.value })} />
+            <label className="text-sm font-medium text-gray-700">Date of Birth (DOB) (DD/MM/YYYY) <span className="text-red-500">*</span></label>
+            <input 
+              className="w-full border rounded-lg px-3 py-2" 
+              type="text" 
+              placeholder="DD/MM/YYYY" 
+              maxLength="10"
+              value={form.dob} 
+              onChange={handleDobChange} 
+              required 
+            />
           </div>
 
           {/* Conditional Fields for Completed Diploma Marks ONLY */}
@@ -143,9 +228,21 @@ export default function Onboarding() {
             </div>
           </div>
 
+          {error && (
+            <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg text-center font-semibold animate-shake">
+              ⚠️ {error}
+            </div>
+          )}
           <button className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 mt-2 font-semibold">Save Profile</button>
+          <button 
+            type="button"
+            onClick={() => setShowWarningModal(true)}
+            className="w-full text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 py-2.5 rounded-lg flex items-center justify-center gap-1 transition"
+            style={{ animation: 'strongBlink 1.2s infinite ease-in-out' }}
+          >
+            ⚠️ Caution
+          </button>
         </form>
-        <div className="mt-3 p-3 text-center text-red-700 bg-red-50 border border-red-200 rounded-lg font-semibold">Confirm once more: these records will be locked post submission.</div>
       </div>
     </div>
   );

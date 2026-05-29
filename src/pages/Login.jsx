@@ -9,7 +9,42 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
+  const { user, loading: authLoading, login } = useAuth();
+
+  React.useEffect(() => {
+    if (!authLoading && user) {
+      if (user.role === 'admin') {
+        navigate('/admin');
+      } else {
+        fetch('/api/profile', { credentials: 'include' })
+          .then(res => {
+            if (res.ok) return res.json();
+            throw new Error();
+          })
+          .then(data => {
+            if (!data.profile || !data.profile.diploma_college) {
+              navigate('/onboarding');
+            } else {
+              navigate('/');
+            }
+          })
+          .catch(() => {
+            navigate('/');
+          });
+      }
+    }
+  }, [user, authLoading, navigate]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-blue-50 to-white px-4">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-blue-900 font-semibold animate-pulse">Verifying session...</p>
+        </div>
+      </div>
+    );
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -43,18 +78,7 @@ export default function Login() {
   }
 
   return (
-    <div className="pt-20 min-h-screen bg-gradient-to-b from-blue-50 to-white px-4">
-      <div className="max-w-3xl mx-auto mb-6">
-        <div className="p-6 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 to-purple-50 text-blue-900 text-center">
-          <div className="flex items-center justify-center gap-3 mb-2">
-            <span className="text-2xl">🔒</span>
-            <h2 className="text-xl md:text-2xl font-bold">Secure Login Required</h2>
-          </div>
-          <p className="text-sm md:text-base text-blue-800">
-            Access advanced filters, sorting, personalized tools, and premium insights after signing in.
-          </p>
-        </div>
-      </div>
+    <div className="pt-40 pb-20 min-h-screen bg-gradient-to-b from-blue-50 to-white px-4">
       <div className="w-full max-w-lg mx-auto bg-white p-8 rounded-2xl shadow-xl border border-gray-200">
         <h1 className="text-3xl font-extrabold mb-3 text-gray-900">Welcome back</h1>
         {location.state?.reason === 'filters' && (
@@ -62,7 +86,15 @@ export default function Login() {
             To access advanced filters and sorting, please sign in to your account.
           </div>
         )}
-        {error && <div className="mb-3 text-red-600 text-sm md:text-base">{error}</div>}
+        {error && (
+          <div className="mb-4 p-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 shadow-sm animate-shake">
+            <span className="text-xl">⚠️</span>
+            <div className="flex-1">
+              <p className="font-bold">Login Failed</p>
+              <p className="text-xs text-red-600 mt-0.5">{error}. Please verify your email and password, and try again.</p>
+            </div>
+          </div>
+        )}
         <form onSubmit={submit} className="space-y-4">
           <input
             className="w-full border rounded-lg px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"

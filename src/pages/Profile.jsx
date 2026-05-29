@@ -213,7 +213,10 @@ export default function Profile() {
                   }
                 </p>
                 {!isPremium && (
-                  <button className="w-full px-4 py-3 bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold rounded-xl hover:from-yellow-600 hover:to-orange-600 transform hover:scale-105 transition-all duration-200">
+                  <button 
+                    onClick={() => navigate('/subscription')}
+                    className="w-full px-4 py-3 bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold rounded-xl hover:from-yellow-600 hover:to-orange-600 transform hover:scale-105 transition-all duration-200"
+                  >
                     Upgrade to Premium
                   </button>
                 )}

@@ -693,7 +693,7 @@ export default function DiplomaSearchPage() {
             </div>
             <div className="mt-6">
               <button
-                onClick={() => { if (!user) { navigate('/login'); } else { navigate('/subscription'); } }}
+                onClick={() => { if (!user) { navigate('/login'); } else { navigate('/ai'); } }}
                 className="px-6 py-3 rounded-xl bg-purple-600 text-white font-semibold shadow hover:bg-purple-700 text-base"
               >
                 Proceed

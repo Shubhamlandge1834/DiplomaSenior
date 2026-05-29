@@ -75,7 +75,12 @@ export default function Colleges() {
   }, [colleges, searchQuery]);
 
   const totalPages = Math.ceil(filteredColleges.length / perPage);
-  const current = filteredColleges.slice((page - 1) * perPage, page * perPage);
+  const current = useMemo(() => {
+    if (!user) {
+      return filteredColleges.slice(0, 5);
+    }
+    return filteredColleges.slice((page - 1) * perPage, page * perPage);
+  }, [user, filteredColleges, page, perPage]);
   const [openIdx, setOpenIdx] = useState(null);
 
   useEffect(() => { setOpenIdx(null); }, [page]);
@@ -117,38 +122,56 @@ export default function Colleges() {
                 </div>
               ) : (
                 current.map((item, idx) => {
-                const isOpen = openIdx === idx;
-                return (
-                  <div key={item.code} className="border border-gray-200 rounded-xl bg-gray-50 shadow-sm">
-                    <button
-                      onClick={() => setOpenIdx(isOpen ? null : idx)}
-                      className="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-100 transition-colors"
-                    >
-                      <div className="flex items-center gap-3 text-left">
-                        <span className="px-2 py-0.5 rounded textxs font-medium bg-blue-100 text-blue-700 border border-blue-200 text-nowrap">
-                          {item.code}
-                        </span>
-                        <span className="font-medium text-gray-900">{item.name}</span>
-                      </div>
-                      <span className="text-gray-500 text-xl ml-2">{isOpen ? '−' : '+'}</span>
-                    </button>
-                    {isOpen && (
-                      <div className="px-4 pb-4 text-sm text-gray-700">
-                        <p className="mb-3">Explore programs, cut-offs, seat matrix, and more for this college.</p>
-                        <button
-                          onClick={() => navigate(`/colleges/${item.code}`)}
-                          className="inline-block px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                        >
-                          View College Details
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              }))}
+                  const isOpen = openIdx === idx;
+                  const isBlurred = !user && idx >= 3;
+                  return (
+                    <div key={item.code} className={`border border-gray-200 rounded-xl bg-gray-50 shadow-sm transition-all ${isBlurred ? 'blur-[3px] select-none pointer-events-none' : ''}`}>
+                      <button
+                        onClick={() => !isBlurred && setOpenIdx(isOpen ? null : idx)}
+                        className="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-100 transition-colors"
+                        disabled={isBlurred}
+                      >
+                        <div className="flex items-center gap-3 text-left">
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-700 border border-blue-200 text-nowrap">
+                            {item.code}
+                          </span>
+                          <span className="font-medium text-gray-900">{item.name}</span>
+                        </div>
+                        <span className="text-gray-500 text-xl ml-2">{isOpen ? '−' : '+'}</span>
+                      </button>
+                      {isOpen && !isBlurred && (
+                        <div className="px-4 pb-4 text-sm text-gray-700">
+                          <p className="mb-3">Explore programs, cut-offs, seat matrix, and more for this college.</p>
+                          <button
+                            onClick={() => navigate(`/colleges/${item.code}`)}
+                            className="inline-block px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                          >
+                            View College Details
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }))}
             </div>
 
-            {totalPages > 1 && (
+            {/* Locked Overlay for Premium Access */}
+            {!user && filteredColleges.length > 3 && (
+              <div className="mt-8 p-6 rounded-2xl border border-blue-100 bg-blue-50 text-blue-900 text-center max-w-xl mx-auto shadow-md space-y-3">
+                <div className="font-semibold text-lg">🔒 Login Required for Full Results</div>
+                <div className="text-sm">
+                  Showing first 5 colleges. Login to search and explore all <strong className="text-blue-700">{filteredColleges.length}</strong> participating institutions.
+                </div>
+                <button
+                  onClick={() => navigate('/login')}
+                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold transition-all shadow-md hover:shadow-lg"
+                >
+                  Login to Continue
+                </button>
+              </div>
+            )}
+
+            {user && totalPages > 1 && (
               <div className="flex justify-center items-center space-x-2 mt-6">
                 <button
                   disabled={page === 1}

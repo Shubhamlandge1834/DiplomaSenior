@@ -3,13 +3,22 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
 export default function AdminDashboard() {
-    const { user, logout } = useAuth();
+    const { user, loading: authLoading, logout } = useAuth();
     const navigate = useNavigate();
-    const [activeTab, setActiveTab] = useState('users'); // users, payments, alerts
+    const [activeTab, setActiveTab] = useState('overview'); // overview, users, payments, alerts, knowledgeBase, testChatbot
+
+    useEffect(() => {
+        if (!authLoading) {
+            if (!user || user.role !== 'admin') {
+                navigate('/login');
+            }
+        }
+    }, [user, authLoading, navigate]);
 
     // Data States
     const [users, setUsers] = useState([]);
     const [payments, setPayments] = useState([]);
+    const [paymentSearch, setPaymentSearch] = useState('');
     const [loading, setLoading] = useState(false);
 
     // Alert State
@@ -32,30 +41,68 @@ export default function AdminDashboard() {
     const [uploadFile, setUploadFile] = useState(null);
     const [newText, setNewText] = useState({ title: '', content: '' });
 
-    // Test Chatbot State
-    const [chatMessages, setChatMessages] = useState([]);
-    const [chatInput, setChatInput] = useState('');
-    const [chatLoading, setChatLoading] = useState(false);
+    const [newAdmin, setNewAdmin] = useState({ email: '', password: '' });
+    const [adminSubmitting, setAdminSubmitting] = useState(false);
+    const [adminStatus, setAdminStatus] = useState('');
+    const [admins, setAdmins] = useState([]);
+    const [adminActionStatus, setAdminActionStatus] = useState('');
 
     useEffect(() => {
-        if (activeTab === 'users') fetchUsers();
-        if (activeTab === 'payments') fetchPayments();
-        if (activeTab === 'knowledgeBase') fetchFiles();
-    }, [activeTab, sortBy, sortOrder]);
-
-    async function fetchUsers() {
-        setLoading(true);
-        try {
-            const res = await fetch(`/api/admin/users?sortBy=${sortBy}&order=${sortOrder}`, { credentials: 'include' });
-            if (!res.ok) throw new Error('Failed');
-            const data = await res.json();
-            setUsers(data.users || []);
-        } catch (e) {
-            console.error(e);
-        } finally {
-            setLoading(false);
+        // Load data based on the active tab
+        if (activeTab === 'overview') {
+            fetchUsers();
+            fetchPayments();
+        } else if (activeTab === 'users') {
+            fetchUsers();
+        } else if (activeTab === 'payments') {
+            fetchPayments();
+        } else if (activeTab === 'knowledgeBase') {
+            fetchFiles();
         }
+        // add more cases as needed for other tabs
+    }, [activeTab]);
+
+    // Fetch admins on component mount for initial load
+    useEffect(() => {
+        fetchAdmins();
+    }, []);
+
+
+async function fetchUsers() {
+    setLoading(true);
+    try {
+        const res = await fetch(`/api/admin/users?sortBy=${sortBy}&order=${sortOrder}`, { credentials: 'include' });
+        if (!res.ok) throw new Error('Failed');
+        const data = await res.json();
+        setUsers(data.users || []);
+    } catch (e) {
+        console.error(e);
+    } finally {
+        setLoading(false);
     }
+}
+
+async function handleDeleteUser(userId) {
+    if (!window.confirm("Are you sure you want to delete this user? This will remove all their profile, coins, and payment data as well.")) return;
+    try {
+        const res = await fetch('/api/admin/delete-user', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ userId })
+        });
+        if (res.ok) {
+            alert('User deleted successfully');
+            fetchUsers();
+        } else {
+            const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+            alert(`Failed to delete user: ${data.error || res.statusText}`);
+        }
+    } catch (e) {
+        console.error(e);
+        alert(`Error: ${e.message}`);
+    }
+}
 
     async function fetchPayments() {
         setLoading(true);
@@ -107,19 +154,33 @@ export default function AdminDashboard() {
         }
     }
 
-    async function fetchFiles() {
-        setLoading(true);
+    async function fetchAdmins() {
         try {
-            const res = await fetch('/api/admin/files', { credentials: 'include' });
-            if (!res.ok) throw new Error('Failed');
-            const data = await res.json();
-            setFiles(data.files || []);
+            const res = await fetch('/api/admin/list-admins', { credentials: 'include' });
+            if (res.ok) {
+                const data = await res.json();
+                setAdmins(data.admins || []);
+            } else {
+                console.error('Failed to fetch admins');
+            }
         } catch (e) {
             console.error(e);
-        } finally {
-            setLoading(false);
         }
     }
+async function fetchFiles() {
+    setLoading(true);
+    try {
+        const res = await fetch('/api/admin/files', { credentials: 'include' });
+        if (!res.ok) throw new Error('Failed');
+        const data = await res.json();
+        setFiles(data.files || []);
+    } catch (e) {
+        console.error(e);
+    } finally {
+        setLoading(false);
+    }
+}
+
 
     async function handleUpload(e) {
         e.preventDefault();
@@ -214,77 +275,147 @@ export default function AdminDashboard() {
         }
     }
 
-    async function handleSendMessage(e) {
-        e.preventDefault();
-        if (!chatInput.trim()) return;
-
-        const userMessage = { role: 'user', content: chatInput };
-        setChatMessages(prev => [...prev, userMessage]);
-        setChatInput('');
-        setChatLoading(true);
-
+    async function handleDeleteAdmin(adminId) {
+        const securityKey = prompt('Enter security key to delete admin:');
+        if (!securityKey) {
+            setAdminActionStatus('Deletion cancelled');
+            return;
+        }
         try {
-            const res = await fetch('http://localhost:8000/api/chat', {
+            const res = await fetch('/api/admin/delete-admin', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: chatInput })
+                credentials: 'include',
+                body: JSON.stringify({ adminId, securityKey })
             });
-
             if (res.ok) {
-                const data = await res.json();
-                const botMessage = { role: 'assistant', content: data.response || 'No response' };
-                setChatMessages(prev => [...prev, botMessage]);
+                setAdminActionStatus('Admin deleted successfully');
+                // Refresh admin list
+                fetchAdmins();
             } else {
-                const botMessage = { role: 'assistant', content: 'Error: Failed to get response from chatbot' };
-                setChatMessages(prev => [...prev, botMessage]);
+                const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+                setAdminActionStatus(`Failed to delete admin: ${data.error || res.statusText}`);
             }
         } catch (e) {
             console.error(e);
-            const botMessage = { role: 'assistant', content: `Error: ${e.message}` };
-            setChatMessages(prev => [...prev, botMessage]);
-        } finally {
-            setChatLoading(false);
+            setAdminActionStatus(`Error: ${e.message}`);
         }
+    }
+async function handleAddAdmin(e) {
+    e.preventDefault();
+    setAdminSubmitting(true);
+    try {
+        const res = await fetch('/api/admin/add-admin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(newAdmin)
+        });
+        if (res.ok) {
+            setAdminStatus('Admin added successfully');
+            setNewAdmin({ email: '', password: '' });
+            // Refresh admin list after addition
+            fetchAdmins();
+        } else {
+            const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+            setAdminStatus(`Failed: ${data.error || res.statusText}`);
+        }
+    } catch (e) {
+        console.error(e);
+        setAdminStatus(`Error: ${e.message}`);
+    } finally {
+        setAdminSubmitting(false);
+    }
+}
+
+    if (authLoading) {
+        return (
+            <div className="flex h-screen items-center justify-center bg-gray-50 font-sans">
+                <div className="flex flex-col items-center gap-3">
+                    <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                    <p className="text-gray-500 text-sm font-medium">Verifying Administrator Session...</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (!user || user.role !== 'admin') {
+        return null;
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 pb-10">
-            {/* Header */}
-            <div className="bg-white shadow">
-                <div className="max-w-7xl mx-auto px-4 py-6 flex justify-between items-center">
-                    <div>
-                        <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-                        <p className="text-gray-500">Welcome, {user?.fullName || 'Admin'}</p>
+        <div className="flex h-screen bg-gray-100 overflow-hidden font-sans">
+            {/* Sidebar */}
+            <aside className="w-64 bg-white border-r border-gray-200 flex flex-col z-20 flex-shrink-0">
+                <div className="p-6 border-b border-gray-200 flex items-center gap-2 mb-4">
+                  <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center text-white font-bold">
+                    🎓
+                  </div>
+                  <span className="text-xl font-bold tracking-tight text-gray-800">DiplomaSenior</span>
+                </div>
+
+                <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1 custom-scrollbar">
+                    {['overview', 'users', 'payments', 'alerts', 'knowledgeBase', 'addAdmin'].map(tab => (
+                        <button
+                            key={tab}
+                            onClick={() => setActiveTab(tab)}
+                            className={`w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${activeTab === tab ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'}`}
+                        >
+                            {tab === 'addAdmin' ? 'Add Admin' : tab === 'knowledgeBase' ? 'Knowledge Base' : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                        </button>
+                    ))}
+                </nav>
+
+                <div className="p-4 border-t border-gray-200">
+                    <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-700">
+                            {user?.fullName?.charAt(0) || 'A'}
+                        </div>
+                        <div className="overflow-hidden">
+                            <p className="text-sm font-medium text-gray-900 truncate">{user?.fullName || 'Admin'}</p>
+                            <p className="text-xs text-gray-500">Administrator</p>
+                        </div>
                     </div>
                     <button
                         onClick={async () => { await logout(); navigate('/login'); }}
-                        className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg"
+                        className="w-full flex items-center justify-center gap-2 text-sm text-gray-600 hover:text-red-600 hover:bg-red-50 py-2 rounded-lg transition-colors"
                     >
                         Logout
                     </button>
                 </div>
-            </div>
+            </aside>
 
-            {/* Tabs */}
-            <div className="max-w-7xl mx-auto px-4 mt-6">
-                <div className="flex space-x-4 border-b border-gray-200">
-                    {['users', 'payments', 'alerts', 'knowledgeBase', 'testChatbot'].map(tab => (
-                        <button
-                            key={tab}
-                            onClick={() => setActiveTab(tab)}
-                            className={`py-3 px-6 font-medium text-sm transition-colors ${activeTab === tab
-                                ? 'border-b-2 border-blue-600 text-blue-600'
-                                : 'text-gray-500 hover:text-gray-700'
-                                }`}
-                        >
-                            {tab === 'testChatbot' ? 'Test Chatbot' : tab === 'knowledgeBase' ? 'Knowledge Base' : tab.charAt(0).toUpperCase() + tab.slice(1)}
-                        </button>
-                    ))}
-                </div>
-            </div>
+            {/* Main Content Area */}
+            <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-gray-50">
+                {/* Header Navbar */}
+                <header className="bg-white border-b border-gray-200 h-16 flex items-center px-8 justify-between flex-shrink-0 z-10">
+                    <h1 className="text-2xl font-bold text-gray-800 capitalize">
+                        {activeTab === 'knowledgeBase' ? 'Knowledge Base' : activeTab}
+                    </h1>
+                </header>
 
-            {/* Content */}
-            <div className="max-w-7xl mx-auto px-4 mt-6">
+                <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+                    {/* Overview Tab Content */}
+                    {activeTab === 'overview' && (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col items-center justify-center text-center">
+                                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Total Students</h3>
+                                <p className="text-4xl font-bold text-gray-900">{users.length}</p>
+                            </div>
+                            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col items-center justify-center text-center">
+                                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Paid Students</h3>
+                                <p className="text-4xl font-bold text-gray-900">
+                                    {new Set(payments.filter(p => p.status === 'completed').map(p => p.user_id)).size}
+                                </p>
+                            </div>
+                            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col items-center justify-center text-center">
+                                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Total Collection</h3>
+                                <p className="text-4xl font-bold text-gray-900">
+                                    ₹{payments.filter(p => p.status === 'completed').reduce((sum, p) => sum + parseFloat(p.amount), 0)}
+                                </p>
+                            </div>
+                        </div>
+                    )}
                 {activeTab === 'users' && (
                     <div className="bg-white rounded-xl shadow p-6">
                         <div className="flex justify-between items-center mb-4">
@@ -333,12 +464,19 @@ export default function AdminDashboard() {
                                             <td className="p-3">{u.percentage || '-'}</td>
                                             <td className="p-3">{u.passing_year || '-'}</td>
                                             <td className="p-3">{u.diploma_status || '-'}</td>
-                                            <td className="p-3">
+                                            <td className="p-3 flex items-center gap-3">
                                                 <button
                                                     onClick={() => openUserDetails(u.id)}
                                                     className="text-blue-600 hover:underline"
                                                 >
                                                     Detail
+                                                </button>
+                                                <span className="text-gray-300">|</span>
+                                                <button
+                                                    onClick={() => handleDeleteUser(u.id)}
+                                                    className="text-red-600 hover:underline"
+                                                >
+                                                    Delete
                                                 </button>
                                             </td>
                                         </tr>
@@ -351,7 +489,18 @@ export default function AdminDashboard() {
 
                 {activeTab === 'payments' && (
                     <div className="bg-white rounded-xl shadow p-6">
-                        <h2 className="text-xl font-bold mb-4">Payment History ({payments.length})</h2>
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                            <h2 className="text-xl font-bold">Payment History ({payments.length})</h2>
+                            <div className="w-full md:w-80">
+                                <input
+                                    type="text"
+                                    placeholder="Search by name, email, or plan..."
+                                    value={paymentSearch}
+                                    onChange={(e) => setPaymentSearch(e.target.value)}
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                                />
+                            </div>
+                        </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse">
                                 <thead>
@@ -365,7 +514,16 @@ export default function AdminDashboard() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {payments.map(p => (
+                                    {payments
+                                        .filter(p => {
+                                            const term = paymentSearch.toLowerCase();
+                                            return (
+                                                p.full_name?.toLowerCase().includes(term) ||
+                                                p.email?.toLowerCase().includes(term) ||
+                                                p.plan_name?.toLowerCase().includes(term)
+                                            );
+                                        })
+                                        .map(p => (
                                         <tr key={p.id} className="border-b hover:bg-gray-50">
                                             <td className="p-3">
                                                 <div className="font-semibold">{p.full_name}</div>
@@ -409,6 +567,7 @@ export default function AdminDashboard() {
                                     <option value="normal">All Normal Users</option>
                                     <option value="subscription">Premium/Subscribed Users</option>
                                     <option value="passing_year">Sorted by Passing Year (Recent)</option>
+                                    <option value="pursuing">Students Pursuing Diploma</option>
                                 </select>
                             </div>
 
@@ -535,67 +694,83 @@ export default function AdminDashboard() {
                     </div>
                 )}
 
-                {activeTab === 'testChatbot' && (
-                    <div className="bg-white rounded-xl shadow p-6 max-w-4xl mx-auto">
-                        <h2 className="text-xl font-bold mb-6">Test Chatbot</h2>
-
-                        {/* Chat Messages */}
-                        <div className="border rounded-lg p-4 h-96 overflow-y-auto mb-4 bg-gray-50">
-                            {chatMessages.length === 0 ? (
-                                <div className="text-center text-gray-500 mt-20">
-                                    <p className="text-lg">No messages yet</p>
-                                    <p className="text-sm">Send a message to test the chatbot</p>
-                                </div>
+                {/* Add Admin Form */}
+                {activeTab === 'addAdmin' && (
+                    <div className="bg-white rounded-xl shadow p-6 max-w-lg mx-auto">
+                        <h2 className="text-xl font-bold mb-4">Add New Admin</h2>
+                        <form onSubmit={handleAddAdmin} className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                <input
+                                    type="email"
+                                    required
+                                    className="w-full border rounded p-2"
+                                    value={newAdmin.email}
+                                    onChange={e => setNewAdmin({ ...newAdmin, email: e.target.value })}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                <input
+                                    type="password"
+                                    required
+                                    className="w-full border rounded p-2"
+                                    value={newAdmin.password}
+                                    onChange={e => setNewAdmin({ ...newAdmin, password: e.target.value })}
+                                />
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={adminSubmitting}
+                                className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 disabled:opacity-50"
+                            >
+                                {adminSubmitting ? 'Adding...' : 'Add Admin'}
+                            </button>
+                        </form>
+                        {adminStatus && (
+                            <div className={`mt-4 p-2 rounded ${adminStatus.includes('Error') || adminStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                {adminStatus}
+                            </div>
+                        )}
+                        <div className="bg-white rounded-xl shadow p-6 max-w-lg mx-auto mt-8">
+                            <h3 className="text-lg font-bold mb-4">Existing Admins</h3>
+                            {admins.length === 0 ? (
+                                <p className="text-gray-500">No admins found.</p>
                             ) : (
-                                <div className="space-y-4">
-                                    {chatMessages.map((msg, idx) => (
-                                        <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                                            <div className={`max-w-[70%] rounded-lg p-3 ${msg.role === 'user'
-                                                    ? 'bg-blue-600 text-white'
-                                                    : 'bg-gray-200 text-gray-900'
-                                                }`}>
-                                                <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                                            </div>
-                                        </div>
-                                    ))}
-                                    {chatLoading && (
-                                        <div className="flex justify-start">
-                                            <div className="bg-gray-200 text-gray-900 rounded-lg p-3">
-                                                <p className="text-sm">Typing...</p>
-                                            </div>
-                                        </div>
-                                    )}
+                                <table className="w-full text-left border-collapse">
+                                    <thead className="bg-gray-100">
+                                        <tr>
+                                            <th className="p-2">Email</th>
+                                            <th className="p-2">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {admins.map(admin => (
+                                            <tr key={admin.id} className="border-b hover:bg-gray-50">
+                                                <td className="p-2">{admin.email}</td>
+                                                <td className="p-2">
+                                                    <button
+                                                        onClick={() => handleDeleteAdmin(admin.id)}
+                                                        className="text-red-600 hover:underline"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )}
+                            {adminActionStatus && (
+                                <div className={`mt-4 p-2 rounded ${adminActionStatus.includes('Error') || adminActionStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                    {adminActionStatus}
                                 </div>
                             )}
                         </div>
-
-                        {/* Chat Input */}
-                        <form onSubmit={handleSendMessage} className="flex gap-2">
-                            <input
-                                type="text"
-                                value={chatInput}
-                                onChange={(e) => setChatInput(e.target.value)}
-                                placeholder="Type your message to test the chatbot..."
-                                className="flex-1 border rounded-lg p-3"
-                                disabled={chatLoading}
-                            />
-                            <button
-                                type="submit"
-                                disabled={chatLoading || !chatInput.trim()}
-                                className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
-                            >
-                                {chatLoading ? 'Sending...' : 'Send'}
-                            </button>
-                        </form>
-
-                        <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                            <p className="text-sm text-blue-800">
-                                <strong>Tip:</strong> This chatbot uses the knowledge base you've uploaded. Try asking questions about the documents you've added!
-                            </p>
-                        </div>
                     </div>
                 )}
-            </div>
+                </div>
+            </main>
 
             {/* User Detail Modal */}
             {selectedUser && userDetails && (
@@ -672,18 +847,13 @@ export default function AdminDashboard() {
                                             <span className="text-blue-600 text-sm block mb-1">Gender</span>
                                             <div className="font-semibold text-gray-900">{userDetails.profile.gender || 'N/A'}</div>
                                         </div>
-                                        {userDetails.profile.tenth_marks && (
+                                        {userDetails.profile.dob && (
                                             <div className="bg-white p-3 rounded-lg">
-                                                <span className="text-blue-600 text-sm block mb-1">10th Marks</span>
-                                                <div className="font-semibold text-gray-900">{userDetails.profile.tenth_marks}/500</div>
+                                                <span className="text-blue-600 text-sm block mb-1">Date of Birth (DOB)</span>
+                                                <div className="font-semibold text-gray-900">{userDetails.profile.dob}</div>
                                             </div>
                                         )}
-                                        {userDetails.profile.tenth_roll_no && (
-                                            <div className="bg-white p-3 rounded-lg">
-                                                <span className="text-blue-600 text-sm block mb-1">10th Roll Number</span>
-                                                <div className="font-semibold text-gray-900">{userDetails.profile.tenth_roll_no}</div>
-                                            </div>
-                                        )}
+
                                     </div>
                                 </div>
                             )}

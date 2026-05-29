@@ -4,20 +4,56 @@ import { useNavigate } from 'react-router-dom';
 import seatMatrixData from '../data/seat_matrix.json';
 import SearchableDropdown from '../components/ui/SearchableDropdown';
 
+// Predefined list of Maharashtra cities exactly matching Cutoffs.jsx
+const MAHARASHTRA_CITIES = [
+  "Ahmednagar",
+  "Akola",
+  "Amravati",
+  "Aurangabad (Chhatrapati Sambhajinagar)",
+  "Beed",
+  "Bhandara",
+  "Buldhana",
+  "Chandrapur",
+  "Dhule",
+  "Gadchiroli",
+  "Gondia",
+  "Hingoli",
+  "Jalgaon",
+  "Jalna",
+  "Kolhapur",
+  "Latur",
+  "Mumbai City",
+  "Mumbai Suburban",
+  "Nagpur",
+  "Nanded",
+  "Nandurbar",
+  "Nashik",
+  "Osmanabad (Dharashiv)",
+  "Palghar",
+  "Parbhani",
+  "Pune",
+  "Raigad",
+  "Ratnagiri",
+  "Sangli",
+  "Satara",
+  "Sindhudurg",
+  "Solapur",
+  "Thane",
+  "Wardha",
+  "Washim",
+  "Yavatmal"
+];
+
 function toTitleCase(str) {
+  if (!str) return "";
   return str.replace(
     /\w\S*/g,
     text => text.charAt(0).toUpperCase() + text.substring(1).toLowerCase()
   );
 }
 
-function extractCollegeCode(collegeName) {
-  // Extract number at the beginning
-  const match = collegeName.match(/^(\d+)/);
-  return match ? match[1] : "";
-}
-
 function cleanCollegeName(collegeName) {
+  if (!collegeName) return "";
   const cleaned = collegeName.replace(/^\d+\s+/, '').replace(/\s+/g, ' ').trim();
   return toTitleCase(cleaned);
 }
@@ -27,7 +63,7 @@ export default function SeatMatrix() {
   const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
   const [seatMatrixPage, setSeatMatrixPage] = useState(1);
-  const perPage = 10;
+  const perPage = 5; // DTE styled cards are large, showing 5 per page is perfect for readability
 
   const [selectedColleges, setSelectedColleges] = useState([]);
   const [selectedCourses, setSelectedCourses] = useState([]);
@@ -51,30 +87,32 @@ export default function SeatMatrix() {
     loadProfile();
   }, [user]);
 
+  // Exclude placeholder item with srNo = 0
+  const cleanSeatMatrixData = useMemo(() => {
+    return seatMatrixData.filter(item => item.srNo > 0 && item.choiceCode);
+  }, []);
+
   const filterOptions = useMemo(() => {
     const collegesMap = new Map();
     const courses = new Set();
-    const cities = new Set();
     const categories = new Set();
 
-    seatMatrixData.forEach(item => {
-      const code = extractCollegeCode(item.college_name);
-      const name = cleanCollegeName(item.college_name);
+    cleanSeatMatrixData.forEach(item => {
+      const code = item.instituteCode;
+      const name = cleanCollegeName(item.instituteName);
       if (code) {
         collegesMap.set(code, name);
       } else {
-        collegesMap.set(item.college_name, name);
+        collegesMap.set(item.instituteName, name);
       }
-      courses.add(item.course_name);
-      const cityMatch = item.college_name.match(/,\s*([^,]+)$/);
-      if (cityMatch) {
-        cities.add(cityMatch[1].trim());
+      if (item.courseName) {
+        courses.add(item.courseName);
       }
-      Object.keys(item.categories).forEach(cat => {
-        if (cat !== 'PWD' && cat !== 'DEF') {
+      if (item.seatMatrix) {
+        Object.keys(item.seatMatrix).forEach(cat => {
           categories.add(cat);
-        }
-      });
+        });
+      }
     });
 
     const colleges = Array.from(collegesMap.entries())
@@ -84,52 +122,50 @@ export default function SeatMatrix() {
     return {
       colleges,
       courses: Array.from(courses).sort(),
-      cities: Array.from(cities).sort(),
+      cities: MAHARASHTRA_CITIES,
       categories: Array.from(categories).sort()
     };
-  }, []);
+  }, [cleanSeatMatrixData]);
 
   const filteredSeatMatrix = useMemo(() => {
-    return seatMatrixData.filter(item => {
+    return cleanSeatMatrixData.filter(item => {
       if (selectedColleges.length > 0) {
-        const itemCode = extractCollegeCode(item.college_name);
+        const itemCode = item.instituteCode;
         const isSelected = selectedColleges.some(selected => {
           const selectedCode = selected.split(' - ')[0];
           return itemCode === selectedCode;
         });
         if (!isSelected) return false;
       }
-      if (selectedCourses.length > 0 && !selectedCourses.includes(item.course_name)) {
+      if (selectedCourses.length > 0 && !selectedCourses.includes(item.courseName)) {
         return false;
       }
       if (selectedCities.length > 0) {
-        const cityMatch = item.college_name.match(/,\s*([^,]+)$/);
-        const city = cityMatch ? cityMatch[1].trim() : '';
-        if (!selectedCities.includes(city)) {
-          return false;
-        }
+        const isMatched = selectedCities.some(city => {
+          const cleanCity = city.replace(/\(.*\)/, '').trim().toLowerCase();
+          const baseCity = cleanCity.replace("city", "").replace("suburban", "").trim();
+          return item.instituteName && item.instituteName.toLowerCase().includes(baseCity);
+        });
+        if (!isMatched) return false;
       }
       if (selectedCategories.length > 0) {
-        const hasCategory = selectedCategories.some(cat =>
-          item.categories[cat] &&
-          (typeof item.categories[cat] === 'object' ?
-            (item.categories[cat].G > 0 || item.categories[cat].L > 0) :
-            item.categories[cat] > 0)
-        );
-        if (!hasCategory) {
-          return false;
-        }
+        const hasCategory = selectedCategories.some(cat => {
+          if (!item.seatMatrix || !item.seatMatrix[cat]) return false;
+          const catData = item.seatMatrix[cat];
+          return (catData.G > 0 || catData.L > 0);
+        });
+        if (!hasCategory) return false;
       }
       return true;
     });
-  }, [selectedColleges, selectedCourses, selectedCities, selectedCategories]);
+  }, [cleanSeatMatrixData, selectedColleges, selectedCourses, selectedCities, selectedCategories]);
 
   const displaySeatMatrix = useMemo(() => {
-    if (!user || !showFullResults) {
+    if (!user) {
       return filteredSeatMatrix.slice(0, 3);
     }
     return filteredSeatMatrix;
-  }, [filteredSeatMatrix, user, showFullResults]);
+  }, [filteredSeatMatrix, user]);
 
   const totalSeatMatrixPages = Math.ceil(displaySeatMatrix.length / perPage);
   const currentSeatMatrix = displaySeatMatrix.slice(
@@ -138,16 +174,6 @@ export default function SeatMatrix() {
   );
 
   useEffect(() => { setSeatMatrixPage(1); }, [displaySeatMatrix]);
-
-  const userGender = profile?.gender || 'male';
-  const isFemale = userGender.toLowerCase() === 'female';
-
-  const getSeatsForGender = (categoryData) => {
-    if (typeof categoryData === 'object' && categoryData.G !== undefined) {
-      return isFemale ? (categoryData.L || 0) : (categoryData.G || 0);
-    }
-    return categoryData || 0;
-  };
 
   const handleShowFullResults = () => {
     if (!user) {
@@ -159,268 +185,312 @@ export default function SeatMatrix() {
 
   return (
     <div className="pt-20 min-h-screen px-4 pb-20 bg-gradient-to-b from-blue-50 to-white">
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-7xl mx-auto space-y-6">
+        
+        {/* Header Section */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-2">Seat Matrix</h1>
           <p className="text-gray-600">Explore participating colleges and check seat availability</p>
         </div>
 
-        <div className="space-y-6">
-          <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Seat Matrix Filters</h2>
+        {/* Filters Panel */}
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 space-y-4">
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">Seat Matrix Filters</h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">College Name</label>
-                <SearchableDropdown
-                  options={filterOptions.colleges}
-                  selected={selectedColleges}
-                  onChange={setSelectedColleges}
-                  placeholder="Select colleges..."
-                  multiple={true}
-                />
-                <p className="text-xs text-gray-500 mt-1">Search by Code or Name</p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Course Name</label>
-                <SearchableDropdown
-                  options={filterOptions.courses}
-                  selected={selectedCourses}
-                  onChange={setSelectedCourses}
-                  placeholder="Select courses..."
-                  multiple={true}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">City</label>
-                <SearchableDropdown
-                  options={filterOptions.cities}
-                  selected={selectedCities}
-                  onChange={setSelectedCities}
-                  placeholder="Select cities..."
-                  multiple={true}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
-                <SearchableDropdown
-                  options={filterOptions.categories}
-                  selected={selectedCategories}
-                  onChange={setSelectedCategories}
-                  placeholder="Select categories..."
-                  multiple={true}
-                />
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">College Name</label>
+              <SearchableDropdown
+                options={filterOptions.colleges}
+                selected={selectedColleges}
+                onChange={setSelectedColleges}
+                placeholder="Select colleges..."
+                multiple={true}
+              />
+              <p className="text-xs text-gray-500 mt-1">Search by Code or Name</p>
             </div>
 
-            {user && profile && (
-              <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                <h3 className="text-sm font-semibold text-blue-900 mb-2">Your Profile</h3>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="text-blue-700">Category:</span>
-                    <span className="ml-2 font-medium">{profile.category || 'Not set'}</span>
-                  </div>
-                  <div>
-                    <span className="text-blue-700">Gender:</span>
-                    <span className="ml-2 font-medium">{profile.gender || 'Not set'}</span>
-                  </div>
-                  <div>
-                    <span className="text-blue-700">Marks:</span>
-                    <span className="ml-2 font-medium">
-                      {profile.percentage ? `${profile.percentage}%` :
-                        profile.obtained_marks ? `${profile.obtained_marks}/${profile.total_marks}` : 'Not set'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-blue-700">Seat Type:</span>
-                    <span className="ml-2 font-medium">{isFemale ? 'L (Female)' : 'G (Male)'}</span>
-                  </div>
-                </div>
-              </div>
-            )}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Course Name</label>
+              <SearchableDropdown
+                options={filterOptions.courses}
+                selected={selectedCourses}
+                onChange={setSelectedCourses}
+                placeholder="Select courses..."
+                multiple={true}
+              />
+            </div>
 
-            <div className="mt-4 flex justify-between items-center">
-              <button
-                onClick={() => {
-                  setSelectedColleges([]);
-                  setSelectedCourses([]);
-                  setSelectedCities([]);
-                  setSelectedCategories([]);
-                }}
-                className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-              >
-                Clear All Filters
-              </button>
-              <span className="text-sm text-gray-600">
-                {filteredSeatMatrix.length} results found
-              </span>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">City</label>
+              <SearchableDropdown
+                options={filterOptions.cities}
+                selected={selectedCities}
+                onChange={setSelectedCities}
+                placeholder="Select cities..."
+                multiple={true}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+              <SearchableDropdown
+                options={filterOptions.categories}
+                selected={selectedCategories}
+                onChange={setSelectedCategories}
+                placeholder="Select categories..."
+                multiple={true}
+              />
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Seat Matrix Results</h2>
+          <div className="mt-4 flex justify-between items-center pt-2">
+            <button
+              onClick={() => {
+                setSelectedColleges([]);
+                setSelectedCourses([]);
+                setSelectedCities([]);
+                setSelectedCategories([]);
+              }}
+              className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+            >
+              Clear All Filters
+            </button>
+            <span className="text-sm text-gray-600 font-medium">
+              {filteredSeatMatrix.length} results found
+            </span>
+          </div>
+        </div>
 
-            {filteredSeatMatrix.length === 0 ? (
-              <div className="text-center py-12 text-gray-500">
-                <p className="text-lg mb-2">No seats found matching your criteria</p>
-                <p className="text-sm">Try adjusting your filters to see more results</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="text-left px-4 py-3 text-gray-700 font-semibold">College</th>
-                      <th className="text-left px-4 py-3 text-gray-700 font-semibold">Course</th>
-                      <th className="text-left px-4 py-3 text-gray-700 font-semibold">Choice Code</th>
-                      <th className="text-left px-4 py-3 text-gray-700 font-semibold">Status</th>
-                      <th className="text-center px-4 py-3 text-gray-700 font-semibold" colSpan="2">OPEN</th>
-                      <th className="text-center px-4 py-3 text-gray-700 font-semibold" colSpan="2">SC</th>
-                      <th className="text-center px-4 py-3 text-gray-700 font-semibold" colSpan="2">ST</th>
-                      <th className="text-center px-4 py-3 text-gray-700 font-semibold" colSpan="2">EWS</th>
-                      <th className="text-center px-4 py-3 text-gray-700 font-semibold" colSpan="2">OBC</th>
-                      <th className="text-center px-4 py-3 text-gray-700 font-semibold" colSpan="2">SEBC</th>
-                    </tr>
-                    <tr>
-                      <th></th>
-                      <th></th>
-                      <th></th>
-                      <th></th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">G</th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">L</th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">G</th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">L</th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">G</th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">L</th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">G</th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">L</th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">G</th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">L</th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">G</th>
-                      <th className="text-center px-2 py-2 text-xs text-gray-600">L</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {currentSeatMatrix.map((item, idx) => {
-                      const isLocked = !user || !showFullResults;
-                      const isBlurred = isLocked && idx >= 3;
-                      const code = extractCollegeCode(item.college_name);
-                      const name = cleanCollegeName(item.college_name);
+        {/* Results Container */}
+        <div className="space-y-6">
+          {filteredSeatMatrix.length === 0 ? (
+            <div className="text-center py-12 text-gray-500 bg-white rounded-2xl border border-gray-200">
+              <p className="text-lg mb-2">No seats found matching your criteria</p>
+              <p className="text-sm">Try adjusting your filters to see more results</p>
+            </div>
+          ) : (
+            currentSeatMatrix.map((item, index) => {
+              const isLocked = !user;
+              const isBlurred = isLocked && index >= 3;
+              const collegeName = cleanCollegeName(item.instituteName);
 
-                      return (
-                        <tr key={idx} className={`border-t border-gray-100 hover:bg-gray-50 ${isBlurred ? 'blur-sm' : ''}`}>
-                          <td className="px-4 py-3 text-gray-900 font-medium">
-                            <div className="flex flex-col">
-                              <span className="text-[10px] text-gray-500 font-mono bg-gray-100 px-1.5 py-0.5 rounded w-fit mb-1">{code}</span>
-                              <div className="max-w-xs truncate" title={item.college_name}>
-                                {name}
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-gray-800">
-                            <div className="max-w-xs truncate" title={item.course_name}>
-                              {item.course_name}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-blue-600 font-mono">{item.choice_code}</td>
-                          <td className="px-4 py-3 text-gray-600 text-xs">{item.status}</td>
+              return (
+                <div 
+                  key={item.choiceCode} 
+                  className={`bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-300 text-gray-800 transition-all ${
+                    isBlurred ? 'blur-sm select-none pointer-events-none' : ''
+                  }`}
+                >
+                  
+                  {/* Top Header Grid */}
+                  <div className="w-full text-xs font-mono border-b border-gray-300">
+                    {/* Row 1 */}
+                    <div className="flex border-b border-gray-300">
+                      <div className="w-24 bg-gray-100 p-2.5 font-bold border-r border-gray-300 text-center">Sr No : {item.srNo}</div>
+                      <div className="flex-1 p-2.5 font-bold text-gray-900">
+                        Institute Code & Name : <span className="bg-amber-100 px-1 py-0.5 rounded border border-amber-300 text-amber-950 font-bold">{item.instituteCode}</span> - {collegeName}
+                      </div>
+                    </div>
+                    {/* Row 2 */}
+                    <div className="flex border-b border-gray-300 bg-gray-50/50">
+                      <div className="w-1/2 p-2.5 border-r border-gray-300">
+                        Choice Code : <strong className="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 font-bold font-sans text-sm">{item.choiceCode}</strong>
+                      </div>
+                      <div className="w-1/2 p-2.5">
+                        Course Name : <strong className="text-gray-900 font-sans text-[13px]">{item.courseName}</strong>
+                      </div>
+                    </div>
+                    {/* Row 3 */}
+                    <div className="flex bg-gray-100/50">
+                      <div className="w-1/4 p-2 border-r border-gray-300">Status : <span className="font-semibold text-gray-700">{item.status}</span></div>
+                      <div className="w-1/4 p-2 border-r border-gray-300 text-center">Vacant Seats within SI : <strong className="text-blue-800">{item.vacantSeatsWithinSI ?? 0}</strong></div>
+                      <div className="w-1/4 p-2 border-r border-gray-300 text-center">Lateral Entry : <strong className="text-violet-800">{item.lateralEntry ?? 0}</strong></div>
+                      <div className="w-1/4 p-2 text-center">Orphan : <strong className="text-gray-800">{item.orphan ?? 0}</strong></div>
+                    </div>
+                  </div>
 
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.OPEN) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.OPEN === 'object' ? (item.categories.OPEN.G || 0) : (isFemale ? 0 : (item.categories.OPEN || 0))}
-                          </td>
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.OPEN) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.OPEN === 'object' ? (item.categories.OPEN.L || 0) : (isFemale ? (item.categories.OPEN || 0) : 0)}
-                          </td>
+                  {/* Dense Sheet Table */}
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs border-collapse text-center">
+                      <thead>
+                        {/* Headers */}
+                        <tr className="bg-gray-100 font-bold border-b border-gray-300 text-gray-800">
+                          <th className="p-2 border-r border-gray-300 w-32 font-bold" rowSpan={2}>Non-Minority Seats</th>
+                          <th className="p-2 border-r border-gray-300 w-32 font-bold" rowSpan={2}>Minority Seats</th>
+                          <th className="p-2 border-r border-gray-300 font-bold" colSpan={2}>OPEN</th>
+                          <th className="p-2 border-r border-gray-300 font-bold" colSpan={2}>SC</th>
+                          <th className="p-2 border-r border-gray-300 font-bold" colSpan={2}>ST</th>
+                          <th className="p-2 border-r border-gray-300 font-bold" colSpan={2}>VJ/DT</th>
+                          <th className="p-2 border-r border-gray-300 font-bold" colSpan={2}>NTB</th>
+                          <th className="p-2 border-r border-gray-300 font-bold" colSpan={2}>NTC</th>
+                          <th className="p-2 border-r border-gray-300 font-bold" colSpan={2}>NTD</th>
+                          <th className="p-2 border-r border-gray-300 font-bold" colSpan={2}>OBC</th>
+                          <th className="p-2 font-bold" colSpan={2}>SEBC</th>
+                        </tr>
+                        <tr className="bg-gray-50 font-bold border-b border-gray-300 text-gray-600">
+                          {/* G/L Labels */}
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">G</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">L</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">G</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">L</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">G</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">L</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">G</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">L</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">G</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">L</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">G</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">L</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">G</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">L</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">G</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">L</th>
+                          <th className="p-1.5 border-r border-gray-300 w-10 font-bold">G</th>
+                          <th className="p-1.5 w-10 font-bold">L</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {/* Seat Values */}
+                        <tr className="border-b border-gray-300 font-mono text-sm font-semibold text-gray-800">
+                          <td className="p-3 border-r border-gray-300 font-sans text-xs bg-gray-50 font-bold">{item.nonMinoritySeats ?? 0}</td>
+                          <td className="p-3 border-r border-gray-300 font-sans text-xs bg-gray-50 font-bold">{item.minoritySeats ?? 0}</td>
+                          
+                          <td className="p-2 border-r border-gray-300">{item.seatMatrix?.OPEN?.G ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.OPEN?.L ?? 0}</td>
+                          
+                          <td className="p-2 border-r border-gray-300">{item.seatMatrix?.SC?.G ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.SC?.L ?? 0}</td>
+                          
+                          <td className="p-2 border-r border-gray-300">{item.seatMatrix?.ST?.G ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.ST?.L ?? 0}</td>
+                          
+                          <td className="p-2 border-r border-gray-300">{item.seatMatrix?.VJDT?.G ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.VJDT?.L ?? 0}</td>
+                          
+                          <td className="p-2 border-r border-gray-300">{item.seatMatrix?.NTB?.G ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.NTB?.L ?? 0}</td>
+                          
+                          <td className="p-2 border-r border-gray-300">{item.seatMatrix?.NTC?.G ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.NTC?.L ?? 0}</td>
+                          
+                          <td className="p-2 border-r border-gray-300">{item.seatMatrix?.NTD?.G ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.NTD?.L ?? 0}</td>
+                          
+                          <td className="p-2 border-r border-gray-300">{item.seatMatrix?.OBC?.G ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.OBC?.L ?? 0}</td>
+                          
+                          <td className="p-2 border-r border-gray-300">{item.seatMatrix?.SEBC?.G ?? 0}</td>
+                          <td className="p-2 bg-rose-50/20">{item.seatMatrix?.SEBC?.L ?? 0}</td>
+                        </tr>
 
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.SC) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.SC === 'object' ? (item.categories.SC.G || 0) : (isFemale ? 0 : (item.categories.SC || 0))}
+                        {/* PWD Seats Row */}
+                        <tr className="border-b border-gray-300 bg-gray-50/40 text-xs">
+                          <td className="p-2 border-r border-gray-300 text-left font-bold text-gray-800" colSpan={2}>
+                            Total Seats For PWD : <span className="text-blue-700 font-bold">{item.pwd?.totalSeats ?? 0}</span>
                           </td>
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.SC) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.SC === 'object' ? (item.categories.SC.L || 0) : (isFemale ? (item.categories.SC || 0) : 0)}
-                          </td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.pwd?.categoryData?.OPEN ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.pwd?.categoryData?.SC ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.pwd?.categoryData?.ST ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.pwd?.categoryData?.VJDT ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.pwd?.categoryData?.NTB ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.pwd?.categoryData?.NTC ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.pwd?.categoryData?.NTD ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.pwd?.categoryData?.OBC ?? 0}</td>
+                          <td className="p-2 font-mono font-semibold" colSpan={2}>{item.pwd?.categoryData?.SEBC ?? 0}</td>
+                        </tr>
 
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.ST) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.ST === 'object' ? (item.categories.ST.G || 0) : (isFemale ? 0 : (item.categories.ST || 0))}
-                          </td>
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.ST) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.ST === 'object' ? (item.categories.ST.L || 0) : (isFemale ? (item.categories.ST || 0) : 0)}
-                          </td>
-
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.EWS) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.EWS === 'object' ? (item.categories.EWS.G || 0) : (isFemale ? 0 : (item.categories.EWS || 0))}
-                          </td>
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.EWS) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.EWS === 'object' ? (item.categories.EWS.L || 0) : (isFemale ? (item.categories.EWS || 0) : 0)}
-                          </td>
-
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.OBC) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.OBC === 'object' ? (item.categories.OBC.G || 0) : (isFemale ? 0 : (item.categories.OBC || 0))}
-                          </td>
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.OBC) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.OBC === 'object' ? (item.categories.OBC.L || 0) : (isFemale ? (item.categories.OBC || 0) : 0)}
-                          </td>
-
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.SEBC) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.SEBC === 'object' ? (item.categories.SEBC.G || 0) : (isFemale ? 0 : (item.categories.SEBC || 0))}
-                          </td>
-                          <td className={`text-center px-2 py-3 text-gray-800 font-medium ${getSeatsForGender(item.categories.SEBC) > 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {typeof item.categories.SEBC === 'object' ? (item.categories.SEBC.L || 0) : (isFemale ? (item.categories.SEBC || 0) : 0)}
+                        {/* PWD Common Row */}
+                        <tr className="border-b border-gray-300 bg-gray-100/30 text-left text-xs font-semibold text-gray-700">
+                          <td className="p-2" colSpan={20}>
+                            ℹ️ PWD Reserved Common : <strong className="text-blue-700 font-mono">{item.pwd?.reservedCommon ?? 0}</strong>
                           </td>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
 
-            {(!user || !showFullResults) && filteredSeatMatrix.length > 3 && (
-              <div className="mt-6 p-6 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-center">
-                <div className="font-semibold mb-2">🔒 Login Required for Full Results</div>
-                <div className="text-sm mb-4">
-                  Showing first 3 results. Login to view all {filteredSeatMatrix.length} results.
+                        {/* DEF Seats Row */}
+                        <tr className="border-b border-gray-300 bg-gray-50/40 text-xs">
+                          <td className="p-2 border-r border-gray-300 text-left font-bold text-gray-800" colSpan={2}>
+                            Total Seats For DEF : <span className="text-blue-700 font-bold">{item.def?.totalSeats ?? 0}</span>
+                          </td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.def?.categoryData?.OPEN ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.def?.categoryData?.SC ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.def?.categoryData?.ST ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.def?.categoryData?.VJDT ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.def?.categoryData?.NTB ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.def?.categoryData?.NTC ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.def?.categoryData?.NTD ?? 0}</td>
+                          <td className="p-2 border-r border-gray-300 font-mono font-semibold" colSpan={2}>{item.def?.categoryData?.OBC ?? 0}</td>
+                          <td className="p-2 font-mono font-semibold" colSpan={2}>{item.def?.categoryData?.SEBC ?? 0}</td>
+                        </tr>
+
+                        {/* DEF Common Row */}
+                        <tr className="border-b border-gray-300 bg-gray-100/30 text-left text-xs font-semibold text-gray-700">
+                          <td className="p-2" colSpan={20}>
+                            ℹ️ DEF Reserved Common : <strong className="text-blue-700 font-mono">{item.def?.reservedCommon ?? 0}</strong>
+                          </td>
+                        </tr>
+
+                        {/* EWS Row */}
+                        <tr className="bg-gray-100 text-left text-xs font-semibold text-gray-800">
+                          <td className="p-2.5" colSpan={20}>
+                            💼 Total EWS : <strong className="text-blue-900 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded font-mono font-bold text-[13px]">{item.ews?.total ?? 0}</strong>
+                            <span className="text-gray-500 font-normal ml-2">
+                              [Calculated EWS: {item.ews?.calculatedEWS ?? 0} + Carry Forward First Year EWS Vacancy from AY 2024-25: {item.ews?.carryForward ?? 0}]
+                            </span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-                <button
-                  onClick={handleShowFullResults}
-                  className="px-6 py-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-lg hover:from-yellow-600 hover:to-orange-600 font-semibold transition-all"
-                >
-                  {user ? 'Show Full Results' : 'Login to Continue'}
-                </button>
-              </div>
-            )}
+              );
+            })
+          )}
 
-            {totalSeatMatrixPages > 1 && (
-              <div className="flex justify-center items-center space-x-2 mt-6">
-                <button
-                  disabled={seatMatrixPage === 1}
-                  onClick={() => setSeatMatrixPage(p => Math.max(1, p - 1))}
-                  className={`px-4 py-2 rounded-lg border transition-colors ${seatMatrixPage === 1
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-blue-300'
-                    }`}
-                >
-                  ← Previous
-                </button>
-                <span className="text-sm text-gray-600">
-                  Page {seatMatrixPage} of {totalSeatMatrixPages}
-                </span>
-                <button
-                  disabled={seatMatrixPage === totalSeatMatrixPages}
-                  onClick={() => setSeatMatrixPage(p => Math.min(totalSeatMatrixPages, p + 1))}
-                  className={`px-4 py-2 rounded-lg border transition-colors ${seatMatrixPage === totalSeatMatrixPages
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-blue-300'
-                    }`}
-                >
-                  Next →
-                </button>
+          {/* Locked Overlay for Premium Access */}
+          {!user && filteredSeatMatrix.length > 3 && (
+            <div className="p-6 rounded-2xl border border-blue-100 bg-blue-50 text-blue-900 text-center space-y-3 max-w-xl mx-auto shadow-md">
+              <div className="font-semibold text-lg">🔒 Login Required for Full Results</div>
+              <div className="text-sm">
+                Showing first 3 official seat matrix sheets. Login to unlock all <strong className="text-blue-700">{filteredSeatMatrix.length}</strong> allocation sheets.
               </div>
-            )}
-          </div>
+              <button
+                onClick={handleShowFullResults}
+                className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold transition-all shadow-md hover:shadow-lg"
+              >
+                Login to Continue
+              </button>
+            </div>
+          )}
+
+          {/* Pagination */}
+          {totalSeatMatrixPages > 1 && (
+            <div className="flex justify-center items-center space-x-2 mt-6">
+              <button
+                disabled={seatMatrixPage === 1}
+                onClick={() => setSeatMatrixPage(p => Math.max(1, p - 1))}
+                className={`px-4 py-2 rounded-lg border transition-colors ${seatMatrixPage === 1
+                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                  : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-blue-300'
+                  }`}
+              >
+                ← Previous
+              </button>
+              <span className="text-sm text-gray-600 font-mono">
+                Page {seatMatrixPage} of {totalSeatMatrixPages}
+              </span>
+              <button
+                disabled={seatMatrixPage === totalSeatMatrixPages}
+                onClick={() => setSeatMatrixPage(p => Math.min(totalSeatMatrixPages, p + 1))}
+                className={`px-4 py-2 rounded-lg border transition-colors ${seatMatrixPage === totalSeatMatrixPages
+                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                  : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-blue-300'
+                  }`}
+              >
+                Next →
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

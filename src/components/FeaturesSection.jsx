@@ -101,7 +101,7 @@ export default function FeaturesSection() {
               )}
 
               {/* Icon */}
-              <div className={`w-16 h-16 mb-6 rounded-2xl bg-gradient-to-br ${feature.color} flex items-center justify-center text-3xl shadow-lg transform group-hover:scale-110 group-hover:rotate-3 transition-all duration-300`}>
+              <div className="w-16 h-16 mb-6 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-3xl shadow-md transform group-hover:scale-110 group-hover:rotate-3 group-hover:bg-blue-600 group-hover:border-blue-600 transition-all duration-300">
                 {feature.icon}
               </div>
 
@@ -119,7 +119,7 @@ export default function FeaturesSection() {
                   to={feature.link}
                   className={`block w-full text-center px-6 py-3 rounded-xl font-semibold transition-all duration-300 ${
                     feature.premium
-                      ? 'bg-purple-50 text-purple-600 hover:bg-purple-600 hover:text-white'
+                      ? 'bg-purple-50 text-purple-600 hover:bg-blue-600 hover:text-white'
                       : 'bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white'
                   }`}
                 >

@@ -28,12 +28,12 @@ export default function Navbar() {
     { name: 'AI Chat', path: '/ai' },
   ];
 
+  if (location.pathname.startsWith('/admin')) {
+    return null;
+  }
+
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-      isScrolled || location.pathname !== '/' 
-        ? 'bg-white/95 backdrop-blur-md shadow-lg border-b border-gray-200' 
-        : 'bg-transparent'
-    }`}>
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md shadow-lg border-b border-gray-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
@@ -42,19 +42,15 @@ export default function Navbar() {
               <span className="text-white text-xl font-bold">🎓</span>
             </div>
             <div className="flex flex-col">
-              <span className={`font-bold text-lg transition-colors duration-300 ${
-                isScrolled || location.pathname !== '/' ? 'text-gray-900' : 'text-white'
-              }`}>
+              <span className="font-bold text-lg text-gray-900">
                 DiplomaSenior
               </span>
-              <span className={`text-xs transition-colors duration-300 ${
-                isScrolled || location.pathname !== '/' ? 'text-gray-600' : 'text-blue-100'
-              }`}>
+              <span className="text-xs text-gray-600">
                 Cut-off Portal
               </span>
             </div>
           </Link>
-
+ 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-6">
             {navItems.map((item) => (
@@ -63,8 +59,8 @@ export default function Navbar() {
                 to={item.path}
                 className={`relative px-3 py-2 text-sm font-medium transition-all duration-200 group ${
                   location.pathname === item.path
-                    ? (isScrolled || location.pathname !== '/' ? 'text-blue-600' : 'text-blue-200')
-                    : (isScrolled || location.pathname !== '/' ? 'text-gray-700 hover:text-blue-600' : 'text-white hover:text-blue-200')
+                    ? 'text-blue-600'
+                    : 'text-gray-700 hover:text-blue-600'
                 }`}
               >
                 {item.name}
@@ -74,7 +70,7 @@ export default function Navbar() {
               </Link>
             ))}
           </div>
-
+ 
           {/* CTA Button */}
           <div className="hidden md:flex items-center space-x-4 relative">
             {!user ? (
@@ -88,7 +84,7 @@ export default function Navbar() {
               </>
             ) : (
               <div className="relative">
-                <button onClick={() => setIsMobileMenuOpen(prev => !prev)} className={`px-3 py-2 rounded-md border ${isScrolled ? 'text-gray-700 border-gray-300' : 'text-white border-white/50'}`}>
+                <button onClick={() => setIsMobileMenuOpen(prev => !prev)} className="px-3 py-2 rounded-md border text-gray-700 border-gray-300">
                   {user.email}
                 </button>
                 <div className={`absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 ${isMobileMenuOpen ? '' : 'hidden'}`}>
@@ -102,13 +98,11 @@ export default function Navbar() {
               </div>
             )}
           </div>
-
+ 
           {/* Mobile menu button */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className={`md:hidden p-2 rounded-md transition-colors duration-200 ${
-              isScrolled ? 'text-gray-700 hover:text-blue-600' : 'text-white hover:text-blue-200'
-            }`}
+            className="md:hidden p-2 rounded-md transition-colors duration-200 text-gray-700 hover:text-blue-600"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               {isMobileMenuOpen ? (

@@ -2,13 +2,15 @@ import React, { useState, useRef, useEffect } from 'react';
 
 export default function SearchableDropdown({ 
   options, 
-  value, 
+  value: passedValue,
+  selected,
   onChange, 
   placeholder, 
   className = "",
   disabled = false,
   multiple = false
 }) {
+  const value = passedValue !== undefined ? passedValue : selected;
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef(null);

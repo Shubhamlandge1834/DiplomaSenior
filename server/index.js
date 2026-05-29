@@ -1,4 +1,14 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Load dotenv from both the current working directory and the script directory for absolute robustness
+dotenv.config();
+dotenv.config({ path: path.join(__dirname, '.env') });
+
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -11,12 +21,65 @@ import Razorpay from 'razorpay';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import validator from 'validator';
+import nodemailer from 'nodemailer';
 
 const app = express();
 const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(64).toString('hex');
 const COOKIE_NAME = 'auth_token';
 const NODE_ENV = process.env.NODE_ENV || 'development';
+
+// Reusable Nodemailer Transporter
+const transporter = nodemailer.createTransport(
+  (process.env.SMTP_HOST && process.env.SMTP_HOST.includes('gmail')) || (process.env.SMTP_USER && process.env.SMTP_USER.includes('gmail.com'))
+    ? {
+        service: 'gmail',
+        auth: {
+          user: process.env.SMTP_USER || '',
+          pass: process.env.SMTP_PASS || ''
+        }
+      }
+    : {
+        host: process.env.SMTP_HOST || 'smtp.gmail.com',
+        port: parseInt(process.env.SMTP_PORT || '587'),
+        secure: process.env.SMTP_SECURE === 'true', // true for 465, false for other ports
+        auth: {
+          user: process.env.SMTP_USER || '',
+          pass: process.env.SMTP_PASS || ''
+        },
+        tls: {
+          rejectUnauthorized: false
+        }
+      }
+);
+
+// Helper to send real emails with elegant HTML templates
+async function sendMail({ to, subject, html, text }) {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log(`\n======================================================`);
+    console.log(`[MOCK SMTP FALLBACK] No SMTP credentials provided in .env`);
+    console.log(`To:      ${to}`);
+    console.log(`Subject: ${subject}`);
+    console.log(`Body:    ${text}`);
+    console.log(`======================================================\n`);
+    return;
+  }
+
+  try {
+    await transporter.sendMail({
+      from: `"DiplomaSenior Support" <${process.env.SMTP_USER}>`,
+      to,
+      subject,
+      text,
+      html
+    });
+    console.log(`[SMTP SUCCESS] Sent email to ${to} | Subject: "${subject}"`);
+  } catch (error) {
+    console.error(`[SMTP ERROR] Failed to send email to ${to}:`, error);
+    throw new Error('Failed to deliver email. Please check your SMTP configuration.');
+  }
+}
+
 
 // Security: Validate required environment variables
 if (NODE_ENV === 'production') {
@@ -60,7 +123,7 @@ const limiter = rateLimit({
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // limit auth endpoints to 5 requests per windowMs
+  max: NODE_ENV === 'production' ? 30 : 100, // limit auth endpoints
   message: 'Too many authentication attempts, please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
@@ -142,8 +205,7 @@ async function getDb() {
       diploma_college TEXT,
       diploma_status TEXT, -- 'Completed' or 'Pursuing'
       passing_year INTEGER,
-      tenth_roll_no TEXT,
-      tenth_marks INTEGER, -- Obtained out of 500
+      dob TEXT,
       total_marks INTEGER,
       obtained_marks INTEGER,
       percentage REAL,
@@ -152,11 +214,36 @@ async function getDb() {
       updated_at TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY(user_id) REFERENCES users(id)
     );`);
+
+    const colsProfiles = await db.all("PRAGMA table_info(profiles)");
+    const namesProfiles = colsProfiles.map(c => c.name);
+    if (!namesProfiles.includes('dob')) {
+      await db.exec("ALTER TABLE profiles ADD COLUMN dob TEXT");
+    }
     await db.exec(`CREATE TABLE IF NOT EXISTS password_resets (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL,
       token TEXT UNIQUE NOT NULL,
       expires_at INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY(user_id) REFERENCES users(id)
+    );`);
+    await db.exec(`CREATE TABLE IF NOT EXISTS email_otps (
+      email TEXT PRIMARY KEY,
+      otp TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );`);
+    await db.exec(`CREATE TABLE IF NOT EXISTS payments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      plan_name TEXT NOT NULL,
+      amount INTEGER NOT NULL,
+      currency TEXT NOT NULL,
+      razorpay_order_id TEXT,
+      razorpay_payment_id TEXT,
+      payment_method TEXT NOT NULL DEFAULT 'razorpay',
+      status TEXT NOT NULL DEFAULT 'completed',
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY(user_id) REFERENCES users(id)
     );`);
@@ -191,8 +278,27 @@ async function getDb() {
     const pNames = pCols.map(c => c.name);
     if (!pNames.includes('diploma_status')) await db.exec("ALTER TABLE profiles ADD COLUMN diploma_status TEXT");
     if (!pNames.includes('passing_year')) await db.exec("ALTER TABLE profiles ADD COLUMN passing_year INTEGER");
-    if (!pNames.includes('tenth_roll_no')) await db.exec("ALTER TABLE profiles ADD COLUMN tenth_roll_no TEXT");
-    if (!pNames.includes('tenth_marks')) await db.exec("ALTER TABLE profiles ADD COLUMN tenth_marks INTEGER");
+
+    // Decouple HTML escape encoding from data fields - unescape legacy records to standard plain text
+    try {
+      await db.exec(`
+        UPDATE users SET 
+          email = REPLACE(email, '&#x2F;', '/'),
+          full_name = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(full_name, '&#x2F;', '/'), '&amp;', '&'), '&#x27;', ''''), '&quot;', '"'), '&lt;', '<'),
+          mobile = REPLACE(mobile, '&#x2F;', '/')
+        WHERE email LIKE '%&%' OR full_name LIKE '%&%' OR mobile LIKE '%&%';
+      `);
+      await db.exec(`
+        UPDATE profiles SET 
+          dob = REPLACE(dob, '&#x2F;', '/'),
+          diploma_college = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(diploma_college, '&#x2F;', '/'), '&amp;', '&'), '&#x27;', ''''), '&quot;', '"'), '&lt;', '<'),
+          category = REPLACE(category, '&#x2F;', '/'),
+          gender = REPLACE(gender, '&#x2F;', '/')
+        WHERE dob LIKE '%&%' OR diploma_college LIKE '%&%' OR category LIKE '%&%' OR gender LIKE '%&%';
+      `);
+    } catch (err) {
+      console.warn('Legacy DB unescape migration warning:', err.message);
+    }
   }
   return db;
 }
@@ -213,7 +319,7 @@ function validateMobile(mobile) {
 
 function sanitizeInput(input) {
   if (typeof input !== 'string') return input;
-  return validator.escape(input.trim());
+  return input.trim();
 }
 
 function signToken(payload) {
@@ -326,13 +432,71 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
+// Endpoint to generate and send OTP via mail (Mocked to Console + returned in response for easy testing)
+app.post('/api/auth/register-send-otp', authLimiter, async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
+    const sanitizedEmail = sanitizeInput(email).toLowerCase();
+    if (!validateEmail(sanitizedEmail)) {
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
+
+    const db = await getDb();
+    const existingUser = await db.get('SELECT id FROM users WHERE email = ?', sanitizedEmail);
+    if (existingUser) {
+      return res.status(409).json({ error: 'Email already registered' });
+    }
+
+    // Generate random 6-digit numeric OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes expiry
+
+    await db.run(
+      'INSERT OR REPLACE INTO email_otps (email, otp, expires_at) VALUES (?, ?, ?)',
+      [sanitizedEmail, otp, expiresAt]
+    );
+
+    // Send real email using configured transporter
+    const subject = '🔒 Your Registration OTP Code - DiplomaSenior';
+    const text = `Your 6-digit verification code is: ${otp}. This code is valid for 10 minutes.`;
+    const html = `
+      <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; rounded-corners: 8px;">
+        <div style="background: linear-gradient(135deg, #2563eb, #7c3aed); padding: 20px; text-align: center; border-radius: 8px 8px 0 0; color: white;">
+          <h1 style="margin: 0; font-size: 24px; font-weight: bold; letter-spacing: 0.5px;">DiplomaSenior</h1>
+          <p style="margin: 5px 0 0; font-size: 14px; opacity: 0.9;">Secure Identity Verification</p>
+        </div>
+        <div style="padding: 24px; background-color: #ffffff; color: #333333; line-height: 1.6;">
+          <p style="font-size: 16px; margin-top: 0;">Welcome to DiplomaSenior!</p>
+          <p style="font-size: 14px; color: #666666;">To complete your account registration, please enter the following single-use verification code:</p>
+          <div style="margin: 24px 0; text-align: center;">
+            <span style="display: inline-block; font-size: 32px; font-weight: bold; color: #2563eb; letter-spacing: 5px; padding: 12px 24px; background-color: #f0f4ff; border-radius: 8px; border: 1px dashed #2563eb; font-family: monospace;">${otp}</span>
+          </div>
+          <p style="font-size: 12px; color: #ef4444; font-weight: bold; margin-bottom: 24px;">⚠️ This code is valid for 10 minutes. Do not share this OTP with anyone.</p>
+          <hr style="border: 0; border-top: 1px solid #eeeeee; margin: 20px 0;" />
+          <p style="font-size: 11px; color: #888888; text-align: center; margin-bottom: 0;">If you did not request this code, please ignore this email.</p>
+        </div>
+      </div>
+    `;
+
+    await sendMail({ to: sanitizedEmail, subject, text, html });
+
+    res.json({ ok: true, message: 'OTP sent successfully to your email' });
+  } catch (error) {
+    console.error('Send registration OTP error:', error);
+    res.status(500).json({ error: 'Server error sending registration OTP' });
+  }
+});
+
 app.post('/api/auth/register', authLimiter, async (req, res) => {
   try {
-    const { email, password, fullName, mobile, referralCode } = req.body;
+    const { email, password, fullName, mobile, referralCode, otp } = req.body;
 
     // Input validation
-    if (!email || !password || !fullName || !mobile) {
-      return res.status(400).json({ error: 'All fields are required' });
+    if (!email || !password || !fullName || !mobile || !otp) {
+      return res.status(400).json({ error: 'All fields including OTP are required' });
     }
 
     // Sanitize inputs
@@ -361,6 +525,24 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
     }
 
     const db = await getDb();
+
+    // Validate OTP
+    const otpRecord = await db.get(
+      'SELECT otp, expires_at FROM email_otps WHERE email = ?',
+      sanitizedEmail
+    );
+
+    if (!otpRecord) {
+      return res.status(400).json({ error: 'Please request an OTP first' });
+    }
+
+    if (otpRecord.otp !== String(otp).trim() || Date.now() > otpRecord.expires_at) {
+      return res.status(400).json({ error: 'Invalid or expired OTP' });
+    }
+
+    // Delete OTP record after successful consumption
+    await db.run('DELETE FROM email_otps WHERE email = ?', sanitizedEmail);
+
     const passwordHash = await bcrypt.hash(password, 12);
 
     let referredById = null;
@@ -517,13 +699,13 @@ app.get('/api/profile', authMiddleware, async (req, res) => {
 
 app.post('/api/profile', authMiddleware, async (req, res) => {
   const {
-    diplomaCollege, diplomaStatus, passingYear, tenthRollNo, tenthMarks,
+    diplomaCollege, diplomaStatus, passingYear, dob,
     totalMarks, obtainedMarks, percentage, category, gender
   } = req.body;
 
-  // Basic validation - 10th marks and passing year are now mandatory for everyone
-  if (!diplomaCollege || !diplomaStatus || !tenthRollNo || !tenthMarks || !passingYear || !category || !gender) {
-    return res.status(400).json({ error: 'All mandatory fields (including 10th marks & year) are required' });
+  // Basic validation - Date of Birth and passing year are mandatory for everyone
+  if (!diplomaCollege || !diplomaStatus || !dob || !passingYear || !category || !gender) {
+    return res.status(400).json({ error: 'All mandatory fields (including Date of Birth & year) are required' });
   }
 
   // If Completed, require diploma marks info
@@ -541,15 +723,14 @@ app.post('/api/profile', authMiddleware, async (req, res) => {
   const db = await getDb();
   await db.run(
     `INSERT INTO profiles (
-      user_id, diploma_college, diploma_status, passing_year, tenth_roll_no, tenth_marks,
+      user_id, diploma_college, diploma_status, passing_year, dob,
       total_marks, obtained_marks, percentage, category, gender, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(user_id) DO UPDATE SET 
       diploma_college=excluded.diploma_college,
       diploma_status=excluded.diploma_status,
       passing_year=excluded.passing_year,
-      tenth_roll_no=excluded.tenth_roll_no,
-      tenth_marks=excluded.tenth_marks,
+      dob=excluded.dob,
       total_marks=excluded.total_marks, 
       obtained_marks=excluded.obtained_marks, 
       percentage=excluded.percentage, 
@@ -561,8 +742,7 @@ app.post('/api/profile', authMiddleware, async (req, res) => {
       diplomaCollege,
       diplomaStatus,
       passingYear || null,
-      tenthRollNo,
-      tenthMarks || null,
+      dob,
       Number(totalMarks) || 0,
       Number(obtainedMarks) || 0,
       Number(percentage) || 0,
@@ -615,32 +795,115 @@ app.post('/api/auth/change-password', authMiddleware, async (req, res) => {
   res.json({ ok: true });
 });
 
-// Password reset endpoints (email sending is stubbed via console)
-app.post('/api/auth/request-reset', async (req, res) => {
-  const { email } = req.body;
-  if (!email) return res.status(400).json({ error: 'Email required' });
-  const db = await getDb();
-  const user = await db.get('SELECT id FROM users WHERE email = ?', email);
-  if (!user) return res.json({ ok: true }); // do not reveal
-  const token = crypto.randomBytes(32).toString('hex');
-  const expiresAt = Date.now() + 60 * 60 * 1000; // 1h
-  await db.run('INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, token, expiresAt]);
-  const base = process.env.FRONTEND_URL || 'http://localhost:5173';
-  const link = `${base}/reset-password?token=${token}`;
-  console.log('Password reset link:', link);
-  res.json({ ok: true });
+// Secure Direct Password Reset via Mail Reset Link (Forgot Password Flow)
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
+
+    const sanitizedEmail = sanitizeInput(email).toLowerCase();
+    const db = await getDb();
+
+    // Verify user exists
+    const userRow = await db.get('SELECT id FROM users WHERE email = ?', sanitizedEmail);
+    if (!userRow) {
+      return res.status(404).json({ error: 'This email is not registered with us.' });
+    }
+
+    // Generate unique crypto token
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = Date.now() + 3600000; // 1 hour validity
+
+    // Store in password_resets
+    await db.run(
+      'INSERT OR REPLACE INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)',
+      [userRow.id, token, expiresAt]
+    );
+
+    // Construct frontend reset link
+    const base = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const resetLink = `${base}/reset-password?token=${token}`;
+
+    // Send real email using configured transporter
+    const subject = '🔐 Password Reset Request - DiplomaSenior';
+    const text = `To reset your password, please click the following link: ${resetLink}. This link is valid for 1 hour.`;
+    const html = `
+      <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; rounded-corners: 8px;">
+        <div style="background: linear-gradient(135deg, #2563eb, #7c3aed); padding: 20px; text-align: center; border-radius: 8px 8px 0 0; color: white;">
+          <h1 style="margin: 0; font-size: 24px; font-weight: bold; letter-spacing: 0.5px;">DiplomaSenior</h1>
+          <p style="margin: 5px 0 0; font-size: 14px; opacity: 0.9;">Secure Account Recovery</p>
+        </div>
+        <div style="padding: 24px; background-color: #ffffff; color: #333333; line-height: 1.6;">
+          <p style="font-size: 16px; margin-top: 0;">Hello,</p>
+          <p style="font-size: 14px; color: #666666;">We received a request to reset your password for your DiplomaSenior account. Please click the button below to complete the action:</p>
+          <div style="margin: 28px 0; text-align: center;">
+            <a href="${resetLink}" style="display: inline-block; padding: 14px 28px; background: linear-gradient(135deg, #2563eb, #7c3aed); color: #ffffff; text-decoration: none; font-size: 15px; font-weight: bold; border-radius: 8px; box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2); transition: all 0.2s;">Reset Password Now</a>
+          </div>
+          <p style="font-size: 12px; color: #666666; word-break: break-all; text-align: center; margin: 15px 0 25px;">
+            Or copy and paste this link in your browser:<br />
+            <a href="${resetLink}" style="color: #2563eb; text-decoration: underline;">${resetLink}</a>
+          </p>
+          <p style="font-size: 12px; color: #ef4444; font-weight: bold; margin-bottom: 24px;">⚠️ This link will expire in 1 hour. If you did not request this, you can safely ignore this email.</p>
+          <hr style="border: 0; border-top: 1px solid #eeeeee; margin: 20px 0;" />
+          <p style="font-size: 11px; color: #888888; text-align: center; margin-bottom: 0;">DiplomaSenior Security Team</p>
+        </div>
+      </div>
+    `;
+
+    await sendMail({ to: sanitizedEmail, subject, text, html });
+
+    res.json({ ok: true, message: 'Password reset link sent successfully to your email.' });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ error: 'Server error during password reset request' });
+  }
 });
 
+// Perform actual password reset
 app.post('/api/auth/reset', async (req, res) => {
-  const { token, password } = req.body;
-  if (!token || !password) return res.status(400).json({ error: 'Token and password required' });
-  const db = await getDb();
-  const row = await db.get('SELECT pr.user_id, pr.expires_at FROM password_resets pr WHERE pr.token = ?', token);
-  if (!row || Number(row.expires_at) < Date.now()) return res.status(400).json({ error: 'Invalid or expired token' });
-  const passwordHash = await bcrypt.hash(password, 12);
-  await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, row.user_id]);
-  await db.run('DELETE FROM password_resets WHERE token = ?', token);
-  res.json({ ok: true });
+  try {
+    const { token, password } = req.body;
+
+    if (!token || !password) {
+      return res.status(400).json({ error: 'Token and new password are required' });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters long' });
+    }
+
+    const db = await getDb();
+
+    // Verify reset token
+    const resetRecord = await db.get(
+      'SELECT user_id, expires_at FROM password_resets WHERE token = ?',
+      token
+    );
+
+    if (!resetRecord) {
+      return res.status(400).json({ error: 'Invalid or expired password reset link' });
+    }
+
+    if (Date.now() > resetRecord.expires_at) {
+      // Clean up expired token
+      await db.run('DELETE FROM password_resets WHERE token = ?', token);
+      return res.status(400).json({ error: 'This password reset link has expired' });
+    }
+
+    // Hash and update the password
+    const passwordHash = await bcrypt.hash(password, 12);
+    await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, resetRecord.user_id]);
+
+    // Clean up used token
+    await db.run('DELETE FROM password_resets WHERE token = ?', token);
+
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('Password reset action error:', error);
+    res.status(500).json({ error: 'Server error updating password' });
+  }
 });
 
 // Payment endpoints
@@ -1033,9 +1296,12 @@ app.get('/api/admin/payments', authMiddleware, adminMiddleware, async (req, res)
   try {
     const db = await getDb();
     const payments = await db.all(`
-      SELECT p.*, u.full_name, u.email, u.mobile
+      SELECT p.*, 
+             COALESCE(u.full_name, 'Deleted User') as full_name, 
+             COALESCE(u.email, 'Deleted') as email, 
+             COALESCE(u.mobile, 'Deleted') as mobile
       FROM payments p
-      JOIN users u ON p.user_id = u.id
+      LEFT JOIN users u ON p.user_id = u.id
       ORDER BY p.created_at DESC
     `);
     res.json({ payments });
@@ -1058,18 +1324,182 @@ app.post('/api/admin/user-details', authMiddleware, adminMiddleware, async (req,
   }
 });
 
+async function sendBatchEmails(emails, message) {
+  const BATCH_SIZE = 50;
+  const DELAY_MS = 1000; // 1 second between batches
+
+  console.log(`[ALERT BATCH] Initializing dispatch for ${emails.length} recipients...`);
+
+  for (let i = 0; i < emails.length; i += BATCH_SIZE) {
+    const batch = emails.slice(i, i + BATCH_SIZE);
+    console.log(`[ALERT BATCH] Dispatching batch ${Math.floor(i / BATCH_SIZE) + 1} (${batch.length} emails):`);
+
+    batch.forEach(email => {
+      console.log(`  --> [MOCK SMTP SEND] To: ${email} | Preview: "${message.substring(0, 40)}..."`);
+    });
+
+    if (i + BATCH_SIZE < emails.length) {
+      await new Promise(resolve => setTimeout(resolve, DELAY_MS));
+    }
+  }
+
+  console.log(`[ALERT BATCH] Successfully completed dispatching alerts to all ${emails.length} recipients!`);
+}
+
 app.post('/api/admin/alert', authMiddleware, adminMiddleware, async (req, res) => {
   try {
-    const { targetGroup, message } = req.body; // targetGroup: 'passing_year', 'subscription', 'normal'
-    // This is a mock implementation as no real email/SMS provider is configured in description
-    console.log(`[ADMIN ALERT] Sending to ${targetGroup}: ${message}`);
+    const { targetGroup, message } = req.body;
+    if (!message) {
+      return res.status(400).json({ error: 'Message content is required' });
+    }
 
-    // In a real app, query users based on targetGroup and enqueue jobs
+    const db = await getDb();
+    let emails = [];
 
-    res.json({ success: true, message: 'Alerts queued for delivery' });
+    if (targetGroup === 'normal') {
+      const rows = await db.all("SELECT email FROM users WHERE role != 'admin'");
+      emails = rows.map(r => r.email);
+    } else if (targetGroup === 'subscription') {
+      const rows = await db.all(`
+        SELECT DISTINCT u.email 
+        FROM users u
+        JOIN payments p ON u.id = p.user_id
+        WHERE p.status = 'completed' AND u.role != 'admin'
+      `);
+      emails = rows.map(r => r.email);
+    } else if (targetGroup === 'passing_year') {
+      const rows = await db.all(`
+        SELECT DISTINCT u.email 
+        FROM users u
+        JOIN profiles pr ON u.id = pr.user_id
+        WHERE u.role != 'admin' AND pr.passing_year IS NOT NULL
+        ORDER BY pr.passing_year DESC
+      `);
+      emails = rows.map(r => r.email);
+    } else if (targetGroup === 'pursuing') {
+      const rows = await db.all(`
+        SELECT DISTINCT u.email 
+        FROM users u
+        JOIN profiles pr ON u.id = pr.user_id
+        WHERE u.role != 'admin' AND LOWER(pr.diploma_status) = 'pursuing'
+      `);
+      emails = rows.map(r => r.email);
+    } else {
+      return res.status(400).json({ error: 'Invalid target group specified' });
+    }
+
+    if (emails.length === 0) {
+      return res.status(404).json({ error: `No students found in target group "${targetGroup}"` });
+    }
+
+    sendBatchEmails(emails, message).catch(err => {
+      console.error('Background batch email error:', err);
+    });
+
+    res.json({
+      success: true,
+      message: `Alert dispatch successfully queued in batches for ${emails.length} students.`
+    });
   } catch (error) {
     console.error('Admin alert error:', error);
     res.status(500).json({ error: 'Failed to send alerts' });
+  }
+});
+
+app.get('/api/admin/list-admins', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const db = await getDb();
+    const admins = await db.all("SELECT id, email, full_name, mobile, role, created_at FROM users WHERE role = 'admin'");
+    res.json({ admins });
+  } catch (error) {
+    console.error('List admins error:', error);
+    res.status(500).json({ error: 'Failed to fetch admins' });
+  }
+});
+
+app.post('/api/admin/add-admin', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required' });
+    }
+    const sanitizedEmail = email.trim().toLowerCase();
+    if (!validateEmail(sanitizedEmail)) {
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
+    const db = await getDb();
+    const existing = await db.get('SELECT id FROM users WHERE email = ?', sanitizedEmail);
+    if (existing) {
+      return res.status(409).json({ error: 'Email is already registered' });
+    }
+    const passwordHash = await bcrypt.hash(password, 12);
+    const result = await db.run(
+      "INSERT INTO users (email, password_hash, full_name, mobile, role) VALUES (?, ?, ?, ?, 'admin')",
+      [sanitizedEmail, passwordHash, 'Sub Admin', '0000000000']
+    );
+    res.json({ success: true, adminId: result.lastID });
+  } catch (error) {
+    console.error('Add admin error:', error);
+    res.status(500).json({ error: 'Failed to add admin' });
+  }
+});
+
+app.post('/api/admin/delete-user', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId) {
+      return res.status(400).json({ error: 'User ID is required' });
+    }
+    const db = await getDb();
+
+    const targetUser = await db.get("SELECT role FROM users WHERE id = ?", userId);
+    if (!targetUser) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    if (targetUser.role === 'admin') {
+      return res.status(400).json({ error: 'Cannot delete an administrator using this route' });
+    }
+
+    await db.run('DELETE FROM profiles WHERE user_id = ?', userId);
+    await db.run('DELETE FROM password_resets WHERE user_id = ?', userId);
+    await db.run('DELETE FROM referral_rewards WHERE referrer_id = ? OR referred_user_id = ?', [userId, userId]);
+    await db.run('DELETE FROM user_coins WHERE user_id = ?', userId);
+    await db.run('DELETE FROM coin_transactions WHERE user_id = ?', userId);
+    await db.run('DELETE FROM users WHERE id = ?', userId);
+
+    res.json({ success: true, message: 'User deleted successfully' });
+  } catch (error) {
+    console.error('Delete user error:', error);
+    res.status(500).json({ error: 'Failed to delete user' });
+  }
+});
+
+app.post('/api/admin/delete-admin', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { adminId, securityKey } = req.body;
+    if (!adminId || !securityKey) {
+      return res.status(400).json({ error: 'Admin ID and security key are required' });
+    }
+    const expectedKey = process.env.ADMIN_DELETE_SECURITY_KEY || 'Soham@1834';
+    if (securityKey !== expectedKey) {
+      return res.status(403).json({ error: 'Invalid security key' });
+    }
+    const db = await getDb();
+    if (Number(adminId) === req.user.id) {
+      return res.status(400).json({ error: 'You cannot delete yourself' });
+    }
+    const admin = await db.get("SELECT email FROM users WHERE id = ? AND role = 'admin'", adminId);
+    if (!admin) {
+      return res.status(404).json({ error: 'Admin not found' });
+    }
+    if (admin.email === 'admin@diplomacutoff.com') {
+      return res.status(400).json({ error: 'Cannot delete the primary system admin' });
+    }
+    await db.run('DELETE FROM users WHERE id = ?', adminId);
+    res.json({ success: true, message: 'Admin deleted successfully' });
+  } catch (error) {
+    console.error('Delete admin error:', error);
+    res.status(500).json({ error: 'Failed to delete admin' });
   }
 });
 

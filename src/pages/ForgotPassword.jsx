@@ -1,36 +1,104 @@
 import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [resetLink, setResetLink] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   async function submit(e) {
     e.preventDefault();
     setError('');
-    const res = await fetch('/api/auth/request-reset', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
-    });
-    if (!res.ok) { setError('Failed to send reset link'); return; }
-    setSent(true);
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to send password reset link.');
+      }
+
+      setResetLink(data.resetLink || '');
+      setSent(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <div className="pt-20 min-h-screen flex items-center justify-center bg-gradient-to-b from-blue-50 to-white px-4">
-      <div className="w-full max-w-md bg-white p-6 rounded-xl shadow-lg border border-gray-200">
-        <h1 className="text-2xl font-bold mb-4 text-gray-900">Forgot password</h1>
-        {error && <div className="mb-3 text-red-600 text-sm">{error}</div>}
+    <div className="pt-20 min-h-screen flex items-center justify-center bg-gradient-to-b from-blue-50 to-white px-4 relative overflow-hidden">
+      <div className="w-full max-w-lg bg-white p-8 rounded-3xl shadow-xl border border-gray-150 relative z-10 my-8">
+        <div className="text-center mb-6">
+          <div className="text-4xl mb-2">🔑</div>
+          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Forgot Password</h1>
+          <p className="text-gray-500 text-sm mt-1">Enter your registered email address to receive a secure reset link.</p>
+        </div>
+
+        {error && (
+          <div className="mb-5 p-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-3 shadow-sm">
+            <span className="text-xl">⚠️</span>
+            <div className="flex-1">
+              <p className="font-bold">Reset Request Failed</p>
+              <p className="text-xs text-red-600 mt-0.5">{error}</p>
+            </div>
+          </div>
+        )}
+
         {sent ? (
-          <p className="text-sm text-gray-700">If an account exists, a reset link has been sent.</p>
+          <div className="space-y-4 text-center py-4">
+            <div className="text-5xl animate-bounce">📨</div>
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-emerald-800 shadow-sm text-left">
+              <p className="font-bold text-lg mb-1 text-center text-emerald-900">Reset Link Sent Successfully!</p>
+              <p className="text-sm text-emerald-700 text-center leading-relaxed">We have dispatched a secure password reset link to your email address. Please check your inbox and spam folder to proceed.</p>
+            </div>
+            <Link 
+              to="/login"
+              className="mt-4 inline-block w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-2xl transition duration-200 shadow-md hover:shadow-lg focus:outline-none text-center"
+            >
+              Back to Login
+            </Link>
+          </div>
         ) : (
-          <form onSubmit={submit} className="space-y-3">
-            <input className="w-full border rounded-lg px-3 py-2" placeholder="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} />
-            <button className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Send reset link</button>
+          <form onSubmit={submit} className="space-y-4">
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-gray-600 uppercase tracking-wider">Email Address</label>
+              <input 
+                className="w-full border rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                placeholder="email@example.com" 
+                type="email" 
+                value={email} 
+                onChange={e => setEmail(e.target.value)} 
+                required 
+                disabled={loading}
+              />
+            </div>
+
+            <button 
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 mt-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-2xl transition duration-200 shadow-md hover:shadow-lg focus:outline-none transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? 'Sending Request...' : 'Send Reset Link'}
+            </button>
+
+            <div className="text-center pt-2">
+              <Link to="/login" className="text-sm font-semibold text-blue-600 hover:text-blue-700 transition">
+                ← Back to Login
+              </Link>
+            </div>
           </form>
         )}
       </div>
     </div>
   );
 }
-
-

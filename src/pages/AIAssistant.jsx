@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 
 export default function AIAssistant() {
   const { user } = useAuth();
-  // const navigate = useNavigate();
+  const navigate = useNavigate();
   const [avatarUrl, setAvatarUrl] = useState('/ai-avatar.gif');
   const fallbackAvatar = 'https://media.tenor.com/7p2gWOSBoMkAAAAC/ai-robot.gif';
 
@@ -16,6 +16,7 @@ export default function AIAssistant() {
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
   const scrollRef = React.useRef(null);
 
   // Auto-scroll to bottom
@@ -28,7 +29,13 @@ export default function AIAssistant() {
   const handleSend = async () => {
     if (!input.trim()) return;
     if (!user) {
-      navigate('/login');
+      // Allow user to send message, add to state, clear input, and trigger login modal
+      const userMessage = { role: 'user', content: input };
+      setMessages(prev => [...prev, userMessage]);
+      setInput('');
+      setTimeout(() => {
+        setShowLoginModal(true);
+      }, 300);
       return;
     }
     // if (!isPremium) {
@@ -159,6 +166,37 @@ export default function AIAssistant() {
           </div>
         </div>
       </div>
+
+      {/* Login Prompt Modal with Blur Overlay */}
+      {showLoginModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-gray-100 text-center space-y-6 transform scale-100 transition-all duration-300">
+            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-inner">
+              🔒
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-2xl font-bold text-gray-900">Login Required</h2>
+              <p className="text-gray-500 text-sm leading-relaxed">
+                Please log in to continue chatting with our AI Senior Mentor and get complete admission guidelines.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 pt-2">
+              <button
+                onClick={() => navigate('/login')}
+                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-md active:scale-95"
+              >
+                Login to Continue
+              </button>
+              <button
+                onClick={() => setShowLoginModal(false)}
+                className="w-full py-3 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl font-semibold transition-all"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import FeaturesSection from './components/FeaturesSection';
@@ -23,6 +23,16 @@ import AdminDashboard from './pages/AdminDashboard';
 import CollegeDetails from './pages/CollegeDetails';
 import SeatMatrix from './pages/SeatMatrix';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  React.useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+}
+
 export default function App() {
   const handleSearch = (query) => {
     // Scroll to search section and trigger search
@@ -35,6 +45,7 @@ export default function App() {
 
   return (
     <Router>
+      <ScrollToTop />
       <AuthProvider>
         <div className="min-h-screen">
           <Navbar />

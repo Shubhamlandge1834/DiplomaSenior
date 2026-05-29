@@ -527,21 +527,15 @@ export default function Cutoffs() {
 
             {/* Premium Lock for Non-Logged Users */}
             {!isLoggedIn && filteredData.length > 3 && (
-              <div className="mt-6 p-6 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-center">
+              <div className="mt-6 p-6 rounded-xl border border-blue-100 bg-blue-50 text-blue-900 text-center">
                 <div className="font-semibold mb-2 text-lg">🔒 Unlock Full Results</div>
                 <div className="text-sm mb-4">Login to access all {filteredData.length} college cutoff results</div>
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <div className="flex justify-center mt-4">
                   <button
                     onClick={() => navigate('/login')}
                     className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold"
                   >
                     Login to Continue
-                  </button>
-                  <button
-                    onClick={() => navigate('/subscription')}
-                    className="px-6 py-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-lg hover:from-yellow-600 hover:to-orange-600 font-semibold"
-                  >
-                    Get Premium Access
                   </button>
                 </div>
               </div>
@@ -578,31 +572,6 @@ export default function Cutoffs() {
           )}
         </div>
 
-        {/* New Premium Sections after results */}
-        <div className="max-w-7xl mx-auto mt-12 mb-16 grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* AI Premium Section */}
-          <div className="relative overflow-hidden rounded-3xl border border-purple-100 bg-gradient-to-br from-purple-50 via-white to-purple-100 shadow-md">
-            <div className="absolute inset-0 pointer-events-none opacity-40" style={{ background: 'radial-gradient(1000px 400px at 100% 0%, rgba(147,51,234,0.18), transparent 60%)' }}></div>
-            <div className="p-10 relative min-h-[220px] flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-3 mb-3">
-                  <span className="px-3 py-1 text-[11px] uppercase tracking-wider bg-yellow-400 text-black rounded-full">Premium</span>
-                  <span className="text-base text-purple-700 font-semibold">AI Assistant</span>
-                </div>
-                <h3 className="text-2xl lg:text-3xl font-extrabold text-gray-900 leading-tight">Chat 1:1 with our AI guide</h3>
-                <p className="text-base text-gray-600 mt-3">Get college suggestions, answers and more.</p>
-              </div>
-              <div className="mt-6">
-                <button
-                  onClick={() => { if (!user) { navigate('/login'); } else { navigate('/subscription'); } }}
-                  className="px-6 py-3 rounded-xl bg-purple-600 text-white font-semibold shadow hover:bg-purple-700 text-base"
-                >
-                  Proceed
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );
