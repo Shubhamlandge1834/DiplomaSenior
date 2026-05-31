@@ -1,16 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PaymentModal from '../components/PaymentModal';
+import { useAuth } from '../auth/AuthContext';
 
 export default function Subscription() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [coinBalance, setCoinBalance] = useState(0);
 
   useEffect(() => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
     fetchCoinBalance();
-  }, []);
+  }, [user]);
 
   const fetchCoinBalance = async () => {
     try {
@@ -54,13 +60,17 @@ export default function Subscription() {
   };
 
   const handlePaymentSuccess = (plan) => {
-    alert(`Payment successful! You now have access to ${plan.name} plan.`);
+    alert(`Payment successful! You now have access to the ${plan.name} plan.`);
     setShowPaymentModal(false);
     setSelectedPlan(null);
     fetchCoinBalance(); // Refresh coin balance
-    // You can redirect to dashboard or profile page here
-    navigate('/profile');
+    // Instantly reload to refresh user premium session role throughout the UI
+    window.location.reload();
   };
+
+  if (!user) {
+    return null;
+  }
 
   return (
     <div className="pt-20 min-h-screen bg-gradient-to-b from-blue-50 to-white px-4">

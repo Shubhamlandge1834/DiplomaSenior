@@ -24,7 +24,7 @@ export default function HeroSection({ onSearch }) {
         </h1>
 
         {/* Tagline below Heading */}
-        <p className="text-2xl sm:text-3xl text-blue-600 mb-12 max-w-2xl mx-auto leading-relaxed font-light font-['Inter'] italic">
+        <p className="text-2xl sm:text-3xl text-blue-600 mb-12 max-w-2xl mx-auto leading-relaxed font-bold font-['Outfit'] tracking-wide">
           🎓 With Diploma Seniors
         </p>
 

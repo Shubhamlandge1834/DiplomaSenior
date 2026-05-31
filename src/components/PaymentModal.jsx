@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../auth/AuthContext';
 
 const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [coinBalance, setCoinBalance] = useState(0);
   const [useCoins, setUseCoins] = useState(false);
@@ -169,8 +171,9 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
           }
         },
         prefill: {
-          name: 'User',
-          email: 'user@example.com',
+          name: user?.full_name || 'User',
+          email: user?.email || 'user@example.com',
+          contact: user?.mobile || '',
         },
         theme: {
           color: '#3B82F6'

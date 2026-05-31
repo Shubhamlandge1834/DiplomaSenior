@@ -85,7 +85,7 @@ export default function Navbar() {
             ) : (
               <div className="relative">
                 <button onClick={() => setIsMobileMenuOpen(prev => !prev)} className="px-3 py-2 rounded-md border text-gray-700 border-gray-300">
-                  {user.email}
+                  {user.fullName || user.email}
                 </button>
                 <div className={`absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 ${isMobileMenuOpen ? '' : 'hidden'}`}>
                   <button onClick={() => { setIsMobileMenuOpen(false); navigate('/profile'); }} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50">Profile</button>

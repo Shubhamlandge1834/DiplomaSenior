@@ -988,5 +988,83 @@
       "average": "As per Govt. Norms",
       "ranges": []
     }
+  },
+  "3475": {
+    "description": "A. P. Shah Institute of Technology (APSIT), Thane is managed by the Mahavir Education Trust. The institute is committed to providing state-of-the-art technical education with focus on innovation, industry partnerships, and excellent placement assistance. APSIT is known for its high-quality campus infrastructure, modern laboratories, and expert guidance for diploma and degree graduates.",
+    "images": [
+      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+    ],
+    "facilities": [
+      "Library",
+      "Cafeteria",
+      "Sports Complex",
+      "Labs",
+      "Wi-Fi Campus",
+      "Auditorium"
+    ],
+    "rating": "4.2",
+    "placement": {
+      "highest_package": "25.00 LPA",
+      "average_package": "4.50 LPA",
+      "success_rate": "85%",
+      "top_recruiters": [
+        "TCS",
+        "Infosys",
+        "Capgemini",
+        "IBM",
+        "Wipro",
+        "L&T Infotech",
+        "Accenture"
+      ]
+    },
+    "fees": {
+      "average": "₹ 1,36,759 (Open / CAP)",
+      "ranges": [
+        {
+          "course": "Open & Minority through CAP and Against CAP Vacancy",
+          "fee": "₹ 1,36,759"
+        },
+        {
+          "course": "OBC Through CAP (Male)",
+          "fee": "₹ 77,371"
+        },
+        {
+          "course": "OBC Through CAP (Female)",
+          "fee": "₹ 17,982"
+        },
+        {
+          "course": "SC/ST Through CAP",
+          "fee": "₹ 759"
+        },
+        {
+          "course": "NT/DT/SBC Through CAP",
+          "fee": "₹ 17,982"
+        },
+        {
+          "course": "Open & Minority through CAP (Male, Income < 8 Lakhs)",
+          "fee": "₹ 77,371"
+        },
+        {
+          "course": "Open & Minority through CAP (Female, Income < 8 Lakhs)",
+          "fee": "₹ 17,982"
+        }
+      ]
+    },
+    "websites": [
+      {
+        "label": "Visit Official Website",
+        "url": "https://www.apsit.edu.in/index.php/"
+      },
+      {
+        "label": "View Placement Records",
+        "url": "https://www.apsit.edu.in/placement-records"
+      },
+      {
+        "label": "View Fee Structure",
+        "url": "https://www.apsit.edu.in/dse-fee-structure-2025-26"
+      }
+    ],
+    "community_link": "https://chat.whatsapp.com/JXEmpFYVWFUHzFvtp9n0pJ"
   }
 }

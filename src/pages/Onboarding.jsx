@@ -29,7 +29,20 @@ export default function Onboarding() {
   }, []);
 
   useEffect(() => {
-    if (!user) navigate('/login');
+    if (!user) { navigate('/login'); return; }
+    (async () => {
+      try {
+        const res = await fetch('/api/profile', { credentials: 'include' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.profile) {
+            navigate('/profile');
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching profile in onboarding:', error);
+      }
+    })();
   }, [user]);
 
   function computePercent(total, obtained) {

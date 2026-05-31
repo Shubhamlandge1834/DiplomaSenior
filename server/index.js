@@ -685,8 +685,26 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/auth/me', authMiddleware, (req, res) => {
-  res.json({ user: req.user });
+app.get('/api/auth/me', authMiddleware, async (req, res) => {
+  try {
+    const db = await getDb();
+    const row = await db.get('SELECT id, email, full_name, mobile, role FROM users WHERE id = ?', req.user.id);
+    if (!row) {
+      return res.status(401).json({ error: 'User not found' });
+    }
+    const user = {
+      id: row.id,
+      email: row.email,
+      fullName: row.full_name,
+      mobile: row.mobile,
+      role: row.role || 'user',
+      isPremium: row.role === 'premium' || row.role === 'admin'
+    };
+    res.json({ user });
+  } catch (error) {
+    console.error('Error fetching user info:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 // Profile endpoints
@@ -721,6 +739,11 @@ app.post('/api/profile', authMiddleware, async (req, res) => {
   }
 
   const db = await getDb();
+  const existingProfile = await db.get('SELECT user_id FROM profiles WHERE user_id = ?', req.user.id);
+  if (existingProfile) {
+    return res.status(403).json({ error: 'Profile modifications are not permitted after onboarding' });
+  }
+
   await db.run(
     `INSERT INTO profiles (
       user_id, diploma_college, diploma_status, passing_year, dob,
@@ -973,6 +996,9 @@ app.post('/api/payments/verify', authMiddleware, async (req, res) => {
         INSERT INTO payments (user_id, plan_name, amount, currency, razorpay_order_id, razorpay_payment_id)
         VALUES (?, ?, ?, ?, ?, ?)
       `, [req.user.id, planName, req.body.amount || 0, 'INR', razorpay_order_id, razorpay_payment_id]);
+
+      // Set user's role to premium in database
+      await db.run("UPDATE users SET role = 'premium' WHERE id = ?", req.user.id);
 
       res.json({
         success: true,

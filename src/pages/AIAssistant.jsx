@@ -17,6 +17,7 @@ export default function AIAssistant() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showPremiumModal, setShowPremiumModal] = useState(false);
   const scrollRef = React.useRef(null);
 
   // Auto-scroll to bottom
@@ -38,10 +39,15 @@ export default function AIAssistant() {
       }, 300);
       return;
     }
-    // if (!isPremium) {
-    //   navigate('/subscription');
-    //   return;
-    // }
+    if (!isPremium) {
+      const userMessage = { role: 'user', content: input };
+      setMessages(prev => [...prev, userMessage]);
+      setInput('');
+      setTimeout(() => {
+        setShowPremiumModal(true);
+      }, 300);
+      return;
+    }
 
     const userMessage = { role: 'user', content: input };
     setMessages(prev => [...prev, userMessage]);
@@ -189,6 +195,36 @@ export default function AIAssistant() {
               </button>
               <button
                 onClick={() => setShowLoginModal(false)}
+                className="w-full py-3 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl font-semibold transition-all"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Premium Prompt Modal with Blur Overlay */}
+      {showPremiumModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-gray-100 text-center space-y-6 transform scale-100 transition-all duration-300">
+            <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-inner animate-pulse">
+              🔒
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-2xl font-bold text-gray-900">Premium Access Required</h2>
+              <p className="text-gray-500 text-sm leading-relaxed">
+                Upgrade to Premium to chat with our AI Senior Mentor, get comprehensive admission guidelines, and get instant answers.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 pt-2">
+              <button
+                onClick={() => navigate('/subscription')}
+                className="w-full py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-xl font-bold transition-all shadow-md active:scale-95 transform hover:scale-[1.02]"
+              >
+                Upgrade to Premium
+              </button>
+              <button
+                onClick={() => setShowPremiumModal(false)}
                 className="w-full py-3 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl font-semibold transition-all"
               >
                 Cancel

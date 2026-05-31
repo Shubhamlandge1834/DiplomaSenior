@@ -1,4 +1,55 @@
-node_modules
+# Dependency directories
+node_modules/
+**/node_modules/
+
+# Local environment variables and secrets (extremely important to ignore!)
 .env
-dist
-build
+.env.*
+**/.env
+**/server/.env
+**/python_backend/.env
+
+# Local databases and SQLite state
+*.sqlite
+*.sqlite3
+*.db
+**/server/data.sqlite
+
+# Production build outputs
+dist/
+build/
+out/
+
+# Python compiled bytecode and cache
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# RAG Knowledgebase uploads and vector database indexes (generated dynamically)
+python_backend/uploads/
+**/uploads/
+python_backend/knowledgebase/index.faiss
+python_backend/knowledgebase/index.pkl
+python_backend/knowledgebase/college_data.txt
+**/knowledgebase/index.*
+**/knowledgebase/*.txt
+
+# Logs and runtime artifacts
+*.log
+**/*.log
+server_startup.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE and OS configurations
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary test/scratch files
+.gitignore.txt
+server/test_port.js

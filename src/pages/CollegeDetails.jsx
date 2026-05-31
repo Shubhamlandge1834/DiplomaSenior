@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 import rawData from '../data/final_json.json';
 import seatMatrixData from '../data/seat_matrix.json';
 import collegeDetailsData from '../data/college_details.json';
@@ -25,6 +26,7 @@ function cleanCollegeName(collegeName) {
 export default function CollegeDetails() {
     const { code } = useParams();
     const navigate = useNavigate();
+    const { user } = useAuth();
     const [activeTab, setActiveTab] = useState('overview');
 
     // Extract base college info from rawData
@@ -137,7 +139,7 @@ export default function CollegeDetails() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-10">
                 {/* Navigation Tabs */}
                 <div className="bg-white rounded-xl shadow-md border border-gray-100 p-2 flex overflow-x-auto gap-2 mb-8">
-                    {['overview', 'courses', 'placements', 'fees', 'facilities', 'links', 'community'].map(tab => (
+                    {['overview', 'courses', 'placements', 'fees', 'links', 'community'].map(tab => (
                         <button
                             key={tab}
                             onClick={() => setActiveTab(tab)}
@@ -152,213 +154,259 @@ export default function CollegeDetails() {
                 </div>
 
                 {/* Tab Content */}
-                {activeTab === 'overview' && (
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                        <div className="lg:col-span-2 space-y-8">
-                            <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
-                                <h2 className="text-2xl font-bold text-gray-900 mb-4">About the College</h2>
-                                <div className="prose max-w-none text-gray-600 leading-relaxed whitespace-pre-line">
-                                    {details.description}
+                {!user && activeTab !== 'overview' && activeTab !== 'courses' ? (
+                    <div className="my-8 p-8 rounded-2xl border border-blue-100/80 bg-blue-50/50 flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-6 shadow-sm">
+                        <div className="flex items-center gap-3 text-blue-900 font-bold text-base bg-blue-100/80 px-4 py-2.5 rounded-xl border border-blue-200/50 shadow-sm">
+                            <span>🔒</span>
+                            <span>Login Required to access this</span>
+                        </div>
+                        <button
+                            onClick={() => navigate('/login')}
+                            className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-md hover:shadow-lg text-lg w-full"
+                        >
+                            Login to Continue
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        {activeTab === 'overview' && (
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                                <div className="lg:col-span-2 space-y-8">
+                                    <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
+                                        <h2 className="text-2xl font-bold text-gray-900 mb-4">About the College</h2>
+                                        <div className="prose max-w-none text-gray-600 leading-relaxed whitespace-pre-line">
+                                            {details.description}
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
+                                        <h2 className="text-2xl font-bold text-gray-900 mb-4">Campus Gallery</h2>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            {details.images.length > 1 ? (
+                                                details.images.slice(1).map((img, idx) => (
+                                                    <img
+                                                        key={idx}
+                                                        src={img}
+                                                        alt="Campus layout"
+                                                        className="rounded-xl object-cover h-48 w-full shadow-sm hover:opacity-90 transition-opacity"
+                                                        onError={(e) => {
+                                                            e.target.src = "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
+                                                        }}
+                                                    />
+                                                ))
+                                            ) : (
+                                                <div className="col-span-1 sm:col-span-2">
+                                                    <img
+                                                        src="https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80"
+                                                        alt="Dummy Campus"
+                                                        className="rounded-xl object-cover h-64 w-full shadow-sm border border-gray-200"
+                                                    />
+                                                    <p className="text-center text-sm text-gray-500 mt-2 italic">Image placeholder will be updated with actual campus photos</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-6">
+                                    <div className="bg-blue-600 rounded-2xl p-6 text-white shadow-lg">
+                                        <h3 className="text-lg font-bold mb-2">Quick Stats</h3>
+                                        <div className="space-y-4 mt-6">
+                                            <div>
+                                                <div className="text-blue-200 text-sm">Total Programs</div>
+                                                <div className="text-2xl font-semibold">{courses.length}</div>
+                                            </div>
+                                            <div className="w-full h-px bg-blue-500/50"></div>
+                                            <div>
+                                                <div className="text-blue-200 text-sm">Institution Type</div>
+                                                <div className="text-lg font-medium">{collegeInfo.name.includes('Government') ? 'Government/Public' : 'Private/Un-Aided'}</div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
+                        )}
 
+                        {activeTab === 'courses' && (
                             <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
-                                <h2 className="text-2xl font-bold text-gray-900 mb-4">Campus Gallery</h2>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    {details.images.length > 1 ? (
-                                        details.images.slice(1).map((img, idx) => (
-                                            <img
-                                                key={idx}
-                                                src={img}
-                                                alt="Campus layout"
-                                                className="rounded-xl object-cover h-48 w-full shadow-sm hover:opacity-90 transition-opacity"
-                                                onError={(e) => {
-                                                    // Fallback to a placeholder pattern if the college specific image fails
-                                                    e.target.src = "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
-                                                }}
-                                            />
-                                        ))
+                                <h2 className="text-2xl font-bold text-gray-900 mb-6">Programs Offered</h2>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {courses.map((course, idx) => (
+                                        <div key={idx} className="p-4 border border-gray-200 rounded-xl hover:border-blue-300 hover:shadow-md transition-all bg-gray-50 flex items-start gap-4">
+                                            <div className="h-10 w-10 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
+                                                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                                            </div>
+                                            <div>
+                                                <h3 className="font-semibold text-gray-900 leading-tight mb-1">{course.name}</h3>
+                                                <div className="text-sm font-mono text-gray-500 bg-white px-2 py-0.5 rounded border border-gray-200 inline-block">Choice Code: {course.code}</div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'placements' && (
+                            <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
+                                <h2 className="text-2xl font-bold text-gray-900 mb-6">Placement Statistics</h2>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                                    <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-100 text-center">
+                                        <div className="text-blue-800 text-sm font-semibold mb-2">Highest Package</div>
+                                        <div className="text-3xl font-bold text-blue-600">{details.placement?.highest_package || "N/A"}</div>
+                                    </div>
+                                    <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-xl border border-green-100 text-center">
+                                        <div className="text-green-800 text-sm font-semibold mb-2">Average Package</div>
+                                        <div className="text-3xl font-bold text-green-600">{details.placement?.average_package || "N/A"}</div>
+                                    </div>
+                                    <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-6 rounded-xl border border-amber-100 text-center">
+                                        <div className="text-amber-800 text-sm font-semibold mb-2">Placement Rate</div>
+                                        <div className="text-3xl font-bold text-amber-600">{details.placement?.success_rate || "N/A"}</div>
+                                    </div>
+                                </div>
+
+                                {details.placement?.top_recruiters?.length > 0 && (
+                                    <div>
+                                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Top Recruiters</h3>
+                                        <div className="flex flex-wrap gap-3">
+                                            {details.placement.top_recruiters.slice(0, 15).map((recruiter, idx) => (
+                                                <div key={idx} className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-700 text-sm font-medium">
+                                                    {recruiter}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                                {(!details.placement || (!details.placement.top_recruiters?.length && details.placement.success_rate === "Data not available")) && (
+                                    <p className="text-gray-500 italic mt-6">Detailed placement records are currently being collected and will be updated soon.</p>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'fees' && (
+                            <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
+                                <h2 className="text-2xl font-bold text-gray-900 mb-6">Fee Structure</h2>
+
+                                <div className="bg-blue-50 p-6 rounded-xl border border-blue-100 mb-8 inline-block">
+                                    <div className="text-blue-800 text-sm font-semibold mb-1">Average Yearly Fees</div>
+                                    <div className="text-2xl font-bold text-blue-900">{details.fees?.average || "N/A"}</div>
+                                </div>
+
+                                {details.fees?.ranges?.length > 0 && (
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-left">
+                                            <thead>
+                                                <tr className="bg-gray-50 border-b border-gray-200">
+                                                    <th className="px-4 py-3 text-gray-700 font-semibold">Program</th>
+                                                    <th className="px-4 py-3 text-gray-700 font-semibold">Approx. Fees (1st Year)</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-gray-100">
+                                                {details.fees.ranges.map((range, idx) => (
+                                                    <tr key={idx} className="hover:bg-gray-50">
+                                                        <td className="px-4 py-3 text-gray-800">{range.course}</td>
+                                                        <td className="px-4 py-3 text-gray-600 font-mono">{range.fee}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                                {(!details.fees?.ranges || details.fees.ranges.length === 0) && (
+                                    <p className="text-gray-500 italic">Detailed course-wise fee structure is currently being updated.</p>
+                                )}
+                            </div>
+                        )}
+
+
+                        {activeTab === 'links' && (
+                            <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
+                                <h2 className="text-2xl font-bold text-gray-900 mb-6">Official Links</h2>
+                                <div className="bg-gray-50 border border-gray-200 rounded-xl p-6 text-center">
+                                    {details.websites?.length > 0 ? (
+                                        <div className="flex flex-col sm:flex-row gap-4 items-center justify-center flex-wrap">
+                                            {details.websites.map((site, idx) => {
+                                                const target = typeof site === 'object' && site !== null
+                                                    ? site
+                                                    : { 
+                                                        label: site.includes('placement') 
+                                                            ? 'Placement Portal' 
+                                                            : site.includes('fee') 
+                                                                ? 'Fee Structure' 
+                                                                : 'Visit Website', 
+                                                        url: site 
+                                                      };
+                                                return (
+                                                    <button
+                                                        key={idx}
+                                                        onClick={() => window.open(target.url, '_blank', 'noopener,noreferrer')}
+                                                        className="px-6 py-3 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-xl border border-blue-200/50 shadow-sm transition-all hover:shadow flex items-center gap-2"
+                                                    >
+                                                        <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                                        <span>{target.label}</span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                     ) : (
-                                        // User specifically asked to "add one dummy image for that that college image in more detail section i will replace each one of it"
-                                        <div className="col-span-1 sm:col-span-2">
-                                            <img
-                                                src="https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80"
-                                                alt="Dummy Campus"
-                                                className="rounded-xl object-cover h-64 w-full shadow-sm border border-gray-200"
-                                            />
-                                            <p className="text-center text-sm text-gray-500 mt-2 italic">Image placeholder will be updated with actual campus photos</p>
+                                        <div className="flex flex-col items-center justify-center p-4">
+                                            <div className="h-12 w-12 bg-blue-100 text-blue-500 rounded-full flex items-center justify-center mb-3">
+                                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                                            </div>
+                                            <p className="text-gray-500">Links for this college page will be updated here soon.</p>
                                         </div>
                                     )}
                                 </div>
                             </div>
-                        </div>
+                        )}
 
-                        <div className="space-y-6">
-                            <div className="bg-blue-600 rounded-2xl p-6 text-white shadow-lg">
-                                <h3 className="text-lg font-bold mb-2">Quick Stats</h3>
-                                <div className="space-y-4 mt-6">
-                                    <div>
-                                        <div className="text-blue-200 text-sm">Total Programs</div>
-                                        <div className="text-2xl font-semibold">{courses.length}</div>
-                                    </div>
-                                    <div className="w-full h-px bg-blue-500/50"></div>
-                                    <div>
-                                        <div className="text-blue-200 text-sm">Institution Type</div>
-                                        <div className="text-lg font-medium">{collegeInfo.name.includes('Government') ? 'Government/Public' : 'Private/Un-Aided'}</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {activeTab === 'courses' && (
-                    <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6">Programs Offered</h2>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {courses.map((course, idx) => (
-                                <div key={idx} className="p-4 border border-gray-200 rounded-xl hover:border-blue-300 hover:shadow-md transition-all bg-gray-50 flex items-start gap-4">
-                                    <div className="h-10 w-10 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
-                                        <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                                    </div>
-                                    <div>
-                                        <h3 className="font-semibold text-gray-900 leading-tight mb-1">{course.name}</h3>
-                                        <div className="text-sm font-mono text-gray-500 bg-white px-2 py-0.5 rounded border border-gray-200 inline-block">Choice Code: {course.code}</div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-
-                {activeTab === 'placements' && (
-                    <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6">Placement Statistics</h2>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                            <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-100 text-center">
-                                <div className="text-blue-800 text-sm font-semibold mb-2">Highest Package</div>
-                                <div className="text-3xl font-bold text-blue-600">{details.placement?.highest_package || "N/A"}</div>
-                            </div>
-                            <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-xl border border-green-100 text-center">
-                                <div className="text-green-800 text-sm font-semibold mb-2">Average Package</div>
-                                <div className="text-3xl font-bold text-green-600">{details.placement?.average_package || "N/A"}</div>
-                            </div>
-                            <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-6 rounded-xl border border-amber-100 text-center">
-                                <div className="text-amber-800 text-sm font-semibold mb-2">Placement Rate</div>
-                                <div className="text-3xl font-bold text-amber-600">{details.placement?.success_rate || "N/A"}</div>
-                            </div>
-                        </div>
-
-                        {details.placement?.top_recruiters?.length > 0 && (
-                            <div>
-                                <h3 className="text-lg font-semibold text-gray-900 mb-4">Top Recruiters</h3>
-                                <div className="flex flex-wrap gap-3">
-                                    {details.placement.top_recruiters.slice(0, 15).map((recruiter, idx) => (
-                                        <div key={idx} className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-700 text-sm font-medium">
-                                            {recruiter}
+                        {activeTab === 'community' && (
+                            <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
+                                <h2 className="text-2xl font-bold text-gray-900 mb-6">College Community</h2>
+                                {!user?.isPremium ? (
+                                    <div className="my-8 p-8 rounded-2xl border border-amber-100/80 bg-amber-50/50 flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-6 shadow-sm">
+                                        <div className="flex items-center gap-3 text-amber-900 font-bold text-base bg-amber-100/80 px-4 py-2.5 rounded-xl border border-amber-200/50 shadow-sm">
+                                            <span>🔒</span>
+                                            <span>Premium Access Required</span>
                                         </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                        {(!details.placement || (!details.placement.top_recruiters?.length && details.placement.success_rate === "Data not available")) && (
-                            <p className="text-gray-500 italic mt-6">Detailed placement records are currently being collected and will be updated soon.</p>
-                        )}
-                    </div>
-                )}
-
-                {activeTab === 'fees' && (
-                    <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6">Fee Structure</h2>
-
-                        <div className="bg-blue-50 p-6 rounded-xl border border-blue-100 mb-8 inline-block">
-                            <div className="text-blue-800 text-sm font-semibold mb-1">Average Yearly Fees</div>
-                            <div className="text-2xl font-bold text-blue-900">{details.fees?.average || "N/A"}</div>
-                        </div>
-
-                        {details.fees?.ranges?.length > 0 && (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left">
-                                    <thead>
-                                        <tr className="bg-gray-50 border-b border-gray-200">
-                                            <th className="px-4 py-3 text-gray-700 font-semibold">Program</th>
-                                            <th className="px-4 py-3 text-gray-700 font-semibold">Approx. Fees (1st Year)</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-100">
-                                        {details.fees.ranges.map((range, idx) => (
-                                            <tr key={idx} className="hover:bg-gray-50">
-                                                <td className="px-4 py-3 text-gray-800">{range.course}</td>
-                                                <td className="px-4 py-3 text-gray-600 font-mono">{range.fee}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                        {(!details.fees?.ranges || details.fees.ranges.length === 0) && (
-                            <p className="text-gray-500 italic">Detailed course-wise fee structure is currently being updated.</p>
-                        )}
-                    </div>
-                )}
-
-                {activeTab === 'facilities' && (
-                    <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6">Campus Facilities</h2>
-                        <div className="flex flex-wrap gap-3">
-                            {details.facilities.map((fac, idx) => (
-                                <div key={idx} className="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-700 font-medium flex items-center gap-2">
-                                    <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                                    {fac}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-
-                {activeTab === 'links' && (
-                    <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6">Official Links</h2>
-                        <div className="bg-gray-50 border border-gray-200 rounded-xl p-6 text-center">
-                            {details.websites?.length > 0 ? (
-                                <div className="flex flex-col gap-4 items-center">
-                                    {details.websites.map((site, idx) => (
-                                        <a key={idx} href={site} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800 font-medium underline flex items-center gap-2">
-                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-                                            {site}
-                                        </a>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center p-4">
-                                    <div className="h-12 w-12 bg-blue-100 text-blue-500 rounded-full flex items-center justify-center mb-3">
-                                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                                        <p className="text-gray-600">
+                                            Upgrade to a premium membership to unlock direct access to official WhatsApp communities, peer forums, and placement discussion rooms.
+                                        </p>
+                                        <button
+                                            onClick={() => navigate('/subscription')}
+                                            className="px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-xl font-bold transition-all shadow-md hover:shadow-lg text-lg w-full transform hover:scale-[1.02]"
+                                        >
+                                            Upgrade to Premium
+                                        </button>
                                     </div>
-                                    <p className="text-gray-500">Links for this college page will be updated here soon.</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                )}
-
-                {activeTab === 'community' && (
-                    <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6">College Community</h2>
-                        <div className="bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-100 rounded-xl p-8 text-center">
-                            <div className="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-4 text-indigo-500">
-                                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                ) : (
+                                    <div className="bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-100 rounded-xl p-8 text-center">
+                                        <div className="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-4 text-indigo-500">
+                                            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                        </div>
+                                        <h3 className="text-xl font-bold text-indigo-900 mb-2">Join the Discussion</h3>
+                                        <p className="text-indigo-700 max-w-lg mx-auto mb-6">
+                                            Connect with current students, alumni, and other aspirants of {collegeInfo.name}. Share insights, ask questions, and build your network.
+                                        </p>
+                                        {details.community_link ? (
+                                            <button
+                                                onClick={() => window.open(details.community_link, '_blank', 'noopener,noreferrer')}
+                                                className="px-8 py-3.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg flex items-center gap-2 mx-auto"
+                                            >
+                                                <span className="text-xl">💬</span>
+                                                <span>Join Official WhatsApp Community</span>
+                                            </button>
+                                        ) : (
+                                            <button className="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center gap-2 mx-auto">
+                                                <span>Access Community Forum</span>
+                                                <span className="bg-indigo-500 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Coming Soon</span>
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
                             </div>
-                            <h3 className="text-xl font-bold text-indigo-900 mb-2">Join the Discussion</h3>
-                            <p className="text-indigo-700 max-w-lg mx-auto mb-6">
-                                Connect with current students, alumni, and other aspirants of {collegeInfo.name}. Share insights, ask questions, and build your network.
-                            </p>
-                            <button className="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center gap-2 mx-auto">
-                                <span>Access Community Forum</span>
-                                <span className="bg-indigo-500 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Coming Soon</span>
-                            </button>
-                        </div>
-                    </div>
+                        )}
+                    </>
                 )}
             </div>
         </div>
