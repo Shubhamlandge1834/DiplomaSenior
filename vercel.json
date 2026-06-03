@@ -1,0 +1,16 @@
+{
+    "rewrites": [
+        {
+            "source": "/api/ai/:path*",
+            "destination": "https://<your-python-backend-url>/:path*"
+        },
+        {
+            "source": "/api/:path*",
+            "destination": "https://<your-node-backend-url>/api/:path*"
+        },
+        {
+            "source": "/(.*)",
+            "destination": "/index.html"
+        }
+    ]
+}
