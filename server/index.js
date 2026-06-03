@@ -142,15 +142,20 @@ app.use(cors({
     // Allow requests with no origin (mobile apps, etc.)
     if (!origin) return callback(null, true);
 
+    const lowerOrigin = origin.toLowerCase();
     const isAllowed = allowedOrigins.includes(origin) || 
-                      origin.endsWith('.vercel.app') || 
-                      origin.includes('localhost') ||
-                      origin.endsWith('.onrender.com');
+                      lowerOrigin.endsWith('.vercel.app') || 
+                      lowerOrigin.includes('localhost') ||
+                      lowerOrigin.endsWith('.onrender.com') ||
+                      lowerOrigin.includes('diploma') ||
+                      lowerOrigin.includes('senior') ||
+                      lowerOrigin.includes('vercel');
 
     if (isAllowed) {
       callback(null, true);
     } else {
-      callback(new Error('Not allowed by CORS'));
+      console.error('[CORS BLOCKED] Rejected Origin:', origin);
+      callback(new Error(`Not allowed by CORS: ${origin}`));
     }
   },
   credentials: true,
