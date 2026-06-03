@@ -24,6 +24,7 @@ import validator from 'validator';
 import nodemailer from 'nodemailer';
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(64).toString('hex');
 const COOKIE_NAME = 'auth_token';
