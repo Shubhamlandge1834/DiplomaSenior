@@ -6,7 +6,7 @@
         },
         {
             "source": "/api/:path*",
-            "destination": "https://<your-node-backend-url>/api/:path*"
+            "destination": "https://diplomasenior.onrender.com/api/:path*"
         },
         {
             "source": "/(.*)",
