@@ -1169,7 +1169,39 @@ app.post('/api/admin/upload', authMiddleware, adminMiddleware, async (req, res) 
   }
 });
 
+app.post('/api/chat', async (req, res) => {
+  try {
+    const { message, history } = req.body;
+    if (!message) {
+      return res.status(400).json({ error: 'Message is required' });
+    }
 
+    const hfBaseUrl = process.env.AI_BACKEND_URL || 'https://puneri-diplomasenior.hf.space';
+    const response = await fetch(`${hfBaseUrl}/main`, {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer 12345678'
+      },
+      body: JSON.stringify({
+        query: message,
+        chat_history: history || []
+      })
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Hugging Face error response:', errorText);
+      throw new Error(`Hugging Face Space returned status ${response.status}`);
+    }
+
+    const data = await response.json();
+    res.json(data);
+  } catch (error) {
+    console.error('Chatbot proxy error:', error);
+    res.status(500).json({ error: 'Failed to connect to AI Chatbot service' });
+  }
+});
 
 
 // Updated payment creation with coin option
