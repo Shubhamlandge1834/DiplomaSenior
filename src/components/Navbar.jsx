@@ -18,7 +18,9 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navItems = [
+  const hasNoProfile = user && user.role !== 'admin' && !user.hasProfile;
+
+  const navItems = hasNoProfile ? [] : [
     { name: 'Home', path: '/' },
     { name: 'Colleges', path: '/colleges' },
     { name: 'Seat Matrix', path: '/seat-matrix' },
@@ -37,7 +39,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2 group">
+          <Link to={hasNoProfile ? "/onboarding" : "/"} className="flex items-center space-x-2 group">
             <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center transform group-hover:scale-110 transition-transform duration-200">
               <span className="text-white text-xl font-bold">🎓</span>
             </div>
@@ -88,11 +90,15 @@ export default function Navbar() {
                   {user.fullName || user.email}
                 </button>
                 <div className={`absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 ${isMobileMenuOpen ? '' : 'hidden'}`}>
-                  <button onClick={() => { setIsMobileMenuOpen(false); navigate('/profile'); }} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50">Profile</button>
+                  {!hasNoProfile && (
+                    <button onClick={() => { setIsMobileMenuOpen(false); navigate('/profile'); }} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50">Profile</button>
+                  )}
                   {user.isAdmin && (
                     <button onClick={() => { setIsMobileMenuOpen(false); navigate('/admin'); }} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50">👑 Admin Panel</button>
                   )}
-                  <button onClick={() => { setIsMobileMenuOpen(false); navigate('/change-password'); }} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50">Change Password</button>
+                  {!hasNoProfile && (
+                    <button onClick={() => { setIsMobileMenuOpen(false); navigate('/change-password'); }} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50">Change Password</button>
+                  )}
                   <button onClick={() => { setIsMobileMenuOpen(false); logout(); }} className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50">Logout</button>
                 </div>
               </div>

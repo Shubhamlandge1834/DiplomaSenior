@@ -81,7 +81,11 @@ export default function Register() {
 
       setOtpSent(true);
       setSandboxOtp(data.otp || '');
-      alert('OTP sent successfully to your email!');
+      if (data.otp) {
+        alert(`OTP Generated! [SANDBOX OTP: ${data.otp}]`);
+      } else {
+        alert('OTP sent successfully to your email!');
+      }
     } catch (err) {
       setError(err.message);
     } finally {

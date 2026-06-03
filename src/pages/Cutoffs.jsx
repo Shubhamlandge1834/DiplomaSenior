@@ -38,7 +38,8 @@ const MAHARASHTRA_CITIES = [
   "Nanded",
   "Nandurbar",
   "Nashik",
-  "Osmanabad (Dharashiv)",
+  "Osmanabad",
+  "Dharashiv",
   "Palghar",
   "Parbhani",
   "Pune",
@@ -60,41 +61,73 @@ function extractCourse(choiceCode) {
 }
 
 function extractCity(collegeName) {
-  // Extract city name from college address
-  // Pattern: look for text after comma and before parentheses, then take the first part (main city)
+  const lowerName = collegeName.toLowerCase();
+
+  // Special check for Mumbai
+  if (lowerName.includes("mumbai")) {
+    if (lowerName.includes("suburban")) return "Mumbai Suburban";
+    return "Mumbai City";
+  }
+
+  // Special check for Aurangabad / Chhatrapati Sambhajinagar
+  if (lowerName.includes("aurangabad") || lowerName.includes("sambhajinagar")) {
+    return "Aurangabad (Chhatrapati Sambhajinagar)";
+  }
+
+  // Special check for Osmanabad / Dharashiv
+  if (lowerName.includes("osmanabad")) {
+    return "Osmanabad";
+  }
+  if (lowerName.includes("dharashiv")) {
+    return "Dharashiv";
+  }
+
+  // Check against our master list
+  for (const city of MAHARASHTRA_CITIES) {
+    const cleanCity = city.replace(/\(.*\)/, '').trim().toLowerCase();
+    const baseCity = cleanCity.replace("city", "").replace("suburban", "").trim();
+    if (lowerName.includes(baseCity)) {
+      return city;
+    }
+  }
+
+  // Fallback: extract from address string if possible, or return first match
   const match = collegeName.match(/,\s*(.*?)\s*\(/);
   if (match) {
     const cityWithArea = match[1].trim();
-    // Split by comma, semicolon, or other separators and take the first part (main city)
     const cityOnly = cityWithArea.split(/[,;]/)[0].trim();
-    // Clean up any extra spaces and return the clean city name
-    return cityOnly.replace(/\s+/g, ' ').trim();
+    const derived = cityOnly.replace(/\s+/g, ' ').trim();
+
+    // Check if the derived city matches a district
+    for (const city of MAHARASHTRA_CITIES) {
+      const cleanCity = city.replace(/\(.*\)/, '').trim().toLowerCase();
+      const baseCity = cleanCity.replace("city", "").replace("suburban", "").trim();
+      if (derived.toLowerCase() === baseCity) return city;
+    }
+    return derived; // Return extracted city even if not a district (fallback)
   }
+
   return "Unknown";
 }
 
-function toTitleCase(str) {
-  return str.replace(
-    /\w\S*/g,
-    text => text.charAt(0).toUpperCase() + text.substring(1).toLowerCase()
-  );
-}
-
-function extractCollegeCode(collegeName) {
-  // Extract number at the beginning
-  const match = collegeName.match(/^(\d+)/);
-  return match ? match[1] : "";
-}
-
 function cleanCollegeName(collegeName) {
-  // Remove the ID prefix (e.g., "1002 ", "1005 ", etc.) from college names
-  // Pattern: remove numbers at the beginning followed by a space
-  const cleaned = collegeName.replace(/^\d+\s+/, '').replace(/\s+/g, ' ').trim();
-  return toTitleCase(cleaned);
+  return collegeName.replace(/^\d+\s+/, '').trim();
 }
+
+const itemsPerPage = 12;
 
 export default function Cutoffs() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState(null);
+  const [profileComplete, setProfileComplete] = useState(false);
+  const [categoryLocked, setCategoryLocked] = useState(false);
   const [data, setData] = useState([]);
+  const [filteredData, setFilteredData] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+
+  // Replaced Priority selections with simple standard state fields
   const [filters, setFilters] = useState({
     college: "",
     course: "",
@@ -107,28 +140,26 @@ export default function Cutoffs() {
     sortBy: "cutoff",
     sortOrder: "desc",
   });
-  const [filteredData, setFilteredData] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(9);
-  const navigate = useNavigate();
-  const { user, loading } = useAuth();
-  const [profileComplete, setProfileComplete] = useState(true);
-  const [categoryLocked, setCategoryLocked] = useState(false);
 
   useEffect(() => {
     async function checkProfile() {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
       try {
-        if (!user) { setProfileComplete(false); return; }
         const res = await fetch('/api/profile', { credentials: 'include' });
-        if (!res.ok) { setProfileComplete(false); return; }
-        const data = await res.json().catch(() => ({}));
-        setProfileComplete(Boolean(data.profile && data.profile.diploma_college));
-        // Prefill and lock category from profile
-        if (data.profile?.category) {
-          setFilters(prev => ({ ...prev, category: data.profile.category }));
-          setCategoryLocked(true);
-        } else {
-          setCategoryLocked(false);
+        if (res.ok) {
+          const resJson = await res.json();
+          if (resJson.profile) {
+            setProfile(resJson.profile);
+            setProfileComplete(true);
+            // Pre-fill and lock category to student's category as required
+            if (resJson.profile.category) {
+              setFilters((prev) => ({ ...prev, category: resJson.profile.category }));
+              setCategoryLocked(true);
+            }
+          }
         }
       } catch {
         setProfileComplete(false);
@@ -149,7 +180,7 @@ export default function Cutoffs() {
       })();
 
       return {
-        collegeCode: extractCollegeCode(collegeRaw),
+        collegeCode: cleanCollegeName(collegeRaw).match(/^\d+/) ? collegeRaw.match(/^\d+/)[0] : (entry["choice_code"] ? entry["choice_code"].slice(0, 4) : "Unknown"),
         college: cleanCollegeName(collegeRaw),
         originalCollege: collegeRaw,
         course: courseRaw,
@@ -157,7 +188,7 @@ export default function Cutoffs() {
         city: extractCity(collegeRaw),
         category: entry["category"],
 
-        choiceCode: `${entry["college_name"]} - ${entry["course_name"]}`,
+        choiceCode: entry["choice_code"] || `${entry["college_name"]} - ${entry["course_name"]}`,
         cutoffYear: entry["year"],
         stage: entry["stage"] || "Unknown",
       };
@@ -169,9 +200,9 @@ export default function Cutoffs() {
     );
     setData(sortedData);
     setFilteredData(sortedData);
+    setLoading(false);
   }, []);
 
-  // Function to sort data based on selected criteria
   const sortData = (dataToSort, sortBy, sortOrder) => {
     return [...dataToSort].sort((a, b) => {
       let comparison = 0;
@@ -183,7 +214,6 @@ export default function Cutoffs() {
           comparison = aNum - bNum;
           break;
         }
-
         case "college":
           comparison = (a.college || "").localeCompare(b.college || "");
           break;
@@ -225,10 +255,33 @@ export default function Cutoffs() {
         item.collegeCode.includes(filters.search) ||
         item.course.toLowerCase().includes(filters.search.toLowerCase());
 
-      const matchesCity = !filters.city ||
-        item.college.toLowerCase().includes(filters.city.toLowerCase()) ||
-        item.originalCollege.toLowerCase().includes(filters.city.toLowerCase()) ||
-        item.city.toLowerCase().includes(filters.city.toLowerCase());
+      const matchesCity = (() => {
+        if (!filters.city) return true;
+        const sCity = filters.city.toLowerCase();
+        
+        const isAurangabadGroup = (name) => {
+          return name.includes("aurangabad") || name.includes("sambhajinagar");
+        };
+
+        const isOsmanabadGroup = (name) => {
+          return name.includes("osmanabad") || name.includes("dharashiv");
+        };
+
+        const itemCity = (item.city || "").toLowerCase();
+        const itemCollege = (item.college || "").toLowerCase();
+        const itemOriginalCollege = (item.originalCollege || "").toLowerCase();
+
+        if (isAurangabadGroup(sCity)) {
+          return isAurangabadGroup(itemCity) || isAurangabadGroup(itemCollege) || isAurangabadGroup(itemOriginalCollege);
+        }
+        if (isOsmanabadGroup(sCity)) {
+          return isOsmanabadGroup(itemCity) || isOsmanabadGroup(itemCollege) || isOsmanabadGroup(itemOriginalCollege);
+        }
+
+        return itemCollege.includes(sCity) ||
+          itemOriginalCollege.includes(sCity) ||
+          itemCity.includes(sCity);
+      })();
 
       // Filter by college code if a college is selected (format: "Code - Name")
       const selectedCollegeCode = filters.college ? filters.college.split(' - ')[0] : "";
@@ -245,14 +298,11 @@ export default function Cutoffs() {
       );
     });
 
-    // Apply sorting to filtered results
     const sortedResults = sortData(results, filters.sortBy, filters.sortOrder);
     setFilteredData(sortedResults);
     setCurrentPage(1);
   }, [data, filters]);
 
-  // Get unique values for dropdowns
-  // Deduplicate colleges by code to ensure uniqueness
   const collegeMap = new Map();
   data.forEach(item => {
     if (item.collegeCode && !collegeMap.has(item.collegeCode)) {
@@ -269,9 +319,7 @@ export default function Cutoffs() {
   const uniqueStages = [...new Set(data.map(item => item.stage))].sort();
   const uniqueYears = [...new Set(data.map(item => item.cutoffYear))].sort();
 
-  // Calculate pagination with premium gating
   const isLoggedIn = !!user;
-  const [showLoginModal, setShowLoginModal] = useState(false);
   const displayData = isLoggedIn ? filteredData : filteredData.slice(0, 3);
   const totalPages = Math.ceil(displayData.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -300,42 +348,44 @@ export default function Cutoffs() {
   if (loading) {
     return (
       <div className="pt-20 min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
-        </div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
       </div>
     );
   }
 
   return (
-    <div className="pt-20 min-h-screen px-4 pb-24 bg-gradient-to-b from-blue-50 to-white">
+    <div className="pt-20 min-h-screen bg-gradient-to-b from-blue-50 to-white px-4">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-extrabold text-gray-900 mb-2">College Cutoffs</h1>
-          <p className="text-gray-600">Search and filter college cutoff data to find your perfect match</p>
+          <h1 className="text-4xl font-extrabold text-gray-900 mb-2">College Cutoffs Search</h1>
+          <p className="text-gray-600">Browse and filter previous year diploma cutoff percentages</p>
         </div>
 
-        {/* Filters Section */}
-        <Card className="p-6 mb-6 relative">
-          {!isLoggedIn && (
-            <div
-              className="absolute inset-0 z-20 cursor-pointer rounded-2xl"
-              onClick={() => setShowLoginModal(true)}
-            />
-          )}
+        {/* Filters Card */}
+        <Card className="p-6 mb-8 bg-white shadow-md border-gray-150 rounded-2xl">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Search */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Search</label>
+            {/* Search Input */}
+            <div className="lg:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Search College Name, Code, or Course</label>
               <Input
-                placeholder="Search colleges, courses..."
+                placeholder="Type to search..."
                 value={filters.search}
                 onChange={(e) => handleFilterChange("search", e.target.value)}
               />
             </div>
 
-            {/* College */}
+            {/* City/District Select */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">District / City</label>
+              <SearchableDropdown
+                options={MAHARASHTRA_CITIES}
+                value={filters.city}
+                onChange={(value) => handleFilterChange("city", value)}
+                placeholder="Select District"
+              />
+            </div>
+
+            {/* College Select */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">College</label>
               <SearchableDropdown
@@ -346,43 +396,18 @@ export default function Cutoffs() {
               />
             </div>
 
-            {/* Course */}
+            {/* Course Select */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Course</label>
-              <Select value={filters.course} onValueChange={(value) => handleFilterChange("course", value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select Course" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">All Courses</SelectItem>
-                  {uniqueCourses.map((course) => (
-                    <SelectItem key={course} value={course}>
-                      {course}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Course / Department</label>
+              <SearchableDropdown
+                options={uniqueCourses}
+                value={filters.course}
+                onChange={(value) => handleFilterChange("course", value)}
+                placeholder="Select Course"
+              />
             </div>
 
-            {/* City */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">City</label>
-              <Select value={filters.city} onValueChange={(value) => handleFilterChange("city", value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select City" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">All Cities</SelectItem>
-                  {MAHARASHTRA_CITIES.map((city) => (
-                    <SelectItem key={city} value={city}>
-                      {city}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Category */}
+            {/* Category Select */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
               <Select
@@ -390,7 +415,7 @@ export default function Cutoffs() {
                 onValueChange={(value) => handleFilterChange("category", value)}
                 disabled={categoryLocked}
               >
-                <SelectTrigger>
+                <SelectTrigger className={categoryLocked ? "bg-gray-50 border-gray-200 cursor-not-allowed font-medium text-gray-700" : ""}>
                   <SelectValue placeholder="Select Category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -404,7 +429,7 @@ export default function Cutoffs() {
               </Select>
             </div>
 
-            {/* Cutoff */}
+            {/* Min Cutoff % */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Min Cutoff %</label>
               <Input
@@ -456,32 +481,21 @@ export default function Cutoffs() {
           <div className="flex flex-wrap items-center justify-between gap-4 mt-4 pt-4 border-t">
             <div className="flex items-center gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Sort By</label>
-                <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange("sortBy", value)}>
-                  <SelectTrigger className="w-32">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="cutoff">Cutoff</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Order</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Sort Order</label>
                 <Select value={filters.sortOrder} onValueChange={(value) => handleFilterChange("sortOrder", value)}>
                   <SelectTrigger className="w-32">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="desc">Descending</SelectItem>
-                    <SelectItem value="asc">Ascending</SelectItem>
+                    <SelectItem value="desc">DESC</SelectItem>
+                    <SelectItem value="asc">ASC</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <button
               onClick={clearFilters}
-              className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700"
+              className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 font-bold text-sm shadow transition-all active:scale-95"
             >
               Clear Filters
             </button>
@@ -495,7 +509,7 @@ export default function Cutoffs() {
               Results ({isLoggedIn ? filteredData.length : `${displayData.length} of ${filteredData.length}`} colleges found)
             </h2>
             {!isLoggedIn && (
-              <div className="text-sm text-blue-600 bg-blue-50 px-3 py-1 rounded-full">
+              <div className="text-sm text-blue-600 bg-blue-50 px-3 py-1 rounded-full font-medium">
                 <button onClick={() => navigate('/login')} className="underline">
                   Login to see all results
                 </button>
@@ -518,7 +532,6 @@ export default function Cutoffs() {
                     <p className="text-gray-600 text-sm">{item.course}</p>
                     <div className="flex justify-between items-center">
                       <span className="text-blue-600 font-bold">{item.cutoff}%</span>
-
                     </div>
                     <div className="flex justify-between items-center text-xs text-gray-500">
                       <span>{item.city}</span>
@@ -578,39 +591,7 @@ export default function Cutoffs() {
             </div>
           )}
         </div>
-
       </div>
-
-      {/* Login Prompt Modal with Blur Overlay */}
-      {showLoginModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-gray-100 text-center space-y-6 transform scale-100 transition-all duration-300">
-            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-inner">
-              🔒
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-gray-900">Login Required</h2>
-              <p className="text-gray-500 text-sm leading-relaxed">
-                Please log in to unlock college search, custom course filters, city selections, and category cutoffs.
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 pt-2">
-              <button
-                onClick={() => navigate('/login')}
-                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-md active:scale-95"
-              >
-                Login to Continue
-              </button>
-              <button
-                onClick={() => setShowLoginModal(false)}
-                className="w-full py-3 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl font-semibold transition-all"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

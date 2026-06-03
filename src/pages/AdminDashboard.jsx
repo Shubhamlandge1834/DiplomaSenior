@@ -47,6 +47,23 @@ export default function AdminDashboard() {
     const [admins, setAdmins] = useState([]);
     const [adminActionStatus, setAdminActionStatus] = useState('');
 
+    // Student registration and upgrade states
+    const [newStudent, setNewStudent] = useState({ email: '', password: '', fullName: '', mobile: '', referralCode: '' });
+    const [studentSubmitting, setStudentSubmitting] = useState(false);
+    const [studentStatus, setStudentStatus] = useState('');
+    const [showEditSubscriptionModal, setShowEditSubscriptionModal] = useState(false);
+    const [editingUser, setEditingUser] = useState(null);
+    const [selectedUpgradePlan, setSelectedUpgradePlan] = useState('Premium');
+    const [upgradeSubmitting, setUpgradeSubmitting] = useState(false);
+    const [upgradeStatus, setUpgradeStatus] = useState('');
+
+    // Custom Delete Confirmation Modal State
+    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+    const [deleteConfirmType, setDeleteConfirmType] = useState(''); // 'user' or 'admin'
+    const [deleteTargetId, setDeleteTargetId] = useState(null);
+    const [deleteConfirmMessage, setDeleteConfirmMessage] = useState('');
+    const [deleteSecurityInput, setDeleteSecurityInput] = useState('');
+
     useEffect(() => {
         // Load data based on the active tab
         if (activeTab === 'overview') {
@@ -82,26 +99,11 @@ async function fetchUsers() {
     }
 }
 
-async function handleDeleteUser(userId) {
-    if (!window.confirm("Are you sure you want to delete this user? This will remove all their profile, coins, and payment data as well.")) return;
-    try {
-        const res = await fetch('/api/admin/delete-user', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ userId })
-        });
-        if (res.ok) {
-            alert('User deleted successfully');
-            fetchUsers();
-        } else {
-            const data = await res.json().catch(() => ({ error: 'Unknown error' }));
-            alert(`Failed to delete user: ${data.error || res.statusText}`);
-        }
-    } catch (e) {
-        console.error(e);
-        alert(`Error: ${e.message}`);
-    }
+function handleDeleteUser(userId) {
+    setDeleteTargetId(userId);
+    setDeleteConfirmType('user');
+    setDeleteConfirmMessage("Are you sure you want to delete this user? This will remove all their profile, coins, and payment data as well.");
+    setDeleteConfirmOpen(true);
 }
 
     async function fetchPayments() {
@@ -275,30 +277,66 @@ async function fetchFiles() {
         }
     }
 
-    async function handleDeleteAdmin(adminId) {
-        const securityKey = prompt('Enter security key to delete admin:');
-        if (!securityKey) {
-            setAdminActionStatus('Deletion cancelled');
-            return;
-        }
-        try {
-            const res = await fetch('/api/admin/delete-admin', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({ adminId, securityKey })
-            });
-            if (res.ok) {
-                setAdminActionStatus('Admin deleted successfully');
-                // Refresh admin list
-                fetchAdmins();
-            } else {
-                const data = await res.json().catch(() => ({ error: 'Unknown error' }));
-                setAdminActionStatus(`Failed to delete admin: ${data.error || res.statusText}`);
+    function handleDeleteAdmin(adminId) {
+        setDeleteTargetId(adminId);
+        setDeleteConfirmType('admin');
+        setDeleteConfirmMessage("Are you sure you want to delete this admin?");
+        setDeleteSecurityInput('');
+        setDeleteConfirmOpen(true);
+    }
+
+    async function executeDeletion() {
+        if (deleteConfirmType === 'user') {
+            try {
+                const res = await fetch('/api/admin/delete-user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ userId: deleteTargetId })
+                });
+                if (res.ok) {
+                    alert('User deleted successfully');
+                    fetchUsers();
+                } else {
+                    const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+                    alert(`Failed to delete user: ${data.error || res.statusText}`);
+                }
+            } catch (e) {
+                console.error(e);
+                alert(`Error: ${e.message}`);
+            } finally {
+                setDeleteConfirmOpen(false);
             }
-        } catch (e) {
-            console.error(e);
-            setAdminActionStatus(`Error: ${e.message}`);
+        } else if (deleteConfirmType === 'admin') {
+            if (!deleteSecurityInput) {
+                alert('Security key is required');
+                return;
+            }
+            try {
+                const res = await fetch('/api/admin/delete-admin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ adminId: deleteTargetId, securityKey: deleteSecurityInput })
+                });
+                if (res.ok) {
+                    alert('Admin deleted successfully');
+                    setAdminActionStatus('Admin deleted successfully');
+                    fetchAdmins();
+                } else {
+                    const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+                    const errMsg = data.error || res.statusText;
+                    alert(`Failed to delete admin: ${errMsg}`);
+                    setAdminActionStatus(`Failed to delete admin: ${errMsg}`);
+                }
+            } catch (e) {
+                console.error(e);
+                alert(`Error: ${e.message}`);
+                setAdminActionStatus(`Error: ${e.message}`);
+            } finally {
+                setDeleteConfirmOpen(false);
+                setDeleteSecurityInput('');
+            }
         }
     }
 async function handleAddAdmin(e) {
@@ -325,6 +363,66 @@ async function handleAddAdmin(e) {
         setAdminStatus(`Error: ${e.message}`);
     } finally {
         setAdminSubmitting(false);
+    }
+}
+
+async function handleAddStudent(e) {
+    e.preventDefault();
+    setStudentSubmitting(true);
+    setStudentStatus('');
+    try {
+        const res = await fetch('/api/admin/add-student', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(newStudent)
+        });
+        if (res.ok) {
+            setStudentStatus('Student added successfully');
+            setNewStudent({ email: '', password: '', fullName: '', mobile: '', referralCode: '' });
+            fetchUsers(); // Refresh user list
+        } else {
+            const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+            setStudentStatus(`Failed: ${data.error || data.detail || res.statusText}`);
+        }
+    } catch (e) {
+        console.error(e);
+        setStudentStatus(`Error: ${e.message}`);
+    } finally {
+        setStudentSubmitting(false);
+    }
+}
+
+async function handleUpgradeStudent(e) {
+    e.preventDefault();
+    if (!editingUser) return;
+    setUpgradeSubmitting(true);
+    setUpgradeStatus('');
+    try {
+        const res = await fetch('/api/admin/upgrade-student', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ userId: editingUser.id, planType: selectedUpgradePlan })
+        });
+        if (res.ok) {
+            setUpgradeStatus('Student upgraded successfully!');
+            setTimeout(() => {
+                setShowEditSubscriptionModal(false);
+                setEditingUser(null);
+                setUpgradeStatus('');
+            }, 1500);
+            fetchUsers(); // Refresh user list
+            fetchPayments(); // Refresh payments list
+        } else {
+            const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+            setUpgradeStatus(`Failed: ${data.error || res.statusText}`);
+        }
+    } catch (e) {
+        console.error(e);
+        setUpgradeStatus(`Error: ${e.message}`);
+    } finally {
+        setUpgradeSubmitting(false);
     }
 }
 
@@ -355,13 +453,13 @@ async function handleAddAdmin(e) {
                 </div>
 
                 <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1 custom-scrollbar">
-                    {['overview', 'users', 'payments', 'alerts', 'knowledgeBase', 'addAdmin'].map(tab => (
+                    {['overview', 'users', 'payments', 'alerts', 'knowledgeBase', 'addStudent', 'addAdmin'].map(tab => (
                         <button
                             key={tab}
                             onClick={() => setActiveTab(tab)}
                             className={`w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${activeTab === tab ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'}`}
                         >
-                            {tab === 'addAdmin' ? 'Add Admin' : tab === 'knowledgeBase' ? 'Knowledge Base' : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                            {tab === 'addAdmin' ? 'Add Admin' : tab === 'addStudent' ? 'Add Student' : tab === 'knowledgeBase' ? 'Knowledge Base' : tab.charAt(0).toUpperCase() + tab.slice(1)}
                         </button>
                     ))}
                 </nav>
@@ -390,7 +488,7 @@ async function handleAddAdmin(e) {
                 {/* Header Navbar */}
                 <header className="bg-white border-b border-gray-200 h-16 flex items-center px-8 justify-between flex-shrink-0 z-10">
                     <h1 className="text-2xl font-bold text-gray-800 capitalize">
-                        {activeTab === 'knowledgeBase' ? 'Knowledge Base' : activeTab}
+                        {activeTab === 'knowledgeBase' ? 'Knowledge Base' : activeTab === 'addStudent' ? 'Add Student' : activeTab === 'addAdmin' ? 'Add Admin' : activeTab}
                     </h1>
                 </header>
 
@@ -405,7 +503,10 @@ async function handleAddAdmin(e) {
                             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col items-center justify-center text-center">
                                 <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Paid Students</h3>
                                 <p className="text-4xl font-bold text-gray-900">
-                                    {new Set(payments.filter(p => p.status === 'completed').map(p => p.user_id)).size}
+                                    {new Set([
+                                        ...payments.filter(p => p.status === 'completed').map(p => p.user_id),
+                                        ...users.filter(u => u.role === 'premium').map(u => u.id)
+                                    ]).size}
                                 </p>
                             </div>
                             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col items-center justify-center text-center">
@@ -452,6 +553,7 @@ async function handleAddAdmin(e) {
                                         <th className="p-3">Marks (%)</th>
                                         <th className="p-3">Passing Year</th>
                                         <th className="p-3">Status</th>
+                                        <th className="p-3">Account Type</th>
                                         <th className="p-3">Actions</th>
                                     </tr>
                                 </thead>
@@ -464,12 +566,27 @@ async function handleAddAdmin(e) {
                                             <td className="p-3">{u.percentage || '-'}</td>
                                             <td className="p-3">{u.passing_year || '-'}</td>
                                             <td className="p-3">{u.diploma_status || '-'}</td>
+                                            <td className="p-3">
+                                                {u.role === 'premium' ? (
+                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 shadow-sm border border-amber-200">
+                                                        ⭐ Premium
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 border border-gray-200">
+                                                        Free
+                                                    </span>
+                                                )}
+                                            </td>
                                             <td className="p-3 flex items-center gap-3">
                                                 <button
-                                                    onClick={() => openUserDetails(u.id)}
-                                                    className="text-blue-600 hover:underline"
+                                                    onClick={() => {
+                                                        setEditingUser(u);
+                                                        setSelectedUpgradePlan('Premium');
+                                                        setShowEditSubscriptionModal(true);
+                                                    }}
+                                                    className="text-indigo-600 hover:underline"
                                                 >
-                                                    Detail
+                                                    Edit
                                                 </button>
                                                 <span className="text-gray-300">|</span>
                                                 <button
@@ -694,6 +811,81 @@ async function handleAddAdmin(e) {
                     </div>
                 )}
 
+                {/* Add Student Form */}
+                {activeTab === 'addStudent' && (
+                    <div className="bg-white rounded-xl shadow p-6 max-w-lg mx-auto">
+                        <h2 className="text-xl font-bold mb-4">Register New Student</h2>
+                        <form onSubmit={handleAddStudent} className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="Enter student's full name"
+                                    className="w-full border rounded p-2"
+                                    value={newStudent.fullName}
+                                    onChange={e => setNewStudent({ ...newStudent, fullName: e.target.value })}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Email ID</label>
+                                <input
+                                    type="email"
+                                    required
+                                    placeholder="student@example.com"
+                                    className="w-full border rounded p-2"
+                                    value={newStudent.email}
+                                    onChange={e => setNewStudent({ ...newStudent, email: e.target.value })}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="10-digit mobile number"
+                                    className="w-full border rounded p-2"
+                                    value={newStudent.mobile}
+                                    onChange={e => setNewStudent({ ...newStudent, mobile: e.target.value })}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                <input
+                                    type="password"
+                                    required
+                                    placeholder="8+ chars with upper, lower, digit, symbol"
+                                    className="w-full border rounded p-2"
+                                    value={newStudent.password}
+                                    onChange={e => setNewStudent({ ...newStudent, password: e.target.value })}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Referral Code (Optional)</label>
+                                <input
+                                    type="text"
+                                    placeholder="Optional referral code"
+                                    className="w-full border rounded p-2"
+                                    value={newStudent.referralCode}
+                                    onChange={e => setNewStudent({ ...newStudent, referralCode: e.target.value })}
+                                />
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={studentSubmitting}
+                                className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 font-bold"
+                            >
+                                {studentSubmitting ? 'Registering...' : 'Register Student'}
+                            </button>
+                        </form>
+                        {studentStatus && (
+                            <div className={`mt-4 p-2 rounded ${studentStatus.includes('Error') || studentStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                {studentStatus}
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 {/* Add Admin Form */}
                 {activeTab === 'addAdmin' && (
                     <div className="bg-white rounded-xl shadow p-6 max-w-lg mx-auto">
@@ -883,6 +1075,126 @@ async function handleAddAdmin(e) {
                                     <p className="text-gray-500 italic">No payments found.</p>
                                 )}
                             </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Edit Subscription Modal */}
+            {showEditSubscriptionModal && editingUser && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                    <div className="bg-white rounded-2xl w-full max-w-md p-6 relative shadow-lg">
+                        <button
+                            onClick={() => { setShowEditSubscriptionModal(false); setEditingUser(null); setUpgradeStatus(''); }}
+                            className="absolute top-4 right-4 text-gray-500 hover:text-black text-xl"
+                        >
+                            ✕
+                        </button>
+                        <h2 className="text-xl font-bold mb-4">Edit Student Subscription</h2>
+                        
+                        <div className="mb-4">
+                            <span className="text-gray-500 text-sm block">Student Name</span>
+                            <div className="font-semibold text-gray-900">{editingUser.full_name || 'Student'}</div>
+                        </div>
+                        
+                        <div className="mb-6">
+                            <span className="text-gray-500 text-sm block">Email Address</span>
+                            <div className="font-semibold text-gray-900 break-all">{editingUser.email}</div>
+                        </div>
+
+                        <form onSubmit={handleUpgradeStudent} className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">Select Subscription Plan</label>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <label className={`border-2 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedUpgradePlan === 'Premium' ? 'border-blue-600 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                                        <input
+                                            type="radio"
+                                            name="planType"
+                                            value="Premium"
+                                            checked={selectedUpgradePlan === 'Premium'}
+                                            onChange={() => setSelectedUpgradePlan('Premium')}
+                                            className="sr-only"
+                                        />
+                                        <span className="font-bold text-gray-900">Premium</span>
+                                        <span className="text-sm text-gray-500 mt-1">₹99</span>
+                                    </label>
+                                    <label className={`border-2 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedUpgradePlan === 'Gold Premium' ? 'border-yellow-500 bg-yellow-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                                        <input
+                                            type="radio"
+                                            name="planType"
+                                            value="Gold Premium"
+                                            checked={selectedUpgradePlan === 'Gold Premium'}
+                                            onChange={() => setSelectedUpgradePlan('Gold Premium')}
+                                            className="sr-only"
+                                        />
+                                        <span className="font-bold text-yellow-700">⭐ Gold Premium</span>
+                                        <span className="text-sm text-yellow-600 mt-1">₹1099</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={upgradeSubmitting}
+                                className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 font-bold"
+                            >
+                                {upgradeSubmitting ? 'Upgrading...' : 'Upgrade Subscription'}
+                            </button>
+                        </form>
+
+                        {upgradeStatus && (
+                            <div className={`mt-4 p-2 rounded text-center text-sm font-semibold ${upgradeStatus.includes('Error') || upgradeStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                {upgradeStatus}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+            {/* Custom Delete Confirmation Modal */}
+            {deleteConfirmOpen && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                    <div className="bg-white rounded-2xl w-full max-w-md p-6 relative shadow-lg">
+                        <button
+                            onClick={() => { setDeleteConfirmOpen(false); setDeleteTargetId(null); setDeleteSecurityInput(''); }}
+                            className="absolute top-4 right-4 text-gray-500 hover:text-black text-xl"
+                        >
+                            ✕
+                        </button>
+                        <h2 className="text-xl font-bold text-red-650 mb-4 flex items-center gap-2">
+                            <span>⚠️</span> Confirm Deletion
+                        </h2>
+                        
+                        <p className="text-gray-700 mb-6 text-sm leading-relaxed">
+                            {deleteConfirmMessage}
+                        </p>
+                        
+                        {deleteConfirmType === 'admin' && (
+                            <div className="mb-6">
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                    Enter Security Key to Confirm
+                                </label>
+                                <input
+                                    type="password"
+                                    value={deleteSecurityInput}
+                                    onChange={e => setDeleteSecurityInput(e.target.value)}
+                                    placeholder="Enter security key"
+                                    className="w-full border rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                />
+                            </div>
+                        )}
+                        
+                        <div className="flex gap-4 justify-end">
+                            <button
+                                onClick={() => { setDeleteConfirmOpen(false); setDeleteTargetId(null); setDeleteSecurityInput(''); }}
+                                className="px-4 py-2 border rounded-lg hover:bg-gray-50 text-gray-700 font-medium"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={executeDeletion}
+                                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-750 font-medium"
+                            >
+                                Confirm Delete
+                            </button>
                         </div>
                     </div>
                 </div>

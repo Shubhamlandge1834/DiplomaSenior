@@ -32,14 +32,17 @@ def main():
 
     # Load Seat Matrix
     for item in seat_matrix:
-        cc = item.get("choice_code", "")
+        cc = item.get("choiceCode") or item.get("choice_code", "")
         if not cc:
             continue
         colleges_info[cc] = {
-            "college_name": item.get("college_name", "Unknown"),
-            "course_name": item.get("course_name", "Unknown"),
-            "status": item.get("status", "Unknown"),
-            "seats": item.get("categories", {}),
+            "college_name": item.get("instituteName") or item.get("college_name") or item.get("institute_name", "Unknown"),
+            "course_name": item.get("courseName") or item.get("course_name", "Unknown"),
+            "status": item.get("status") or item.get("institute_type", "Unknown"),
+            "seats": item.get("seatMatrix") or item.get("categories") or item.get("seats", {}),
+            "ews_seats": item.get("ews", {}).get("total", 0) if isinstance(item.get("ews"), dict) else 0,
+            "pwd_seats": item.get("pwd", {}).get("totalSeats", 0) if isinstance(item.get("pwd"), dict) else 0,
+            "def_seats": item.get("def", {}).get("totalSeats", 0) if isinstance(item.get("def"), dict) else 0,
             "cutoffs": []
         }
 
@@ -55,6 +58,9 @@ def main():
                 "course_name": item.get("course_name", "Unknown"),
                 "status": "Unknown",
                 "seats": {},
+                "ews_seats": 0,
+                "pwd_seats": 0,
+                "def_seats": 0,
                 "cutoffs": []
             }
         colleges_info[cc]["cutoffs"].append(item)
@@ -78,6 +84,14 @@ def main():
                 else:
                     seat_parts.append(f"{cat}: {details}")
             block += f"Seat Matrix: {', '.join(seat_parts)}\n"
+            
+        # Format EWS, PWD, DEF seats if present
+        if info.get("ews_seats"):
+            block += f"EWS Seats: {info['ews_seats']}\n"
+        if info.get("pwd_seats"):
+            block += f"PWD Seats: {info['pwd_seats']}\n"
+        if info.get("def_seats"):
+            block += f"DEF Seats: {info['def_seats']}\n"
             
         # Format cutoffs
         cutoffs = info['cutoffs']

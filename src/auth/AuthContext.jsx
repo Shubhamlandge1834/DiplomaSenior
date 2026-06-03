@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-const AuthContext = createContext({ user: null, loading: true, login: async () => { }, logout: async () => { } });
+const AuthContext = createContext({ user: null, loading: true, login: async () => { }, logout: async () => { }, refresh: async () => { } });
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -56,7 +56,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

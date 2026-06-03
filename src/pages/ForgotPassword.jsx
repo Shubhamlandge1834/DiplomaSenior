@@ -60,6 +60,12 @@ export default function ForgotPassword() {
             <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-emerald-800 shadow-sm text-left">
               <p className="font-bold text-lg mb-1 text-center text-emerald-900">Reset Link Sent Successfully!</p>
               <p className="text-sm text-emerald-700 text-center leading-relaxed">We have dispatched a secure password reset link to your email address. Please check your inbox and spam folder to proceed.</p>
+              {resetLink && (
+                <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs shadow-inner">
+                  <p className="font-bold mb-1">🔧 Sandbox Mode Recovery Link:</p>
+                  <a href={resetLink} className="text-blue-600 underline font-semibold break-all">{resetLink}</a>
+                </div>
+              )}
             </div>
             <Link 
               to="/login"

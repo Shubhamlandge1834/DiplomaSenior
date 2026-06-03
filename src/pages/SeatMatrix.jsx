@@ -28,7 +28,8 @@ const MAHARASHTRA_CITIES = [
   "Nanded",
   "Nandurbar",
   "Nashik",
-  "Osmanabad (Dharashiv)",
+  "Osmanabad",
+  "Dharashiv",
   "Palghar",
   "Parbhani",
   "Pune",
@@ -143,9 +144,26 @@ export default function SeatMatrix() {
       }
       if (selectedCities.length > 0) {
         const isMatched = selectedCities.some(city => {
+          const sCity = city.toLowerCase();
+          const isAurangabadGroup = (name) => {
+            return name.includes("aurangabad") || name.includes("sambhajinagar");
+          };
+          const isOsmanabadGroup = (name) => {
+            return name.includes("osmanabad") || name.includes("dharashiv");
+          };
+
+          const collegeNameLower = (item.instituteName || "").toLowerCase();
+
+          if (isAurangabadGroup(sCity)) {
+            return isAurangabadGroup(collegeNameLower);
+          }
+          if (isOsmanabadGroup(sCity)) {
+            return isOsmanabadGroup(collegeNameLower);
+          }
+
           const cleanCity = city.replace(/\(.*\)/, '').trim().toLowerCase();
           const baseCity = cleanCity.replace("city", "").replace("suburban", "").trim();
-          return item.instituteName && item.instituteName.toLowerCase().includes(baseCity);
+          return collegeNameLower.includes(baseCity);
         });
         if (!isMatched) return false;
       }

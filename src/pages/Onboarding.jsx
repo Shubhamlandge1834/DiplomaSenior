@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import rawData from '../data/final_json.json';
 
 export default function Onboarding() {
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const navigate = useNavigate();
   const [showWarningModal, setShowWarningModal] = useState(true);
   const [form, setForm] = useState({
@@ -19,6 +19,10 @@ export default function Onboarding() {
     gender: '',
   });
   const [error, setError] = useState('');
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const categories = useMemo(() => {
     const set = new Set();
     for (const row of rawData) {
@@ -30,6 +34,7 @@ export default function Onboarding() {
 
   useEffect(() => {
     if (!user) { navigate('/login'); return; }
+    if (isSubmitting) return;
     (async () => {
       try {
         const res = await fetch('/api/profile', { credentials: 'include' });
@@ -43,7 +48,7 @@ export default function Onboarding() {
         console.error('Error fetching profile in onboarding:', error);
       }
     })();
-  }, [user]);
+  }, [user, isSubmitting]);
 
   function computePercent(total, obtained) {
     const t = Number(total); const o = Number(obtained);
@@ -67,9 +72,15 @@ export default function Onboarding() {
     if (computed) setForm(f => ({ ...f, percentage: computed }));
   }, [form.totalMarks, form.obtainedMarks]);
 
-  async function submit(e) {
+  function handleSaveClick(e) {
     e.preventDefault();
     setError('');
+
+    // Additional frontend validation of other mandatory fields
+    if (!form.diplomaCollege || !form.diplomaStatus || !form.passingYear || !form.dob || !form.category || !form.gender) {
+      setError('All mandatory fields (Status, College, Year, DOB, Category, and Gender) are required');
+      return;
+    }
 
     // Verify DOB format (DD/MM/YYYY)
     const dobRegex = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/;
@@ -98,8 +109,12 @@ export default function Onboarding() {
       }
     }
 
-    const confirmSave = window.confirm("Please make sure all details are valid. They will be required for password reset and cannot be updated later. Do you want to save your profile?");
-    if (!confirmSave) return;
+    setShowConfirmModal(true);
+  }
+
+  async function executeSave() {
+    setIsSubmitting(true);
+    setShowConfirmModal(false);
     try {
       const res = await fetch('/api/profile', {
         method: 'POST',
@@ -112,9 +127,11 @@ export default function Onboarding() {
         try { const j = await res.json(); if (j?.error) msg = j.error; } catch { }
         throw new Error(msg);
       }
-      navigate('/');
+      await refresh();
+      setShowSuccessModal(true);
     } catch (err) {
       setError(err.message);
+      setIsSubmitting(false);
     }
   }
 
@@ -165,7 +182,7 @@ export default function Onboarding() {
             ⚠️ Caution
           </button>
         </div>
-        <form onSubmit={submit} className="grid grid-cols-1 gap-3">
+        <form onSubmit={handleSaveClick} className="grid grid-cols-1 gap-3">
 
           <div className="space-y-1">
             <label className="text-sm font-medium text-gray-700">Diploma Status <span className="text-red-500">*</span></label>
@@ -257,6 +274,60 @@ export default function Onboarding() {
           </button>
         </form>
       </div>
+      {/* Custom Confirmation Modal */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative border border-gray-100">
+            <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+              <span>⚠️</span> Save Profile?
+            </h2>
+            <p className="text-gray-600 text-sm leading-relaxed mb-6">
+              Please make sure all details are valid. They will be required for password reset and cannot be updated later. Do you want to save your profile?
+            </p>
+            <div className="flex gap-4 justify-end">
+              <button
+                type="button"
+                onClick={() => setShowConfirmModal(false)}
+                className="px-4 py-2 border rounded-lg hover:bg-gray-50 text-gray-700 font-medium text-sm transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={executeSave}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm transition"
+              >
+                Confirm & Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Success Modal */}
+      {showSuccessModal && (
+        <div className="fixed inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative text-center border border-gray-100">
+            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 text-green-600 mb-4 text-2xl">
+              ✓
+            </div>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">Success!</h2>
+            <p className="text-gray-600 text-sm leading-relaxed mb-6">
+              Your profile has been saved successfully.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setShowSuccessModal(false);
+                navigate('/');
+              }}
+              className="w-full py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold text-sm transition"
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

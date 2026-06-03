@@ -481,12 +481,19 @@ app.post('/api/auth/register-send-otp', authLimiter, async (req, res) => {
       </div>
     `;
 
-    await sendMail({ to: sanitizedEmail, subject, text, html });
-
-    res.json({ ok: true, message: 'OTP sent successfully to your email' });
+    try {
+      await sendMail({ to: sanitizedEmail, subject, text, html });
+      res.json({ ok: true, message: 'OTP sent successfully to your email' });
+    } catch (emailError) {
+      console.warn('[SANDBOX] SMTP failed, using local fallback:', emailError.message);
+      if (NODE_ENV !== 'production') {
+        return res.json({ ok: true, message: 'OTP generated (sandbox mode)', otp });
+      }
+      throw emailError;
+    }
   } catch (error) {
     console.error('Send registration OTP error:', error);
-    res.status(500).json({ error: 'Server error sending registration OTP' });
+    res.status(500).json({ error: error.message || 'Server error sending registration OTP' });
   }
 });
 
@@ -692,13 +699,16 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
     if (!row) {
       return res.status(401).json({ error: 'User not found' });
     }
+    const profile = await db.get('SELECT user_id FROM profiles WHERE user_id = ?', req.user.id);
     const user = {
       id: row.id,
       email: row.email,
       fullName: row.full_name,
       mobile: row.mobile,
       role: row.role || 'user',
-      isPremium: row.role === 'premium' || row.role === 'admin'
+      isPremium: row.role === 'premium' || row.role === 'admin',
+      isAdmin: row.role === 'admin',
+      hasProfile: !!profile
     };
     res.json({ user });
   } catch (error) {
@@ -875,12 +885,19 @@ app.post('/api/auth/forgot-password', async (req, res) => {
       </div>
     `;
 
-    await sendMail({ to: sanitizedEmail, subject, text, html });
-
-    res.json({ ok: true, message: 'Password reset link sent successfully to your email.' });
+    try {
+      await sendMail({ to: sanitizedEmail, subject, text, html });
+      res.json({ ok: true, message: 'Password reset link sent successfully to your email.' });
+    } catch (emailError) {
+      console.warn('[SANDBOX] SMTP forgot password failed, using local fallback:', emailError.message);
+      if (NODE_ENV !== 'production') {
+        return res.json({ ok: true, message: 'Password reset link generated (sandbox mode)', resetLink });
+      }
+      throw emailError;
+    }
   } catch (error) {
     console.error('Forgot password error:', error);
-    res.status(500).json({ error: 'Server error during password reset request' });
+    res.status(500).json({ error: error.message || 'Server error during password reset request' });
   }
 });
 
@@ -1288,7 +1305,7 @@ app.get('/api/admin/users', authMiddleware, adminMiddleware, async (req, res) =>
     const db = await getDb();
 
     let query = `
-      SELECT u.id, u.email, u.full_name, u.mobile, u.created_at,
+      SELECT u.id, u.email, u.full_name, u.mobile, u.role, u.created_at,
              p.passing_year, p.total_marks, p.percentage, p.category, p.diploma_status
       FROM users u
       LEFT JOIN profiles p ON u.id = p.user_id
@@ -1470,6 +1487,144 @@ app.post('/api/admin/add-admin', authMiddleware, adminMiddleware, async (req, re
   }
 });
 
+app.post('/api/admin/add-student', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { email, password, fullName, mobile, referralCode } = req.body;
+    if (!email || !password || !fullName || !mobile) {
+      return res.status(400).json({ error: 'Email, password, full name, and mobile number are required' });
+    }
+
+    // Sanitize inputs
+    const sanitizedEmail = sanitizeInput(email).toLowerCase();
+    const sanitizedFullName = sanitizeInput(fullName);
+    const sanitizedMobile = sanitizeInput(mobile);
+    const sanitizedReferralCode = referralCode ? sanitizeInput(referralCode).toUpperCase() : null;
+
+    // Validate inputs
+    if (!validateEmail(sanitizedEmail)) {
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
+
+    if (!validatePassword(password)) {
+      return res.status(400).json({
+        error: 'Password must be 8-128 characters with uppercase, lowercase, number, and special character'
+      });
+    }
+
+    if (!validateMobile(sanitizedMobile)) {
+      return res.status(400).json({ error: 'Invalid mobile number' });
+    }
+
+    if (sanitizedFullName.length < 2 || sanitizedFullName.length > 100) {
+      return res.status(400).json({ error: 'Full name must be 2-100 characters' });
+    }
+
+    const db = await getDb();
+
+    // Check existing
+    const existing = await db.get('SELECT id FROM users WHERE email = ?', sanitizedEmail);
+    if (existing) {
+      return res.status(409).json({ error: 'Email already registered' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    let referredById = null;
+    if (sanitizedReferralCode) {
+      const refRow = await db.get('SELECT id FROM users WHERE referral_code = ?', sanitizedReferralCode);
+      if (refRow) referredById = refRow.id;
+    }
+
+    const result = await db.run(
+      'INSERT INTO users (email, password_hash, full_name, mobile, referred_by, role) VALUES (?, ?, ?, ?, ?, ?)',
+      [sanitizedEmail, passwordHash, sanitizedFullName, sanitizedMobile, referredById, 'user']
+    );
+
+    // Generate secure referral code
+    const last6 = String(sanitizedMobile.replace(/\D/g, '')).slice(-6);
+    let code = (last6 || String(result.lastID).slice(-6)).toUpperCase();
+    try {
+      await db.run('UPDATE users SET referral_code = ? WHERE id = ?', [code, result.lastID]);
+    } catch (e) {
+      // Fallback on conflict
+      code = `${code}${String(result.lastID).slice(-1)}`.toUpperCase();
+      await db.run('UPDATE users SET referral_code = ? WHERE id = ?', [code, result.lastID]);
+    }
+
+    // Award referral coins immediately upon successful registration
+    if (referredById) {
+      try {
+        const referralCount = await db.get('SELECT COUNT(*) as count FROM referral_rewards WHERE referrer_id = ?', referredById);
+        if (referralCount.count < 5) {
+          await db.run('INSERT OR IGNORE INTO referral_rewards (referrer_id, referred_user_id, reward_points) VALUES (?, ?, ?)', [referredById, result.lastID, 1]);
+          await addCoins(result.lastID, 5, 'referral_bonus', 'Welcome bonus for being referred', db);
+          await addCoins(referredById, 9, 'referral_reward', 'Reward for referring a new user', db);
+        } else {
+          await addCoins(result.lastID, 5, 'referral_bonus', 'Welcome bonus for being referred', db);
+        }
+      } catch (error) {
+        console.error('Referral coin error:', error);
+      }
+    }
+
+    res.json({ success: true, studentId: result.lastID });
+  } catch (error) {
+    console.error('Add student error:', error);
+    res.status(500).json({ error: 'Failed to add student' });
+  }
+});
+
+app.post('/api/admin/upgrade-student', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { userId, planType } = req.body;
+    if (!userId || !planType) {
+      return res.status(400).json({ error: 'User ID and plan type are required' });
+    }
+    if (planType !== 'Premium' && planType !== 'Gold Premium') {
+      return res.status(400).json({ error: 'Invalid plan type' });
+    }
+
+    const db = await getDb();
+    const student = await db.get("SELECT id FROM users WHERE id = ?", userId);
+    if (!student) {
+      return res.status(404).json({ error: 'Student not found' });
+    }
+
+    const amount = planType === 'Premium' ? 99 : 1099;
+
+    // Upgrade student role to premium
+    await db.run("UPDATE users SET role = 'premium' WHERE id = ?", userId);
+
+    // Ensure payments table is present
+    await db.run(`
+      CREATE TABLE IF NOT EXISTS payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        plan_name TEXT NOT NULL,
+        amount INTEGER NOT NULL,
+        currency TEXT NOT NULL,
+        razorpay_order_id TEXT,
+        razorpay_payment_id TEXT,
+        payment_method TEXT NOT NULL DEFAULT 'razorpay',
+        status TEXT NOT NULL DEFAULT 'completed',
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY(user_id) REFERENCES users(id)
+      )
+    `);
+
+    // Insert payment record
+    await db.run(`
+      INSERT INTO payments (user_id, plan_name, amount, currency, razorpay_order_id, razorpay_payment_id, payment_method, status)
+      VALUES (?, ?, ?, ?, 'ADMIN123', 'ADMIN123', 'admin_upgrade', 'completed')
+    `, [userId, planType, amount, 'INR']);
+
+    res.json({ success: true, message: `Successfully upgraded student to ${planType}` });
+  } catch (error) {
+    console.error('Upgrade student error:', error);
+    res.status(500).json({ error: 'Failed to upgrade student' });
+  }
+});
+
 app.post('/api/admin/delete-user', authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const { userId } = req.body;
@@ -1491,6 +1646,7 @@ app.post('/api/admin/delete-user', authMiddleware, adminMiddleware, async (req, 
     await db.run('DELETE FROM referral_rewards WHERE referrer_id = ? OR referred_user_id = ?', [userId, userId]);
     await db.run('DELETE FROM user_coins WHERE user_id = ?', userId);
     await db.run('DELETE FROM coin_transactions WHERE user_id = ?', userId);
+    await db.run('DELETE FROM payments WHERE user_id = ?', userId);
     await db.run('DELETE FROM users WHERE id = ?', userId);
 
     res.json({ success: true, message: 'User deleted successfully' });

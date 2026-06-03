@@ -21,13 +21,20 @@ BEHAVIOR_INSTRUCTIONS = """
 CRITICAL BEHAVIOR RULES:
 1. Option List Generation: If the user asks to generate an option list or option form, you MUST tell them to use the "Option Form Generator" feature on the website to generate their list.
 2. Seat Matrix Queries: If the user asks about the seat matrix or seat distribution, provide the answer based on the context, but at the end of your response, you MUST tell them to browse the "Seat Matrix" option on the website for a detailed understanding of the data.
+
+FORMATTING RULES:
+- Use clean, structured Markdown formatting for your responses.
+- Tables: Whenever you are listing cutoffs, colleges, branches, seat matrices, or comparisons, you MUST format them in a clear markdown table (e.g., | College | Cutoff | Code |).
+- Headings: Use clear text headings (e.g., ### Heading) to organize your response into logical sections instead of long blocks of text.
+- Bullets/Lists: Use bullet points (- Item) or numbered lists (1. Item) for listing features, steps, recommendations, or criteria.
+- Keep sentences short, concise, and easy to read. Never output huge, unformatted walls of text.
 """
 
 class State(TypedDict):
     question: str
     language: str  # Added language field
     context: List[Document]
-    chat_history: str
+    context_summary: str
     answer: str
 
 def build_rag_graph(vector_store, llm):
@@ -36,7 +43,7 @@ def build_rag_graph(vector_store, llm):
         try:
             # Use the vector store to search
             # Note: vector_store passed to build_rag_graph must be the initialized FAISS store
-            retrieved_docs = vector_store.similarity_search(state["question"], k=5)
+            retrieved_docs = vector_store.similarity_search(state["question"], k=4)
             print(f"[RAG] Retrieved {len(retrieved_docs)} docs.")
             return {"context": retrieved_docs}
         except Exception as e:
@@ -71,7 +78,7 @@ def build_rag_graph(vector_store, llm):
             HumanMessagePromptTemplate.from_template(
                 "Context (may be in English): {context}\n"
                 "User Question: {question}\n"
-                "Chat History: {chat_history}\n"
+                "Conversation Context: {context_summary}\n"
                 "Your Answer (friendly tone, STRICT language enforcement):"
             )
         ]
@@ -81,7 +88,7 @@ def build_rag_graph(vector_store, llm):
         formatted_messages = prompt_template.format_messages(
             question=state["question"],
             context=docs_content,
-            chat_history=state.get("chat_history", "")
+            context_summary=state.get("context_summary", "")
         )
         
         response = llm.invoke(formatted_messages)

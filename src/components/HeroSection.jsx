@@ -17,9 +17,9 @@ export default function HeroSection({ onSearch }) {
       <div className="relative z-10 text-center px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
         {/* Main Heading */}
         <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-gray-900 mb-6 leading-tight tracking-tight font-['Outfit']">
-          Find Your Dream
+          Find Your College
           <span className="block mt-2 bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 bg-clip-text text-transparent pb-4">
-            Engineering College
+            After Diploma
           </span>
         </h1>
 

@@ -11,11 +11,20 @@ export default function ResetPassword() {
   async function submit(e) {
     e.preventDefault();
     setError('');
-    const res = await fetch('/api/auth/reset', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password })
-    });
-    if (!res.ok) { setError('Failed to reset'); return; }
-    navigate('/login');
+    try {
+      const res = await fetch('/api/auth/reset', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { 
+        setError(data.error || 'Failed to reset password.'); 
+        return; 
+      }
+      alert('Password reset successfully! You can now log in with your new password.');
+      navigate('/login');
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (

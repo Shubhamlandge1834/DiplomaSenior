@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import MarkdownRenderer from '../components/MarkdownRenderer';
 
 export default function AIAssistant() {
   const { user } = useAuth();
@@ -127,7 +128,11 @@ export default function AIAssistant() {
                     : 'bg-white border border-gray-100 text-gray-800 rounded-tl-none'
                     }`}
                 >
-                  {msg.content}
+                  {msg.role === 'user' ? (
+                    msg.content
+                  ) : (
+                    <MarkdownRenderer text={msg.content} />
+                  )}
                 </div>
               </div>
             ))}
