@@ -55,7 +55,7 @@ export default function FeaturesSection() {
     },
     {
       icon: "👥",
-      title: "Community Access",
+      title: "Whatsapp Community Access",
       description: "Interact directly with seniors and alumni to get real-world insights for your college-related queries.",
       color: "from-cyan-500 to-blue-600",
       link: "/colleges",

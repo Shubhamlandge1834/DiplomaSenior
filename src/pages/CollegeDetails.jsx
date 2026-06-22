@@ -297,7 +297,7 @@ export default function CollegeDetails() {
                                         <table className="w-full text-left">
                                             <thead>
                                                 <tr className="bg-gray-50 border-b border-gray-200">
-                                                    <th className="px-4 py-3 text-gray-700 font-semibold">Program</th>
+                                                    <th className="px-4 py-3 text-gray-700 font-semibold">Category / Course</th>
                                                     <th className="px-4 py-3 text-gray-700 font-semibold">Approx. Fees (1st Year)</th>
                                                 </tr>
                                             </thead>
@@ -362,7 +362,7 @@ export default function CollegeDetails() {
 
                         {activeTab === 'community' && (
                             <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
-                                <h2 className="text-2xl font-bold text-gray-900 mb-6">College Community</h2>
+                                <h2 className="text-2xl font-bold text-gray-900 mb-6">College Whatsapp Community</h2>
                                 {!user?.isPremium ? (
                                     <div className="my-8 p-8 rounded-2xl border border-amber-100/80 bg-amber-50/50 flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-6 shadow-sm">
                                         <div className="flex items-center gap-3 text-amber-900 font-bold text-base bg-amber-100/80 px-4 py-2.5 rounded-xl border border-amber-200/50 shadow-sm">
