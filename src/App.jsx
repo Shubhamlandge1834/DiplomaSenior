@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
+import BottomNavbar from './components/BottomNavbar';
 import HeroSection from './components/HeroSection';
 import FeaturesSection from './components/FeaturesSection';
 import Footer from './components/Footer';
@@ -67,8 +68,9 @@ export default function App() {
       <ScrollToTop />
       <AuthProvider>
         <RouteGuard>
-          <div className="min-h-screen">
+          <div className="min-h-screen pb-16 md:pb-0">
             <Navbar />
+            <BottomNavbar />
             <Routes>
               <Route path="/" element={
                 <>

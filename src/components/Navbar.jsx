@@ -142,7 +142,7 @@ export default function Navbar() {
               {item.name}
             </Link>
           ))}
-          <div className="pt-4 space-y-2">
+          <div className="pt-4 border-t border-gray-200 space-y-2">
             {!user ? (
               <>
                 <button onClick={() => { setIsMobileMenuOpen(false); navigate('/login'); }} className="w-full px-3 py-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors duration-200">
@@ -153,9 +153,26 @@ export default function Navbar() {
                 </button>
               </>
             ) : (
-              <button onClick={() => { setIsMobileMenuOpen(false); logout(); }} className="w-full px-3 py-2 text-sm font-medium text-red-600 hover:text-red-700 transition-colors duration-200">
-                Logout
-              </button>
+              <>
+                {!hasNoProfile && (
+                  <button onClick={() => { setIsMobileMenuOpen(false); navigate('/profile'); }} className="w-full text-left px-3 py-2 text-sm font-medium text-gray-700 hover:text-blue-600 hover:bg-gray-50 rounded-md transition-colors duration-200">
+                    Profile
+                  </button>
+                )}
+                {user.isAdmin && (
+                  <button onClick={() => { setIsMobileMenuOpen(false); navigate('/admin'); }} className="w-full text-left px-3 py-2 text-sm font-medium text-gray-700 hover:text-blue-600 hover:bg-gray-50 rounded-md transition-colors duration-200">
+                    👑 Admin Panel
+                  </button>
+                )}
+                {!hasNoProfile && (
+                  <button onClick={() => { setIsMobileMenuOpen(false); navigate('/change-password'); }} className="w-full text-left px-3 py-2 text-sm font-medium text-gray-700 hover:text-blue-600 hover:bg-gray-50 rounded-md transition-colors duration-200">
+                    Change Password
+                  </button>
+                )}
+                <button onClick={() => { setIsMobileMenuOpen(false); logout(); }} className="w-full text-left px-3 py-2 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors duration-200">
+                  Logout
+                </button>
+              </>
             )}
           </div>
         </div>
