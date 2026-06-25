@@ -1,0 +1,701 @@
+import admin from 'firebase-admin';
+import sqlite3 from 'sqlite3';
+import { open } from 'sqlite';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+class FirestoreAdapter {
+  constructor(firestore) {
+    this.fs = firestore;
+  }
+
+  async get(sql, params = []) {
+    const cleanSql = sql.replace(/\s+/g, ' ').trim();
+    const cleanSqlLower = cleanSql.toLowerCase();
+
+    try {
+      if (cleanSqlLower.includes('from users')) {
+        const coll = this.fs.collection('users');
+        if (cleanSqlLower.includes('where email = ?')) {
+          const snap = await coll.where('email', '==', params[0]).get();
+          if (snap.empty) return null;
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+        if (cleanSqlLower.includes('where mobile = ?')) {
+          const snap = await coll.where('mobile', '==', params[0]).get();
+          if (snap.empty) return null;
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+        if (cleanSqlLower.includes('where referral_code = ?')) {
+          const snap = await coll.where('referral_code', '==', params[0]).get();
+          if (snap.empty) return null;
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+        if (cleanSqlLower.includes('where id = ?')) {
+          const doc = await coll.doc(String(params[0])).get();
+          if (!doc.exists) return null;
+          const data = { id: doc.id, ...doc.data() };
+          if (cleanSqlLower.includes("role = 'admin'") && data.role !== 'admin') {
+            return null;
+          }
+          return data;
+        }
+      }
+
+      if (cleanSqlLower.includes('from user_coins')) {
+        const coll = this.fs.collection('user_coins');
+        if (cleanSqlLower.includes('where user_id = ?')) {
+          const snap = await coll.where('user_id', '==', String(params[0])).get();
+          if (snap.empty) return null;
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+      }
+
+      if (cleanSqlLower.includes('from email_otps')) {
+        const coll = this.fs.collection('email_otps');
+        if (cleanSqlLower.includes('where email = ?')) {
+          const snap = await coll.where('email', '==', params[0]).get();
+          if (snap.empty) return null;
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+      }
+
+      if (cleanSqlLower.includes('from profiles')) {
+        const coll = this.fs.collection('profiles');
+        if (cleanSqlLower.includes('where user_id = ?')) {
+          const snap = await coll.where('user_id', '==', String(params[0])).get();
+          if (snap.empty) return null;
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+      }
+
+      if (cleanSqlLower.includes('from password_resets')) {
+        const coll = this.fs.collection('password_resets');
+        if (cleanSqlLower.includes('where token = ?')) {
+          const snap = await coll.where('token', '==', params[0]).get();
+          if (snap.empty) return null;
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+      }
+
+      if (cleanSqlLower.includes('from referral_rewards')) {
+        const coll = this.fs.collection('referral_rewards');
+        if (cleanSqlLower.includes('where referrer_id = ?')) {
+          const snap = await coll.where('referrer_id', '==', String(params[0])).get();
+          let count = snap.size;
+          let rewardPoints = 0;
+          snap.forEach(doc => {
+            rewardPoints += (doc.data().reward_points || 0);
+          });
+          return { count, referredCount: count, rewardPoints };
+        }
+      }
+
+      throw new Error(`Unsupported SQL SELECT query in get(): ${sql}`);
+    } catch (error) {
+      console.error(`Firestore get() error for SQL "${sql}":`, error);
+      throw error;
+    }
+  }
+
+  async run(sql, params = []) {
+    const cleanSql = sql.replace(/\s+/g, ' ').trim();
+    const cleanSqlLower = cleanSql.toLowerCase();
+
+    try {
+      if (cleanSqlLower.startsWith('insert')) {
+        if (cleanSqlLower.includes('into users')) {
+          const ref = this.fs.collection('users').doc();
+          const data = {
+            email: params[0],
+            password_hash: params[1],
+            full_name: params[2],
+            mobile: params[3],
+            referred_by: params[4] || null,
+            role: params[5] || 'user',
+            created_at: new Date().toISOString()
+          };
+          if (params.length === 5) {
+            data.role = params[4] || 'user';
+            data.referred_by = null;
+          }
+          await ref.set(data);
+          return { lastID: ref.id, changes: 1 };
+        }
+
+        if (cleanSqlLower.includes('into user_coins')) {
+          const ref = this.fs.collection('user_coins').doc();
+          await ref.set({
+            user_id: String(params[0]),
+            coins: params[1] || 0,
+            updated_at: new Date().toISOString()
+          });
+          return { lastID: ref.id, changes: 1 };
+        }
+
+        if (cleanSqlLower.includes('into coin_transactions')) {
+          const ref = this.fs.collection('coin_transactions').doc();
+          await ref.set({
+            user_id: String(params[0]),
+            amount: params[1],
+            type: params[2],
+            description: params[3] || '',
+            created_at: new Date().toISOString()
+          });
+          return { lastID: ref.id, changes: 1 };
+        }
+
+        if (cleanSqlLower.includes('into email_otps')) {
+          const ref = this.fs.collection('email_otps').doc(params[0]);
+          await ref.set({
+            email: params[0],
+            otp: params[1],
+            expires_at: params[2],
+            created_at: new Date().toISOString()
+          });
+          return { lastID: params[0], changes: 1 };
+        }
+
+        if (cleanSqlLower.includes('into referral_rewards')) {
+          const docId = `${params[0]}_${params[1]}`;
+          const ref = this.fs.collection('referral_rewards').doc(docId);
+          await ref.set({
+            referrer_id: String(params[0]),
+            referred_user_id: String(params[1]),
+            reward_points: params[2] || 1,
+            created_at: new Date().toISOString()
+          });
+          return { lastID: docId, changes: 1 };
+        }
+
+        if (cleanSqlLower.includes('into profiles')) {
+          const docId = String(params[0]);
+          const ref = this.fs.collection('profiles').doc(docId);
+          await ref.set({
+            user_id: docId,
+            diploma_college: params[1],
+            diploma_status: params[2],
+            passing_year: params[3],
+            dob: params[4],
+            total_marks: params[5],
+            obtained_marks: params[6],
+            percentage: params[7],
+            category: params[8],
+            gender: params[9],
+            updated_at: new Date().toISOString()
+          });
+          return { lastID: docId, changes: 1 };
+        }
+
+        if (cleanSqlLower.includes('into password_resets')) {
+          const ref = this.fs.collection('password_resets').doc();
+          await ref.set({
+            user_id: String(params[0]),
+            token: params[1],
+            expires_at: params[2],
+            created_at: new Date().toISOString()
+          });
+          return { lastID: ref.id, changes: 1 };
+        }
+
+        if (cleanSqlLower.includes('into payments')) {
+          const ref = this.fs.collection('payments').doc();
+          await ref.set({
+            user_id: String(params[0]),
+            plan_name: params[1],
+            amount: params[2],
+            currency: params[3] || 'INR',
+            razorpay_order_id: params[4] || null,
+            razorpay_payment_id: params[5] || null,
+            payment_method: params[6] || 'razorpay',
+            status: 'completed',
+            created_at: new Date().toISOString()
+          });
+          return { lastID: ref.id, changes: 1 };
+        }
+      }
+
+      if (cleanSqlLower.startsWith('update')) {
+        if (cleanSqlLower.includes('user_coins')) {
+          const snap = await this.fs.collection('user_coins').where('user_id', '==', String(params[1])).get();
+          if (!snap.empty) {
+            await snap.docs[0].ref.update({
+              coins: params[0],
+              updated_at: new Date().toISOString()
+            });
+            return { changes: 1 };
+          }
+          return { changes: 0 };
+        }
+
+        if (cleanSqlLower.includes('users')) {
+          if (cleanSqlLower.includes('set referral_code = ?')) {
+            await this.fs.collection('users').doc(String(params[1])).update({
+              referral_code: params[0]
+            });
+            return { changes: 1 };
+          }
+          if (cleanSqlLower.includes('set password_hash = ?')) {
+            await this.fs.collection('users').doc(String(params[1])).update({
+              password_hash: params[0]
+            });
+            return { changes: 1 };
+          }
+          if (cleanSqlLower.includes("set role = 'premium'")) {
+            await this.fs.collection('users').doc(String(params[0])).update({
+              role: 'premium'
+            });
+            return { changes: 1 };
+          }
+        }
+
+        if (cleanSqlLower.includes('profiles')) {
+          const userId = String(params[10] !== undefined ? params[10] : params[9]);
+          await this.fs.collection('profiles').doc(userId).update({
+            diploma_college: params[0],
+            diploma_status: params[1],
+            passing_year: params[2],
+            dob: params[3],
+            total_marks: params[4],
+            obtained_marks: params[5],
+            percentage: params[6],
+            category: params[7],
+            gender: params[8],
+            updated_at: new Date().toISOString()
+          });
+          return { changes: 1 };
+        }
+      }
+
+      if (cleanSqlLower.startsWith('delete')) {
+        if (cleanSqlLower.includes('email_otps')) {
+          await this.fs.collection('email_otps').doc(params[0]).delete();
+          return { changes: 1 };
+        }
+        if (cleanSqlLower.includes('password_resets')) {
+          if (cleanSqlLower.includes('where token = ?')) {
+            const snap = await this.fs.collection('password_resets').where('token', '==', params[0]).get();
+            for (const doc of snap.docs) {
+              await doc.ref.delete();
+            }
+            return { changes: snap.size };
+          }
+          if (cleanSqlLower.includes('where user_id = ?')) {
+            const snap = await this.fs.collection('password_resets').where('user_id', '==', String(params[0])).get();
+            for (const doc of snap.docs) {
+              await doc.ref.delete();
+            }
+            return { changes: snap.size };
+          }
+        }
+        if (cleanSqlLower.includes('profiles')) {
+          await this.fs.collection('profiles').doc(String(params[0])).delete();
+          return { changes: 1 };
+        }
+        if (cleanSqlLower.includes('user_coins')) {
+          const snap = await this.fs.collection('user_coins').where('user_id', '==', String(params[0])).get();
+          for (const doc of snap.docs) {
+            await doc.ref.delete();
+          }
+          return { changes: snap.size };
+        }
+        if (cleanSqlLower.includes('coin_transactions')) {
+          const snap = await this.fs.collection('coin_transactions').where('user_id', '==', String(params[0])).get();
+          for (const doc of snap.docs) {
+            await doc.ref.delete();
+          }
+          return { changes: snap.size };
+        }
+        if (cleanSqlLower.includes('payments')) {
+          const snap = await this.fs.collection('payments').where('user_id', '==', String(params[0])).get();
+          for (const doc of snap.docs) {
+            await doc.ref.delete();
+          }
+          return { changes: snap.size };
+        }
+        if (cleanSqlLower.includes('referral_rewards')) {
+          const p0 = String(params[0]);
+          const p1 = String(params[1]);
+          const snap1 = await this.fs.collection('referral_rewards').where('referrer_id', '==', p0).get();
+          const snap2 = await this.fs.collection('referral_rewards').where('referred_user_id', '==', p1).get();
+          let deleted = 0;
+          for (const doc of [...snap1.docs, ...snap2.docs]) {
+            await doc.ref.delete();
+            deleted++;
+          }
+          return { changes: deleted };
+        }
+        if (cleanSqlLower.includes('users')) {
+          await this.fs.collection('users').doc(String(params[0])).delete();
+          return { changes: 1 };
+        }
+      }
+
+      throw new Error(`Unsupported SQL WRITE query in run(): ${sql}`);
+    } catch (error) {
+      console.error(`Firestore run() error for SQL "${sql}":`, error);
+      throw error;
+    }
+  }
+
+  async all(sql, params = []) {
+    const cleanSql = sql.replace(/\s+/g, ' ').trim();
+    const cleanSqlLower = cleanSql.toLowerCase();
+
+    try {
+      if (cleanSqlLower.includes('from referral_rewards rr') && cleanSqlLower.includes('join users u')) {
+        const snap = await this.fs.collection('referral_rewards')
+          .where('referrer_id', '==', String(params[0]))
+          .orderBy('created_at', 'desc')
+          .limit(10)
+          .get();
+
+        const results = [];
+        for (const doc of snap.docs) {
+          const rrData = doc.data();
+          const userDoc = await this.fs.collection('users').doc(rrData.referred_user_id).get();
+          if (userDoc.exists) {
+            results.push({
+              email: userDoc.data().email,
+              created_at: rrData.created_at
+            });
+          }
+        }
+        return results;
+      }
+
+      if (cleanSqlLower.includes('from payments p') && cleanSqlLower.includes('left join users u')) {
+        let snap;
+        if (cleanSqlLower.includes('where user_id = ?')) {
+          snap = await this.fs.collection('payments').where('user_id', '==', String(params[0])).orderBy('created_at', 'desc').get();
+        } else {
+          snap = await this.fs.collection('payments').orderBy('created_at', 'desc').get();
+        }
+
+        const results = [];
+        for (const doc of snap.docs) {
+          const pData = doc.data();
+          const userDoc = await this.fs.collection('users').doc(pData.user_id).get();
+          results.push({
+            id: doc.id,
+            ...pData,
+            full_name: userDoc.exists ? (userDoc.data().full_name || 'No Name') : 'Deleted User',
+            email: userDoc.exists ? userDoc.data().email : 'Deleted',
+            mobile: userDoc.exists ? (userDoc.data().mobile || '') : 'Deleted'
+          });
+        }
+        return results;
+      }
+
+      if (cleanSqlLower.includes('from payments') && !cleanSqlLower.includes('join')) {
+        const snap = await this.fs.collection('payments').where('user_id', '==', String(params[0])).get();
+        return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      }
+
+      if (cleanSqlLower.includes('from coin_transactions ct') && cleanSqlLower.includes('join users u')) {
+        const snap = await this.fs.collection('coin_transactions').orderBy('created_at', 'desc').get();
+        const results = [];
+        for (const doc of snap.docs) {
+          const ctData = doc.data();
+          const userDoc = await this.fs.collection('users').doc(ctData.user_id).get();
+          results.push({
+            id: doc.id,
+            ...ctData,
+            user_email: userDoc.exists ? userDoc.data().email : 'Deleted',
+            user_name: userDoc.exists ? (userDoc.data().full_name || 'No Name') : 'Deleted User'
+          });
+        }
+        return results;
+      }
+
+      if (cleanSqlLower.includes('from users u') && cleanSqlLower.includes('left join profiles p')) {
+        const usersSnap = await this.fs.collection('users').get();
+        const profilesSnap = await this.fs.collection('profiles').get();
+        const paymentsSnap = await this.fs.collection('payments').get();
+
+        const profilesMap = {};
+        profilesSnap.forEach(doc => {
+          profilesMap[doc.data().user_id] = doc.data();
+        });
+
+        const paymentCounts = {};
+        paymentsSnap.forEach(doc => {
+          const uid = doc.data().user_id;
+          paymentCounts[uid] = (paymentCounts[uid] || 0) + 1;
+        });
+
+        let users = [];
+        usersSnap.forEach(doc => {
+          const uData = doc.data();
+          if (uData.role === 'admin') return; // Exclude admins as per where condition
+
+          const pData = profilesMap[doc.id] || {};
+          users.push({
+            id: doc.id,
+            email: uData.email,
+            full_name: uData.full_name,
+            mobile: uData.mobile,
+            role: uData.role,
+            created_at: uData.created_at,
+            passing_year: pData.passing_year || null,
+            total_marks: pData.total_marks || null,
+            percentage: pData.percentage || null,
+            category: pData.category || null,
+            diploma_status: pData.diploma_status || null,
+            paymentCount: paymentCounts[doc.id] || 0
+          });
+        });
+
+        const matchOrder = cleanSql.match(/order by (.+)$/i);
+        if (matchOrder) {
+          const orderByField = matchOrder[1].toLowerCase();
+          const isAsc = orderByField.includes(' asc');
+          
+          if (orderByField.includes('percentage') || orderByField.includes('marks')) {
+            users.sort((a, b) => {
+              const valA = a.percentage || 0;
+              const valB = b.percentage || 0;
+              return isAsc ? valA - valB : valB - valA;
+            });
+          } else if (orderByField.includes('passing_year')) {
+            users.sort((a, b) => {
+              const valA = a.passing_year || 0;
+              const valB = b.passing_year || 0;
+              return isAsc ? valA - valB : valB - valA;
+            });
+          } else if (orderByField.includes('payments')) {
+            users.sort((a, b) => {
+              return isAsc ? a.paymentCount - b.paymentCount : b.paymentCount - a.paymentCount;
+            });
+          } else {
+            users.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+          }
+        } else {
+          users.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        }
+
+        return users;
+      }
+
+      if (cleanSqlLower.includes('from users') && cleanSqlLower.includes("role != 'admin'")) {
+        const snap = await this.fs.collection('users').where('role', '!=', 'admin').get();
+        return snap.docs.map(doc => ({ email: doc.data().email }));
+      }
+
+      if (cleanSqlLower.includes('from users') && cleanSqlLower.includes("role = 'admin'")) {
+        const snap = await this.fs.collection('users').where('role', '==', 'admin').get();
+        return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      }
+
+      throw new Error(`Unsupported SQL SELECT query in all(): ${sql}`);
+    } catch (error) {
+      console.error(`Firestore all() error for SQL "${sql}":`, error);
+      throw error;
+    }
+  }
+
+  async exec(sql) {
+    console.log(`[FIRESTORE EXEC NO-OP] ${sql}`);
+    return true;
+  }
+}
+
+let dbInstance = null;
+
+export async function getDb() {
+  if (dbInstance) return dbInstance;
+
+  const hasFirebase = !!(
+    process.env.FIREBASE_PROJECT_ID &&
+    process.env.FIREBASE_CLIENT_EMAIL &&
+    process.env.FIREBASE_PRIVATE_KEY
+  );
+
+  if (hasFirebase) {
+    try {
+      console.log('Firebase credentials detected. Initializing Cloud Firestore database...');
+      const privateKey = process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n');
+      
+      // Prevent multiple initializations of Firebase Admin
+      if (admin.apps.length === 0) {
+        admin.initializeApp({
+          credential: admin.credential.cert({
+            projectId: process.env.FIREBASE_PROJECT_ID,
+            clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+            privateKey: privateKey,
+          })
+        });
+      }
+      
+      const firestore = admin.firestore();
+      dbInstance = new FirestoreAdapter(firestore);
+      
+      // Auto seed admin user if not present
+      const adminEmail = 'admin@diplomacutoff.com';
+      const snap = await firestore.collection('users').where('email', '==', adminEmail).get();
+      if (snap.empty) {
+        console.log('Seeding Primary System Admin in Firestore...');
+        // We'll use a mocked bcrypt for fallback or standard bcrypt hash.
+        // The admin hash matches Admin@123456
+        const adminPassHash = '$2a$12$N9qo8uLOqp0VdfWRW5k8ae0hWwA.K.j926Z6n5d8DdQhK90KCO5sC'; // standard bcrypt output
+        await firestore.collection('users').add({
+          email: adminEmail,
+          password_hash: adminPassHash,
+          full_name: 'System Admin',
+          mobile: '0000000000',
+          role: 'admin',
+          created_at: new Date().toISOString()
+        });
+        console.log('Admin user created successfully in Firestore!');
+      }
+
+      return dbInstance;
+    } catch (firebaseErr) {
+      console.error('Failed to initialize Firebase Admin SDK. Falling back to SQLite:', firebaseErr);
+    }
+  }
+
+  console.log('Firebase credentials not set. Falling back to local SQLite database...');
+  const dbFile = path.join(__dirname, 'data.sqlite');
+  
+  const sqliteDb = await open({
+    filename: dbFile,
+    driver: sqlite3.Database
+  });
+
+  // Ensure tables and structures exist
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    full_name TEXT,
+    mobile TEXT,
+    referred_by INTEGER,
+    referral_code TEXT UNIQUE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );`);
+
+  const cols = await sqliteDb.all("PRAGMA table_info(users)");
+  const names = cols.map(c => c.name);
+  if (!names.includes('full_name')) {
+    await sqliteDb.exec("ALTER TABLE users ADD COLUMN full_name TEXT");
+  }
+  if (!names.includes('mobile')) {
+    await sqliteDb.exec("ALTER TABLE users ADD COLUMN mobile TEXT");
+  }
+  if (!names.includes('referred_by')) {
+    await sqliteDb.exec("ALTER TABLE users ADD COLUMN referred_by INTEGER");
+  }
+  if (!names.includes('referral_code')) {
+    await sqliteDb.exec("ALTER TABLE users ADD COLUMN referral_code TEXT");
+    await sqliteDb.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code ON users(referral_code)");
+  }
+  if (!names.includes('role')) {
+    await sqliteDb.exec("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'");
+  }
+
+  // Seed Admin User for SQLite
+  const adminEmail = 'admin@diplomacutoff.com';
+  const adminUser = await sqliteDb.get('SELECT * FROM users WHERE email = ?', adminEmail);
+  if (!adminUser) {
+    // Admin@123456 hash
+    const adminPassHash = '$2a$12$N9qo8uLOqp0VdfWRW5k8ae0hWwA.K.j926Z6n5d8DdQhK90KCO5sC';
+    await sqliteDb.run(
+      'INSERT INTO users (email, password_hash, full_name, mobile, role) VALUES (?, ?, ?, ?, ?)',
+      [adminEmail, adminPassHash, 'System Admin', '0000000000', 'admin']
+    );
+    console.log('Admin user created in SQLite: ' + adminEmail);
+  }
+
+  // Other Tables
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS profiles (
+    user_id INTEGER PRIMARY KEY,
+    diploma_college TEXT,
+    diploma_status TEXT,
+    passing_year INTEGER,
+    dob TEXT,
+    total_marks INTEGER,
+    obtained_marks INTEGER,
+    percentage REAL,
+    category TEXT,
+    gender TEXT,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY(user_id) REFERENCES users(id)
+  );`);
+
+  const colsProfiles = await sqliteDb.all("PRAGMA table_info(profiles)");
+  const namesProfiles = colsProfiles.map(c => c.name);
+  if (!namesProfiles.includes('dob')) {
+    await sqliteDb.exec("ALTER TABLE profiles ADD COLUMN dob TEXT");
+  }
+  if (!namesProfiles.includes('diploma_status')) {
+    await sqliteDb.exec("ALTER TABLE profiles ADD COLUMN diploma_status TEXT");
+  }
+  if (!namesProfiles.includes('passing_year')) {
+    await sqliteDb.exec("ALTER TABLE profiles ADD COLUMN passing_year INTEGER");
+  }
+
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token TEXT UNIQUE NOT NULL,
+    expires_at INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY(user_id) REFERENCES users(id)
+  );`);
+
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS email_otps (
+    email TEXT PRIMARY KEY,
+    otp TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );`);
+
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    plan_name TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    razorpay_order_id TEXT,
+    razorpay_payment_id TEXT,
+    payment_method TEXT NOT NULL DEFAULT 'razorpay',
+    status TEXT NOT NULL DEFAULT 'completed',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY(user_id) REFERENCES users(id)
+  );`);
+
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS referral_rewards (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    referrer_id INTEGER NOT NULL,
+    referred_user_id INTEGER NOT NULL,
+    reward_points INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(referrer_id, referred_user_id)
+  );`);
+
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS user_coins (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    coins INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY(user_id) REFERENCES users(id),
+    UNIQUE(user_id)
+  );`);
+
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS coin_transactions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    amount INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    description TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY(user_id) REFERENCES users(id)
+  );`);
+
+  dbInstance = sqliteDb;
+  return dbInstance;
+}

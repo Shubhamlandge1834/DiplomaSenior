@@ -4,7 +4,7 @@
 import os
 import json
 import re
-from fastapi import FastAPI, Header, HTTPException, File, UploadFile, Form
+from fastapi import FastAPI, Header, HTTPException, File, UploadFile, Form, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv 
@@ -223,7 +223,18 @@ print("="*60 + "\n")
 
 
 app = FastAPI()
-API_TOKEN = "12345678"
+API_TOKEN = os.getenv("API_TOKEN", "12345678")
+
+def verify_api_token(authorization: str = Header(None)):
+    if not authorization:
+        raise HTTPException(status_code=401, detail="Authorization header is required")
+    parts = authorization.split(" ")
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        raise HTTPException(status_code=401, detail="Invalid authorization header format. Use 'Bearer <token>'")
+    token = parts[1]
+    if token != API_TOKEN:
+        raise HTTPException(status_code=403, detail="Access denied: Invalid API Token")
+    return token
 
 # Request Input Schema 
 class QueryRequest(BaseModel):
@@ -322,7 +333,7 @@ def get_fallback_response(query: str):
         }
 
 @app.post("/main")
-def main(request: QueryRequest, authorization: str = Header(None)):
+def main(request: QueryRequest, token: str = Depends(verify_api_token)):
     query = request.query
     past_msgs = request.chat_history
     print(past_msgs)
@@ -388,7 +399,7 @@ async def update(
     file_name: str = Form(...),
     file_type: str = Form(...),
     pdf_file: UploadFile | None = None,  # Optional for delete
-    authorization: str = Header(None)
+    token: str = Depends(verify_api_token)
 ):
     uploads_dir = "uploads"
     os.makedirs(uploads_dir, exist_ok=True)
@@ -434,7 +445,7 @@ async def update(
 # --- Knowledge Base Management Endpoints ---
 
 @app.get("/api/files")
-async def list_files():
+async def list_files(token: str = Depends(verify_api_token)):
     """List all files in the knowledgebase directory."""
     try:
         if not os.path.exists(persist_dir):
@@ -452,7 +463,7 @@ async def list_files():
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/upload")
-async def upload_file(file: UploadFile = File(...)):
+async def upload_file(file: UploadFile = File(...), token: str = Depends(verify_api_token)):
     """Upload a file to the knowledgebase and automatically vectorize it."""
     try:
         if not os.path.exists(persist_dir):
@@ -491,7 +502,7 @@ class TextInput(BaseModel):
     content: str
 
 @app.post("/api/add-text")
-async def add_text(input: TextInput):
+async def add_text(input: TextInput, token: str = Depends(verify_api_token)):
     """Save raw text as a .txt file in the knowledgebase."""
     try:
         if not os.path.exists(persist_dir):
@@ -511,7 +522,7 @@ async def add_text(input: TextInput):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.delete("/api/files/{filename}")
-async def delete_file(filename: str):
+async def delete_file(filename: str, token: str = Depends(verify_api_token)):
     """Delete a file from the knowledgebase."""
     try:
         file_path = os.path.join(persist_dir, filename)
@@ -524,7 +535,7 @@ async def delete_file(filename: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/train")
-async def train_model():
+async def train_model(token: str = Depends(verify_api_token)):
     """Rebuild the vector store index from all files in knowledgebase."""
     global vector_store, rag_graph
     try:

@@ -15,8 +15,7 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import sqlite3 from 'sqlite3';
-import { open } from 'sqlite';
+import { getDb } from './db.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
@@ -33,29 +32,18 @@ const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(64).toString('he
 const COOKIE_NAME = 'auth_token';
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
-// Reusable Nodemailer Transporter
-const transporter = nodemailer.createTransport(
-  (process.env.SMTP_HOST && process.env.SMTP_HOST.includes('gmail')) || (process.env.SMTP_USER && process.env.SMTP_USER.includes('gmail.com'))
-    ? {
-        service: 'gmail',
-        auth: {
-          user: process.env.SMTP_USER || '',
-          pass: process.env.SMTP_PASS || ''
-        }
-      }
-    : {
-        host: process.env.SMTP_HOST || 'smtp.gmail.com',
-        port: parseInt(process.env.SMTP_PORT || '587'),
-        secure: process.env.SMTP_SECURE === 'true', // true for 465, false for other ports
-        auth: {
-          user: process.env.SMTP_USER || '',
-          pass: process.env.SMTP_PASS || ''
-        },
-        tls: {
-          rejectUnauthorized: false
-        }
-      }
-);
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST || 'smtp.gmail.com',
+  port: parseInt(process.env.SMTP_PORT || '587'),
+  secure: process.env.SMTP_SECURE === 'true', // true for 465, false for 587
+  auth: {
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || ''
+  },
+  tls: {
+    rejectUnauthorized: false
+  }
+});
 
 // Helper to send real emails with elegant HTML templates
 async function sendMail({ to, subject, html, text }) {
@@ -171,153 +159,7 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 
-let db;
-async function getDb() {
-  if (!db) {
-    db = await open({ filename: './data.sqlite', driver: sqlite3.Database });
-    await db.exec(`CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      email TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      full_name TEXT,
-      mobile TEXT,
-      referred_by INTEGER,
-      referral_code TEXT UNIQUE,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );`);
-    // Migration: ensure columns exist on older DBs
-    const cols = await db.all("PRAGMA table_info(users)");
-    const names = cols.map(c => c.name);
-    if (!names.includes('full_name')) {
-      await db.exec("ALTER TABLE users ADD COLUMN full_name TEXT");
-    }
-    if (!names.includes('mobile')) {
-      await db.exec("ALTER TABLE users ADD COLUMN mobile TEXT");
-    }
-    if (!names.includes('referred_by')) {
-      await db.exec("ALTER TABLE users ADD COLUMN referred_by INTEGER");
-    }
-    if (!names.includes('referral_code')) {
-      await db.exec("ALTER TABLE users ADD COLUMN referral_code TEXT");
-      await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code ON users(referral_code)");
-    }
-    if (!names.includes('role')) {
-      await db.exec("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'");
-    }
-
-    // Seed Admin User
-    const adminEmail = 'admin@diplomacutoff.com';
-    const adminUser = await db.get('SELECT * FROM users WHERE email = ?', adminEmail);
-    if (!adminUser) {
-      const adminPass = await bcrypt.hash('Admin@123456', 12);
-      await db.run(
-        'INSERT INTO users (email, password_hash, full_name, mobile, role) VALUES (?, ?, ?, ?, ?)',
-        [adminEmail, adminPass, 'System Admin', '0000000000', 'admin']
-      );
-      console.log('Admin user created: ' + adminEmail);
-    }
-    await db.exec(`CREATE TABLE IF NOT EXISTS profiles (
-      user_id INTEGER PRIMARY KEY,
-      diploma_college TEXT,
-      diploma_status TEXT, -- 'Completed' or 'Pursuing'
-      passing_year INTEGER,
-      dob TEXT,
-      total_marks INTEGER,
-      obtained_marks INTEGER,
-      percentage REAL,
-      category TEXT,
-      gender TEXT,
-      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-      FOREIGN KEY(user_id) REFERENCES users(id)
-    );`);
-
-    const colsProfiles = await db.all("PRAGMA table_info(profiles)");
-    const namesProfiles = colsProfiles.map(c => c.name);
-    if (!namesProfiles.includes('dob')) {
-      await db.exec("ALTER TABLE profiles ADD COLUMN dob TEXT");
-    }
-    await db.exec(`CREATE TABLE IF NOT EXISTS password_resets (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      token TEXT UNIQUE NOT NULL,
-      expires_at INTEGER NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      FOREIGN KEY(user_id) REFERENCES users(id)
-    );`);
-    await db.exec(`CREATE TABLE IF NOT EXISTS email_otps (
-      email TEXT PRIMARY KEY,
-      otp TEXT NOT NULL,
-      expires_at INTEGER NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );`);
-    await db.exec(`CREATE TABLE IF NOT EXISTS payments (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      plan_name TEXT NOT NULL,
-      amount INTEGER NOT NULL,
-      currency TEXT NOT NULL,
-      razorpay_order_id TEXT,
-      razorpay_payment_id TEXT,
-      payment_method TEXT NOT NULL DEFAULT 'razorpay',
-      status TEXT NOT NULL DEFAULT 'completed',
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      FOREIGN KEY(user_id) REFERENCES users(id)
-    );`);
-    await db.exec(`CREATE TABLE IF NOT EXISTS referral_rewards (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      referrer_id INTEGER NOT NULL,
-      referred_user_id INTEGER NOT NULL,
-      reward_points INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      UNIQUE(referrer_id, referred_user_id)
-    );`);
-    await db.exec(`CREATE TABLE IF NOT EXISTS user_coins (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      coins INTEGER NOT NULL DEFAULT 0,
-      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-      FOREIGN KEY(user_id) REFERENCES users(id),
-      UNIQUE(user_id)
-    );`);
-    await db.exec(`CREATE TABLE IF NOT EXISTS coin_transactions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      amount INTEGER NOT NULL,
-      type TEXT NOT NULL,
-      description TEXT,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      FOREIGN KEY(user_id) REFERENCES users(id)
-    );`);
-
-    // Migration for profiles table
-    const pCols = await db.all("PRAGMA table_info(profiles)");
-    const pNames = pCols.map(c => c.name);
-    if (!pNames.includes('diploma_status')) await db.exec("ALTER TABLE profiles ADD COLUMN diploma_status TEXT");
-    if (!pNames.includes('passing_year')) await db.exec("ALTER TABLE profiles ADD COLUMN passing_year INTEGER");
-
-    // Decouple HTML escape encoding from data fields - unescape legacy records to standard plain text
-    try {
-      await db.exec(`
-        UPDATE users SET 
-          email = REPLACE(email, '&#x2F;', '/'),
-          full_name = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(full_name, '&#x2F;', '/'), '&amp;', '&'), '&#x27;', ''''), '&quot;', '"'), '&lt;', '<'),
-          mobile = REPLACE(mobile, '&#x2F;', '/')
-        WHERE email LIKE '%&%' OR full_name LIKE '%&%' OR mobile LIKE '%&%';
-      `);
-      await db.exec(`
-        UPDATE profiles SET 
-          dob = REPLACE(dob, '&#x2F;', '/'),
-          diploma_college = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(diploma_college, '&#x2F;', '/'), '&amp;', '&'), '&#x27;', ''''), '&quot;', '"'), '&lt;', '<'),
-          category = REPLACE(category, '&#x2F;', '/'),
-          gender = REPLACE(gender, '&#x2F;', '/')
-        WHERE dob LIKE '%&%' OR diploma_college LIKE '%&%' OR category LIKE '%&%' OR gender LIKE '%&%';
-      `);
-    } catch (err) {
-      console.warn('Legacy DB unescape migration warning:', err.message);
-    }
-  }
-  return db;
-}
+// Database module is imported from ./db.js
 
 // Input validation functions
 function validateEmail(email) {
@@ -329,8 +171,33 @@ function validatePassword(password) {
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/.test(password);
 }
 
+function isDummyMobile(mobile) {
+  const digits = mobile.replace(/\D/g, '');
+  let localDigits = digits;
+  if (digits.length === 12 && digits.startsWith('91')) {
+    localDigits = digits.substring(2);
+  } else if (digits.length === 11 && digits.startsWith('0')) {
+    localDigits = digits.substring(1);
+  }
+
+  if (localDigits.length !== 10) return true;
+  if (!/^[6-9]/.test(localDigits)) return true;
+  if (/^(.)\1+$/.test(localDigits)) return true;
+
+  const sequentialPattern = "0123456789876543210";
+  if (sequentialPattern.includes(localDigits)) return true;
+
+  const commonDummies = ['1234567890', '0987654321', '9876543210', '1234512345', '9876598765'];
+  if (commonDummies.includes(localDigits)) return true;
+
+  return false;
+}
+
 function validateMobile(mobile) {
-  return validator.isMobilePhone(mobile, 'en-IN') && validator.isLength(mobile, { min: 10, max: 15 });
+  if (!mobile || typeof mobile !== 'string') return false;
+  const clean = mobile.replace(/\D/g, '');
+  if (isDummyMobile(mobile)) return false;
+  return validator.isMobilePhone(mobile, 'en-IN') && validator.isLength(clean, { min: 10, max: 15 });
 }
 
 function sanitizeInput(input) {
@@ -548,6 +415,18 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
     }
 
     const db = await getDb();
+
+    // Check duplicate email
+    const existingEmail = await db.get('SELECT id FROM users WHERE email = ?', sanitizedEmail);
+    if (existingEmail) {
+      return res.status(409).json({ error: 'Email already registered' });
+    }
+
+    // Check duplicate mobile
+    const existingMobile = await db.get('SELECT id FROM users WHERE mobile = ?', sanitizedMobile);
+    if (existingMobile) {
+      return res.status(409).json({ error: 'Mobile number already registered' });
+    }
 
     // Validate OTP
     const otpRecord = await db.get(
@@ -1098,7 +977,11 @@ app.get('/api/coins/transactions', authMiddleware, async (req, res) => {
 
 app.get('/api/admin/files', authMiddleware, adminMiddleware, async (req, res) => {
   try {
-    const response = await fetch('http://localhost:8000/api/files');
+    const response = await fetch('http://localhost:8000/api/files', {
+      headers: {
+        'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
+      }
+    });
     if (!response.ok) throw new Error('Backend error');
     const data = await response.json();
     res.json(data);
@@ -1112,7 +995,10 @@ app.post('/api/admin/add-text', authMiddleware, adminMiddleware, async (req, res
   try {
     const response = await fetch('http://localhost:8000/api/add-text', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
+      },
       body: JSON.stringify(req.body)
     });
     const data = await response.json();
@@ -1126,7 +1012,10 @@ app.post('/api/admin/add-text', authMiddleware, adminMiddleware, async (req, res
 app.delete('/api/admin/files/:filename', authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const response = await fetch(`http://localhost:8000/api/files/${req.params.filename}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
+      }
     });
     const data = await response.json();
     res.status(response.status).json(data);
@@ -1139,7 +1028,10 @@ app.delete('/api/admin/files/:filename', authMiddleware, adminMiddleware, async 
 app.post('/api/admin/train', authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const response = await fetch('http://localhost:8000/api/train', {
-      method: 'POST'
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
+      }
     });
     const data = await response.json();
     res.status(response.status).json(data);
@@ -1158,12 +1050,12 @@ app.post('/api/admin/upload', authMiddleware, adminMiddleware, async (req, res) 
       method: 'POST',
       headers: {
         'Content-Type': req.headers['content-type'],
-        'Content-Length': req.headers['content-length']
+        'Content-Length': req.headers['content-length'],
+        'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
       },
       body: req,
       duplex: 'half' // Required for Node.js fetch with streaming body
     });
-
     const data = await response.json();
     res.status(response.status).json(data);
   } catch (error) {
@@ -1184,7 +1076,7 @@ app.post('/api/chat', async (req, res) => {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer 12345678'
+        'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
       },
       body: JSON.stringify({
         query: message,
@@ -1573,6 +1465,11 @@ app.post('/api/admin/add-student', authMiddleware, adminMiddleware, async (req, 
     const existing = await db.get('SELECT id FROM users WHERE email = ?', sanitizedEmail);
     if (existing) {
       return res.status(409).json({ error: 'Email already registered' });
+    }
+
+    const existingMobile = await db.get('SELECT id FROM users WHERE mobile = ?', sanitizedMobile);
+    if (existingMobile) {
+      return res.status(409).json({ error: 'Mobile number already registered' });
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
