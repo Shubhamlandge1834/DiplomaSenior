@@ -13,6 +13,9 @@ class FirestoreAdapter {
   }
 
   async get(sql, params = []) {
+    if (!Array.isArray(params)) {
+      params = params !== undefined && params !== null ? [params] : [];
+    }
     const cleanSql = sql.replace(/\s+/g, ' ').trim();
     const cleanSqlLower = cleanSql.toLowerCase();
 
@@ -102,6 +105,9 @@ class FirestoreAdapter {
   }
 
   async run(sql, params = []) {
+    if (!Array.isArray(params)) {
+      params = params !== undefined && params !== null ? [params] : [];
+    }
     const cleanSql = sql.replace(/\s+/g, ' ').trim();
     const cleanSqlLower = cleanSql.toLowerCase();
 
@@ -342,6 +348,9 @@ class FirestoreAdapter {
   }
 
   async all(sql, params = []) {
+    if (!Array.isArray(params)) {
+      params = params !== undefined && params !== null ? [params] : [];
+    }
     const cleanSql = sql.replace(/\s+/g, ' ').trim();
     const cleanSqlLower = cleanSql.toLowerCase();
 
