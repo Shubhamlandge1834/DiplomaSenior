@@ -592,28 +592,15 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
     }
     const profile = await db.get('SELECT user_id FROM profiles WHERE user_id = ?', req.user.id);
 
-    // Ensure payments table is present
-    await db.run(`
-      CREATE TABLE IF NOT EXISTS payments (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        plan_name TEXT NOT NULL,
-        amount INTEGER NOT NULL,
-        currency TEXT NOT NULL,
-        razorpay_order_id TEXT,
-        razorpay_payment_id TEXT,
-        payment_method TEXT NOT NULL DEFAULT 'razorpay',
-        status TEXT NOT NULL DEFAULT 'completed',
-        created_at TEXT NOT NULL DEFAULT (datetime('now')),
-        FOREIGN KEY(user_id) REFERENCES users(id)
-      )
-    `);
-
-    const activePayment = await db.get(
-      "SELECT plan_name FROM payments WHERE user_id = ? AND (status = 'completed' OR status = 'Success' OR status IS NULL) ORDER BY id DESC LIMIT 1",
-      req.user.id
-    );
-    const planName = activePayment?.plan_name || null;
+    const payments = await db.all("SELECT plan_name, status, created_at FROM payments WHERE user_id = ?", req.user.id);
+    let planName = null;
+    if (payments && payments.length > 0) {
+      const completed = payments.filter(p => p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null);
+      if (completed.length > 0) {
+        completed.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        planName = completed[0].plan_name || null;
+      }
+    }
 
     let membershipType = 'free';
     if (row.role === 'admin') {
