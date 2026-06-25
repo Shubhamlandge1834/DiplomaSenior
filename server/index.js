@@ -59,7 +59,7 @@ async function sendMail({ to, subject, html, text }) {
 
   try {
     await transporter.sendMail({
-      from: `"DiplomaSenior Support" <${process.env.SMTP_USER}>`,
+      from: `"DiplomaSenior Support" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`,
       to,
       subject,
       text,
