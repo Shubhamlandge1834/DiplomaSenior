@@ -51,7 +51,12 @@ class FirestoreAdapter {
       if (cleanSqlLower.includes('from user_coins')) {
         const coll = this.fs.collection('user_coins');
         if (cleanSqlLower.includes('where user_id = ?')) {
-          const snap = await coll.where('user_id', '==', String(params[0])).get();
+          const userId = String(params[0]);
+          const doc = await coll.doc(userId).get();
+          if (doc.exists) {
+            return { id: doc.id, ...doc.data() };
+          }
+          const snap = await coll.where('user_id', '==', userId).get();
           if (snap.empty) return null;
           return { id: snap.docs[0].id, ...snap.docs[0].data() };
         }
@@ -115,31 +120,61 @@ class FirestoreAdapter {
       if (cleanSqlLower.startsWith('insert')) {
         if (cleanSqlLower.includes('into users')) {
           const ref = this.fs.collection('users').doc();
+          const columnsMatch = cleanSqlLower.match(/\(([^)]+)\)/);
+          let columns = [];
+          if (columnsMatch) {
+            columns = columnsMatch[1].split(',').map(c => c.trim());
+          }
+
           const data = {
-            email: params[0],
-            password_hash: params[1],
-            full_name: params[2],
-            mobile: params[3],
-            referred_by: params[4] || null,
-            role: params[5] || 'user',
+            role: 'user',
+            referred_by: null,
+            referral_code: null,
             created_at: new Date().toISOString()
           };
-          if (params.length === 5) {
-            data.role = params[4] || 'user';
-            data.referred_by = null;
+
+          columns.forEach((col, idx) => {
+            const val = params[idx];
+            if (col === 'email') data.email = val;
+            else if (col === 'password_hash') data.password_hash = val;
+            else if (col === 'full_name') data.full_name = val;
+            else if (col === 'mobile') data.mobile = val;
+            else if (col === 'referred_by') data.referred_by = val || null;
+            else if (col === 'referral_code') data.referral_code = val || null;
+            else if (col === 'role') data.role = val || 'user';
+          });
+
+          // Fallback if parsing failed
+          if (columns.length === 0) {
+            data.email = params[0];
+            data.password_hash = params[1];
+            data.full_name = params[2];
+            data.mobile = params[3];
+            if (params.length === 5) {
+              if (params[4] === 'admin' || params[4] === 'user' || params[4] === 'premium') {
+                data.role = params[4];
+              } else {
+                data.referred_by = params[4] || null;
+              }
+            } else if (params.length === 6) {
+              data.referred_by = params[4] || null;
+              data.role = params[5] || 'user';
+            }
           }
+
           await ref.set(data);
           return { lastID: ref.id, changes: 1 };
         }
 
         if (cleanSqlLower.includes('into user_coins')) {
-          const ref = this.fs.collection('user_coins').doc();
+          const userId = String(params[0]);
+          const ref = this.fs.collection('user_coins').doc(userId);
           await ref.set({
-            user_id: String(params[0]),
+            user_id: userId,
             coins: params[1] || 0,
             updated_at: new Date().toISOString()
           });
-          return { lastID: ref.id, changes: 1 };
+          return { lastID: userId, changes: 1 };
         }
 
         if (cleanSqlLower.includes('into coin_transactions')) {
@@ -226,15 +261,32 @@ class FirestoreAdapter {
 
       if (cleanSqlLower.startsWith('update')) {
         if (cleanSqlLower.includes('user_coins')) {
-          const snap = await this.fs.collection('user_coins').where('user_id', '==', String(params[1])).get();
-          if (!snap.empty) {
-            await snap.docs[0].ref.update({
+          const userId = String(params[1]);
+          const ref = this.fs.collection('user_coins').doc(userId);
+          const doc = await ref.get();
+          if (doc.exists) {
+            await ref.update({
               coins: params[0],
               updated_at: new Date().toISOString()
             });
             return { changes: 1 };
+          } else {
+            const snap = await this.fs.collection('user_coins').where('user_id', '==', userId).get();
+            if (!snap.empty) {
+              await snap.docs[0].ref.update({
+                coins: params[0],
+                updated_at: new Date().toISOString()
+              });
+              return { changes: 1 };
+            } else {
+              await ref.set({
+                user_id: userId,
+                coins: params[0],
+                updated_at: new Date().toISOString()
+              });
+              return { changes: 1 };
+            }
           }
-          return { changes: 0 };
         }
 
         if (cleanSqlLower.includes('users')) {

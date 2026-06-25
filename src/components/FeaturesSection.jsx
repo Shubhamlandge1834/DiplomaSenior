@@ -67,7 +67,7 @@ export default function FeaturesSection() {
       title: "1:1 Counselling",
       description: "One specialized mentor will be allocated for your personalized guidance and queries.",
       color: "from-rose-500 to-red-500",
-      link: "/profile",
+      link: "/Subscription",
       buttonText: "Book Session",
       premium: true
     }

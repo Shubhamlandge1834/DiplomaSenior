@@ -71,6 +71,48 @@ export default function Profile() {
 
   const passingYears = ['2020', '2021', '2022', '2023', '2024', '2025'];
 
+  const mType = user?.membershipType || 'free';
+
+  const getMembershipDetails = () => {
+    switch (mType) {
+      case 'gold':
+        return {
+          icon: '👑',
+          title: 'Gold Member',
+          desc: 'All premium features unlocked including 1:1 expert counselling!',
+          badgeBg: 'bg-gradient-to-r from-yellow-400 via-amber-500 to-orange-500 text-white',
+          showUpgrade: false
+        };
+      case 'platinum':
+        return {
+          icon: '🥈',
+          title: 'Platinum Member',
+          desc: 'AI Option forms, doubts, and end-to-end Form Filling support.',
+          badgeBg: 'bg-gradient-to-r from-slate-400 to-cyan-500 text-white',
+          showUpgrade: true
+        };
+      case 'silver':
+        return {
+          icon: '🥉',
+          title: 'Silver Member',
+          desc: 'Customized AI Option form & AI doubt assistant unlocked.',
+          badgeBg: 'bg-gradient-to-r from-slate-300 via-slate-400 to-slate-500 text-white',
+          showUpgrade: true
+        };
+      case 'free':
+      default:
+        return {
+          icon: '🔒',
+          title: 'Free Member',
+          desc: 'Upgrade to unlock premium college lists, AI chatbot, and counselling.',
+          badgeBg: 'bg-gradient-to-r from-gray-400 to-gray-500 text-white',
+          showUpgrade: true
+        };
+    }
+  };
+
+  const memDetails = getMembershipDetails();
+
   const handleDownloadReport = () => {
     if (!isPremium) { alert('Please upgrade to Premium to download reports'); return; }
     alert('Downloading your personalized college report...');
@@ -85,7 +127,7 @@ export default function Profile() {
   };
 
   return (
-    <div className="pt-20 min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
+    <div className="pt-20 pb-24 min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header Section */}
         <div className="text-center mb-8">
@@ -96,7 +138,7 @@ export default function Profile() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Profile Card */}
           <div className="lg:col-span-2">
-            <div className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+            <div className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden h-fit">
               {/* Profile Header */}
               <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-6 text-white">
                 <div className="flex items-center space-x-4">
@@ -112,10 +154,11 @@ export default function Profile() {
               {/* Profile Content */}
               <div className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Left Column: Personal Information */}
                   <div className="space-y-4">
                     <h3 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h3>
-          {profile ? (
-            <>
+                    {profile ? (
+                      <>
                         <div className="bg-gray-50 p-4 rounded-xl">
                           <label className="block text-sm font-medium text-gray-700 mb-2">Diploma College</label>
                           <p className="text-gray-900 font-medium">{profile.diploma_college || 'Not specified'}</p>
@@ -149,30 +192,37 @@ export default function Profile() {
                     )}
                   </div>
 
+                  {/* Right Column: Academic Details & Account Settings */}
                   <div className="space-y-4">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Preferences</h3>
-                    
-                    {/* Passing Year Selector */}
-                    <div className="bg-gray-50 p-4 rounded-xl">
-                      <label className="block text-sm font-medium text-gray-700 mb-3">Passing Year</label>
-                      <div className="grid grid-cols-3 gap-2">
-                        {passingYears.map((year) => (
-                          <button
-                            key={year}
-                            onClick={() => setSelectedYear(year)}
-                            className={`px-3 py-2 rounded-lg font-medium transition-all duration-200 ${
-                              selectedYear === year
-                                ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
-                                : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
-                            }`}
-                          >
-                            {year}
-                          </button>
-                        ))}
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">Academic Details</h3>
+                      {profile ? (
+                        <div className="bg-gray-50 p-4 rounded-xl">
+                          <label className="block text-sm font-medium text-gray-700 mb-2">Passing Year</label>
+                          <p className="text-gray-900 font-medium">{profile.passing_year || 'Not specified'}</p>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-gray-500">Please complete profile to view academic details.</p>
+                      )}
+                    </div>
+
+                    {/* Account Settings Box inside the main profile box stacked next to academic details */}
+                    <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100/50">
+                      <h3 className="text-md font-bold text-gray-900 mb-3">Account</h3>
+                      <div className="space-y-2">
+                        <button 
+                          onClick={() => navigate('/change-password')}
+                          className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:text-blue-600 hover:bg-blue-50 bg-white border border-gray-200 rounded-xl transition-all duration-200 font-semibold shadow-sm flex items-center gap-2"
+                        >
+                          🔐 Change Password
+                        </button>
+                        <button 
+                          onClick={async () => { await logout(); navigate('/login'); }}
+                          className="w-full px-4 py-2 text-left text-sm text-red-600 hover:text-red-700 hover:bg-red-50 bg-white border border-red-100 rounded-xl transition-all duration-200 font-semibold shadow-sm flex items-center gap-2"
+                        >
+                          🚪 Sign Out
+                        </button>
                       </div>
-                      <p className="text-xs text-gray-500 mt-2">
-                        Currently showing data for {selectedYear}
-                      </p>
                     </div>
                   </div>
                 </div>
@@ -180,57 +230,32 @@ export default function Profile() {
             </div>
           </div>
 
-          {/* Sidebar */}
+          {/* Sidebar (Right side of main box) */}
           <div className="space-y-6">
             {/* Membership Status */}
             <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-6">
               <div className="text-center">
-                <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center text-2xl ${
-                  isPremium ? 'bg-gradient-to-r from-yellow-400 to-orange-500' : 'bg-gradient-to-r from-gray-400 to-gray-500'
-                }`}>
-                  {isPremium ? '👑' : '🔒'}
+                <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center text-2xl ${memDetails.badgeBg}`}>
+                  {memDetails.icon}
                 </div>
                 <h3 className="text-xl font-bold text-gray-900 mb-2">
-                  {isPremium ? 'Premium Member' : 'Free Member'}
+                  {memDetails.title}
                 </h3>
-                <p className="text-gray-600 mb-4">
-                  {isPremium 
-                    ? 'Access to all premium features including PDF reports' 
-                    : 'Upgrade to unlock premium features'
-                  }
+                <p className="text-gray-600 mb-4 text-sm leading-relaxed">
+                  {memDetails.desc}
                 </p>
-                {isPremium ? (
-                  <div className="w-full px-4 py-3 bg-blue-50 text-blue-700 font-bold rounded-xl text-center border border-blue-100 flex items-center justify-center gap-2">
-                    👑 Premium Member
-                  </div>
-                ) : (
+                {memDetails.showUpgrade ? (
                   <button 
                     onClick={() => navigate('/subscription')}
-                    className="w-full px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transform hover:scale-105 transition-all duration-200 shadow-md hover:shadow-lg"
+                    className="w-full px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transform hover:scale-105 transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                   >
-                    Upgrade to Premium
+                    🚀 Upgrade Subscription
                   </button>
+                ) : (
+                  <div className="w-full px-4 py-3 bg-emerald-50 text-emerald-700 font-bold rounded-xl text-center border border-emerald-100 flex items-center justify-center gap-2">
+                    👑 Premium Active
+                  </div>
                 )}
-              </div>
-            </div>
-
-
-            {/* Account Actions */}
-            <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">Account</h3>
-              <div className="space-y-3">
-                <button 
-                  onClick={() => navigate('/change-password')}
-                  className="w-full px-4 py-2 text-left text-gray-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors duration-200"
-                >
-                  🔐 Change Password
-                </button>
-                <button 
-                  onClick={async () => { await logout(); navigate('/login'); }}
-                  className="w-full px-4 py-2 text-left text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors duration-200"
-                >
-                  🚪 Sign Out
-                </button>
               </div>
             </div>
 
@@ -238,7 +263,7 @@ export default function Profile() {
             <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-6">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-lg font-bold text-gray-900">Referral Program</h3>
-                <span className="text-xs px-2 py-1 rounded-full bg-purple-100 text-purple-700">New</span>
+                <span className="text-xs px-2 py-1 rounded-full bg-purple-100 text-purple-700 font-bold">New</span>
               </div>
               <p className="text-sm text-gray-600 mb-3">Invite friends and earn rewards when they register.</p>
               {refStats ? (
@@ -248,7 +273,7 @@ export default function Profile() {
                       <span className="text-gray-700">Your referral code</span>
                       <button
                         onClick={() => { if (refStats.referralCode) { navigator.clipboard.writeText(refStats.referralCode); } }}
-                        className="text-blue-600 text-xs hover:underline"
+                        className="text-blue-600 text-xs hover:underline font-semibold"
                       >
                         Copy Code
                       </button>
@@ -261,12 +286,12 @@ export default function Profile() {
                       <span className="text-gray-700">Invite link</span>
                       <button
                         onClick={() => { if (refStats.link) { navigator.clipboard.writeText(refStats.link); } }}
-                        className="text-blue-600 text-xs hover:underline"
+                        className="text-blue-600 text-xs hover:underline font-semibold"
                       >
                         Copy Link
                       </button>
                     </div>
-                    <div className="text-gray-900 break-all select-all">{refStats.link || 'Generating...'}</div>
+                    <div className="text-gray-900 break-all select-all font-mono text-xs">{refStats.link || 'Generating...'}</div>
                   </div>
                   <button
                     onClick={() => {
@@ -307,10 +332,10 @@ export default function Profile() {
                       </ul>
                     </div>
                   )}
-            </>
-          ) : (
+                </>
+              ) : (
                 <div className="text-sm text-gray-500">Loading referral info…</div>
-          )}
+              )}
             </div>
           </div>
         </div>

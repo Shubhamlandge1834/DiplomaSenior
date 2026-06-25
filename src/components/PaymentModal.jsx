@@ -31,30 +31,15 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
   // Calculate coin discount when useCoins changes
   useEffect(() => {
     if (useCoins) {
-      const coinValues = {
-        'Starter': Math.ceil(99 / 9),      // 11 coins for starter plan
-        'Pro Counseling': Math.ceil(1099 / 18)  // 62 coins for pro counseling plan
-      };
-      const coinDiscountRates = {
-        'Starter': 9,      // 1 coin = ₹9 discount
-        'Pro Counseling': 18  // 1 coin = ₹18 discount
-      };
-
-      const requiredCoins = coinValues[plan.name] || 0;
-      const discountPerCoin = coinDiscountRates[plan.name] || 9;
-
-      if (coinBalance >= requiredCoins) {
-        setCoinDiscount(requiredCoins);
-        setFinalAmount(0);
-      } else {
-        setCoinDiscount(coinBalance);
-        setFinalAmount(Math.max(0, plan.price - (coinBalance * discountPerCoin)));
-      }
+      // 1 coin = 1 rupee, maximum 50 coins can be used
+      const maxCoinsToUse = Math.min(50, coinBalance);
+      setCoinDiscount(maxCoinsToUse);
+      setFinalAmount(Math.max(0, plan.price - maxCoinsToUse));
     } else {
       setCoinDiscount(0);
       setFinalAmount(plan.price);
     }
-  }, [useCoins, coinBalance, plan.name, plan.price]);
+  }, [useCoins, coinBalance, plan.price]);
 
   const loadRazorpayScript = () => {
     return new Promise((resolve) => {
@@ -237,15 +222,15 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
                   </label>
 
                   {useCoins && (
-                    <div className="mt-2 p-2 bg-yellow-50 rounded border border-yellow-200">
-                      <div className="text-xs text-yellow-800">
+                    <div className="mt-2 p-2 bg-blue-50 rounded border border-blue-100">
+                      <div className="text-xs text-blue-800 font-medium">
                         {coinDiscount > 0 ? (
                           <>
                             <div>Using {coinDiscount} coins</div>
-                            <div>1 coin = ₹{plan.name === 'Starter' ? '9' : '18'} discount</div>
+                            <div>1 coin = ₹1 discount (Max 50 coins allowed)</div>
                           </>
                         ) : (
-                          <div>Not enough coins for this plan</div>
+                          <div>No coins available to use</div>
                         )}
                       </div>
                     </div>
@@ -257,12 +242,12 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
                 <div className="flex justify-between items-center">
                   <span className="text-gray-600 font-semibold">Final Amount</span>
                   <span className="text-2xl font-bold text-gray-900">
-                    {finalAmount === 0 ? `₹${plan.price} OFF` : `₹${finalAmount}`}
+                    ₹{finalAmount}
                   </span>
                 </div>
                 {useCoins && coinDiscount > 0 && (
                   <div className="text-xs text-green-600 mt-1">
-                    {finalAmount === 0 ? `Maximum offer applied!` : `You saved ₹${plan.price - finalAmount}!`}
+                    You saved ₹{coinDiscount}!
                   </div>
                 )}
               </div>
@@ -273,21 +258,22 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
         <div className="space-y-3">
           <button
             onClick={displayRazorpay}
-            disabled={loading || (useCoins && coinDiscount === 0)}
-            className={`w-full px-4 py-3 rounded-xl text-white font-semibold ${loading || (useCoins && coinDiscount === 0)
+            disabled={loading}
+            className={`w-full px-4 py-3 rounded-xl text-white font-semibold ${loading
               ? 'bg-gray-400 cursor-not-allowed'
-              : 'bg-gradient-to-r from-blue-600 to-purple-600 hover:opacity-95'
+              : 'bg-gradient-to-r from-blue-500 to-blue-700 hover:opacity-95'
               }`}
           >
             {loading ? 'Processing...' :
-              finalAmount === 0 ? `Apply Maximum Offer (${coinDiscount} coins)` :
-                `Pay ₹${finalAmount}${useCoins ? ` + ${coinDiscount} coins` : ''}`}
+              useCoins && coinDiscount > 0
+                ? `Pay ₹${finalAmount} (discount applied)`
+                : `Pay ₹${finalAmount}`}
           </button>
 
           <button
             onClick={onClose}
             disabled={loading}
-            className="w-full px-4 py-3 rounded-xl text-gray-600 border border-gray-300 hover:bg-gray-50"
+            className="w-full px-4 py-3 rounded-xl text-gray-600 border border-gray-300 hover:bg-gray-50 font-medium transition-colors"
           >
             Cancel
           </button>

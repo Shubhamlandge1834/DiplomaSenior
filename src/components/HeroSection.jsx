@@ -53,7 +53,7 @@ function OptionsCarousel() {
 
   return (
     <div 
-      className="relative max-w-xl mx-auto mt-12 px-12 group/carousel"
+      className="relative max-w-xl mx-auto mt-6 sm:mt-8 px-12 group/carousel"
       onMouseEnter={stopAutoplay}
       onMouseLeave={startAutoplay}
     >
@@ -137,7 +137,7 @@ export default function HeroSection({ onSearch }) {
   };
 
   return (
-    <section className="relative pt-36 pb-20 min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-b from-blue-50 via-white to-gray-50">
+    <section className="relative pt-24 pb-12 sm:pt-36 sm:pb-20 min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-b from-blue-50 via-white to-gray-50">
       {/* Content */}
       <div className="relative z-10 text-center px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
         {/* Main Heading */}
@@ -149,12 +149,12 @@ export default function HeroSection({ onSearch }) {
         </h1>
 
         {/* Tagline below Heading */}
-        <p className="text-2xl sm:text-3xl text-blue-600 mb-12 max-w-2xl mx-auto leading-relaxed font-bold font-['Outfit'] tracking-wide">
+        <p className="text-2xl sm:text-3xl text-blue-600 mb-6 sm:mb-8 max-w-2xl mx-auto leading-relaxed font-bold font-['Outfit'] tracking-wide">
           🎓 With Diploma Seniors
         </p>
 
         {/* Enhanced Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 max-w-4xl mx-auto border-t border-blue-100 pt-12 mt-12">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8 max-w-4xl mx-auto border-t border-blue-100 pt-6 mt-6 sm:pt-10 sm:mt-10">
           <div className="text-center group">
             <div className="text-4xl font-extrabold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors duration-300">
               300+

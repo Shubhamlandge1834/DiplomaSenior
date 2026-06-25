@@ -53,7 +53,7 @@ export default function AdminDashboard() {
     const [studentStatus, setStudentStatus] = useState('');
     const [showEditSubscriptionModal, setShowEditSubscriptionModal] = useState(false);
     const [editingUser, setEditingUser] = useState(null);
-    const [selectedUpgradePlan, setSelectedUpgradePlan] = useState('Premium');
+    const [selectedUpgradePlan, setSelectedUpgradePlan] = useState('Silver');
     const [upgradeSubmitting, setUpgradeSubmitting] = useState(false);
     const [upgradeStatus, setUpgradeStatus] = useState('');
 
@@ -1104,30 +1104,42 @@ async function handleUpgradeStudent(e) {
                         <form onSubmit={handleUpgradeStudent} className="space-y-4">
                             <div>
                                 <label className="block text-sm font-semibold text-gray-700 mb-2">Select Subscription Plan</label>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <label className={`border-2 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedUpgradePlan === 'Premium' ? 'border-blue-600 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                                <div className="grid grid-cols-3 gap-2">
+                                    <label className={`border-2 rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedUpgradePlan === 'Silver' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`}>
                                         <input
                                             type="radio"
                                             name="planType"
-                                            value="Premium"
-                                            checked={selectedUpgradePlan === 'Premium'}
-                                            onChange={() => setSelectedUpgradePlan('Premium')}
+                                            value="Silver"
+                                            checked={selectedUpgradePlan === 'Silver'}
+                                            onChange={() => setSelectedUpgradePlan('Silver')}
                                             className="sr-only"
                                         />
-                                        <span className="font-bold text-gray-900">Premium</span>
-                                        <span className="text-sm text-gray-500 mt-1">₹99</span>
+                                        <span className="font-bold text-xs text-gray-900">Silver</span>
+                                        <span className="text-xs text-gray-500 mt-1">₹149</span>
                                     </label>
-                                    <label className={`border-2 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedUpgradePlan === 'Gold Premium' ? 'border-yellow-500 bg-yellow-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                                    <label className={`border-2 rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedUpgradePlan === 'Platinum' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`}>
                                         <input
                                             type="radio"
                                             name="planType"
-                                            value="Gold Premium"
-                                            checked={selectedUpgradePlan === 'Gold Premium'}
-                                            onChange={() => setSelectedUpgradePlan('Gold Premium')}
+                                            value="Platinum"
+                                            checked={selectedUpgradePlan === 'Platinum'}
+                                            onChange={() => setSelectedUpgradePlan('Platinum')}
                                             className="sr-only"
                                         />
-                                        <span className="font-bold text-yellow-700">⭐ Gold Premium</span>
-                                        <span className="text-sm text-yellow-600 mt-1">₹1099</span>
+                                        <span className="font-bold text-xs text-blue-700">Platinum</span>
+                                        <span className="text-xs text-gray-500 mt-1">₹549</span>
+                                    </label>
+                                    <label className={`border-2 rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedUpgradePlan === 'Gold' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                                        <input
+                                            type="radio"
+                                            name="planType"
+                                            value="Gold"
+                                            checked={selectedUpgradePlan === 'Gold'}
+                                            onChange={() => setSelectedUpgradePlan('Gold')}
+                                            className="sr-only"
+                                        />
+                                        <span className="font-bold text-xs text-indigo-700">Gold</span>
+                                        <span className="text-xs text-gray-500 mt-1">₹1049</span>
                                     </label>
                                 </div>
                             </div>

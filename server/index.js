@@ -416,16 +416,14 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 
     const db = await getDb();
 
-    // Check duplicate email
-    const existingEmail = await db.get('SELECT id FROM users WHERE email = ?', sanitizedEmail);
-    if (existingEmail) {
-      return res.status(409).json({ error: 'Email already registered' });
-    }
-
-    // Check duplicate mobile
-    const existingMobile = await db.get('SELECT id FROM users WHERE mobile = ?', sanitizedMobile);
-    if (existingMobile) {
-      return res.status(409).json({ error: 'Mobile number already registered' });
+    // Check duplicate email or mobile in a single consolidated query to minimize DB hits
+    const existingUser = await db.get('SELECT id, email, mobile FROM users WHERE email = ? OR mobile = ?', [sanitizedEmail, sanitizedMobile]);
+    if (existingUser) {
+      if (existingUser.email === sanitizedEmail) {
+        return res.status(409).json({ error: 'Email already registered' });
+      } else {
+        return res.status(409).json({ error: 'Mobile number already registered' });
+      }
     }
 
     // Validate OTP
@@ -453,36 +451,34 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       if (refRow) referredById = refRow.id;
     }
 
-    const result = await db.run(
-      'INSERT INTO users (email, password_hash, full_name, mobile, referred_by) VALUES (?, ?, ?, ?, ?)',
-      [sanitizedEmail, passwordHash, sanitizedFullName, sanitizedMobile, referredById]
-    );
-
-    // Generate secure referral code
-    const last6 = String(sanitizedMobile.replace(/\D/g, '')).slice(-6);
-    let code = (last6 || String(result.lastID).slice(-6)).toUpperCase();
-    try {
-      await db.run('UPDATE users SET referral_code = ? WHERE id = ?', [code, result.lastID]);
-    } catch (e) {
-      // Fallback on conflict: append a digit derived from user id
-      code = `${code}${String(result.lastID).slice(-1)}`.toUpperCase();
-      await db.run('UPDATE users SET referral_code = ? WHERE id = ?', [code, result.lastID]);
+    // Pre-generate unique referral code to save database write query
+    const last6 = String(sanitizedMobile.replace(/\D/g, '')).slice(-6).toUpperCase();
+    let generatedReferralCode = last6;
+    const codeConflict = await db.get('SELECT id FROM users WHERE referral_code = ?', generatedReferralCode);
+    if (codeConflict) {
+      generatedReferralCode = `${last6}${Math.floor(1000 + Math.random() * 9000)}`;
     }
+
+    const result = await db.run(
+      'INSERT INTO users (email, password_hash, full_name, mobile, referral_code, referred_by) VALUES (?, ?, ?, ?, ?, ?)',
+      [sanitizedEmail, passwordHash, sanitizedFullName, sanitizedMobile, generatedReferralCode, referredById]
+    );
 
     // Award referral coins immediately upon successful registration
     if (referredById) {
       try {
-        // Check if referrer has reached the 5 referral limit
+        // Capped at 2 referrals max
         const referralCount = await db.get('SELECT COUNT(*) as count FROM referral_rewards WHERE referrer_id = ?', referredById);
 
-        if (referralCount.count < 5) {
-          await db.run('INSERT OR IGNORE INTO referral_rewards (referrer_id, referred_user_id, reward_points) VALUES (?, ?, ?)', [referredById, result.lastID, 1]);
+        if (referralCount.count < 2) {
+          // Record referral reward in DB (reward_points = 25 coins)
+          await db.run('INSERT OR IGNORE INTO referral_rewards (referrer_id, referred_user_id, reward_points) VALUES (?, ?, ?)', [referredById, result.lastID, 25]);
 
-          // Give 5 coins to the referred user
+          // Give 5 coins to the referred user (Welcome bonus)
           await addCoins(result.lastID, 5, 'referral_bonus', 'Welcome bonus for being referred', db);
 
-          // Give 9 coins to the referrer (up to 5 referrals = 45 coins total)
-          await addCoins(referredById, 9, 'referral_reward', 'Reward for referring a new user', db);
+          // Give 25 coins to the referrer
+          await addCoins(referredById, 25, 'referral_reward', 'Reward for referring a new user', db);
         } else {
           // Still give coins to referred user even if referrer limit reached
           await addCoins(result.lastID, 5, 'referral_bonus', 'Welcome bonus for being referred', db);
@@ -595,6 +591,43 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
       return res.status(401).json({ error: 'User not found' });
     }
     const profile = await db.get('SELECT user_id FROM profiles WHERE user_id = ?', req.user.id);
+
+    // Ensure payments table is present
+    await db.run(`
+      CREATE TABLE IF NOT EXISTS payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        plan_name TEXT NOT NULL,
+        amount INTEGER NOT NULL,
+        currency TEXT NOT NULL,
+        razorpay_order_id TEXT,
+        razorpay_payment_id TEXT,
+        payment_method TEXT NOT NULL DEFAULT 'razorpay',
+        status TEXT NOT NULL DEFAULT 'completed',
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY(user_id) REFERENCES users(id)
+      )
+    `);
+
+    const activePayment = await db.get(
+      "SELECT plan_name FROM payments WHERE user_id = ? AND (status = 'completed' OR status = 'Success' OR status IS NULL) ORDER BY id DESC LIMIT 1",
+      req.user.id
+    );
+    const planName = activePayment?.plan_name || null;
+
+    let membershipType = 'free';
+    if (row.role === 'admin') {
+      membershipType = 'gold';
+    } else if (row.role === 'premium') {
+      if (planName === 'Gold' || planName === 'Pro Counseling' || planName === 'Gold Premium') {
+        membershipType = 'gold';
+      } else if (planName === 'Platinum' || planName === 'Pro AI') {
+        membershipType = 'platinum';
+      } else {
+        membershipType = 'silver';
+      }
+    }
+
     const user = {
       id: row.id,
       email: row.email,
@@ -603,7 +636,8 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
       role: row.role || 'user',
       isPremium: row.role === 'premium' || row.role === 'admin',
       isAdmin: row.role === 'admin',
-      hasProfile: !!profile
+      hasProfile: !!profile,
+      membershipType
     };
     res.json({ user });
   } catch (error) {
@@ -687,11 +721,11 @@ app.get('/api/referrals/stats', authMiddleware, async (req, res) => {
   const me = await db.get('SELECT referral_code FROM users WHERE id = ?', req.user.id);
   const counts = await db.get('SELECT COUNT(*) as referredCount, COALESCE(SUM(reward_points),0) as rewardPoints FROM referral_rewards WHERE referrer_id = ?', req.user.id);
   const referred = await db.all('SELECT u.email, rr.created_at FROM referral_rewards rr JOIN users u ON u.id = rr.referred_user_id WHERE rr.referrer_id = ? ORDER BY rr.created_at DESC LIMIT 10', req.user.id);
-  const base = process.env.FRONTEND_URL || 'http://localhost:5173';
+  const base = 'https://diplomasenior.vercel.app';
   const link = me?.referral_code ? `${base}/register?ref=${me.referral_code}` : null;
 
   // Check referral limit
-  const referralLimit = 5;
+  const referralLimit = 2; // CAPPED at 2 successful referrals
   const canReferMore = (counts?.referredCount || 0) < referralLimit;
   const remainingReferrals = Math.max(0, referralLimit - (counts?.referredCount || 0));
 
@@ -704,7 +738,7 @@ app.get('/api/referrals/stats', authMiddleware, async (req, res) => {
     referralLimit,
     canReferMore,
     remainingReferrals,
-    totalEarnings: (counts?.referredCount || 0) * 9 // 9 coins per referral
+    totalEarnings: counts?.rewardPoints || 0 // 1 coin = ₹1 earning
   });
 });
 
@@ -841,90 +875,7 @@ app.post('/api/auth/reset', async (req, res) => {
   }
 });
 
-// Payment endpoints
-app.post('/api/payments/create-order', authMiddleware, async (req, res) => {
-  try {
-    const { amount, currency, planName } = req.body;
-
-    if (!amount || !currency || !planName) {
-      return res.status(400).json({ error: 'Amount, currency, and plan name are required' });
-    }
-
-    const options = {
-      amount: amount,
-      currency: currency,
-      receipt: `receipt_${Date.now()}_${req.user.id}`,
-      notes: {
-        planName: planName,
-        userId: req.user.id
-      }
-    };
-
-    const order = await razorpay.orders.create(options);
-    res.json(order);
-  } catch (error) {
-    console.error('Error creating order:', error);
-    res.status(500).json({ error: 'Failed to create order' });
-  }
-});
-
-app.post('/api/payments/verify', authMiddleware, async (req, res) => {
-  try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, planName } = req.body;
-
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-      return res.status(400).json({ error: 'Payment verification data is required' });
-    }
-
-    // Verify the payment signature
-    const crypto = require('crypto');
-    const body = razorpay_order_id + '|' + razorpay_payment_id;
-    const expectedSignature = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || 'test_secret_1234567890')
-      .update(body.toString())
-      .digest('hex');
-
-    if (expectedSignature === razorpay_signature) {
-      // Payment verified successfully
-      const db = await getDb();
-
-      // Store payment record
-      await db.run(`
-        CREATE TABLE IF NOT EXISTS payments (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          user_id INTEGER NOT NULL,
-          plan_name TEXT NOT NULL,
-          amount INTEGER NOT NULL,
-          currency TEXT NOT NULL,
-          razorpay_order_id TEXT NOT NULL,
-          razorpay_payment_id TEXT NOT NULL,
-          status TEXT NOT NULL DEFAULT 'completed',
-          created_at TEXT NOT NULL DEFAULT (datetime('now')),
-          FOREIGN KEY(user_id) REFERENCES users(id)
-        )
-      `);
-
-      await db.run(`
-        INSERT INTO payments (user_id, plan_name, amount, currency, razorpay_order_id, razorpay_payment_id)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `, [req.user.id, planName, req.body.amount || 0, 'INR', razorpay_order_id, razorpay_payment_id]);
-
-      // Set user's role to premium in database
-      await db.run("UPDATE users SET role = 'premium' WHERE id = ?", req.user.id);
-
-      res.json({
-        success: true,
-        message: 'Payment verified successfully',
-        paymentId: razorpay_payment_id
-      });
-    } else {
-      res.status(400).json({ error: 'Invalid payment signature' });
-    }
-  } catch (error) {
-    console.error('Error verifying payment:', error);
-    res.status(500).json({ error: 'Payment verification failed' });
-  }
-});
+// Payment endpoints deleted (using coin-aware endpoints below)
 
 app.get('/api/payments/history', authMiddleware, async (req, res) => {
   try {
@@ -1112,35 +1063,13 @@ app.post('/api/payments/create-order', authMiddleware, async (req, res) => {
     let finalAmount = amount;
     let coinDiscount = 0;
 
-    // If user wants to use coins, calculate discount
+    // If user wants to use coins, calculate discount: 1 coin = 1 rupee
     if (useCoins) {
       const coinRecord = await db.get('SELECT coins FROM user_coins WHERE user_id = ?', req.user.id);
       const availableCoins = coinRecord?.coins || 0;
 
-      // Define coin values for plans (1 coin = ₹9 for starter, ₹18 for pro)
-      const coinValues = {
-        // ... (existing coin logic not shown completely in view, assuming end of file or appending)
-        // For safety, I'll append the admin endpoints at the end of the file.
-
-        'Pro Counseling': Math.ceil(1099 / 18)  // 62 coins for pro counseling plan (₹1099 ÷ ₹18)
-      };
-
-      const coinDiscountRates = {
-        'Starter': 9,      // 1 coin = ₹9 discount
-        'Pro Counseling': 18  // 1 coin = ₹18 discount
-      };
-
-      const requiredCoins = coinValues[planName] || 0;
-      const discountPerCoin = coinDiscountRates[planName] || 9;
-
-      if (availableCoins >= requiredCoins) {
-        coinDiscount = requiredCoins;
-        finalAmount = 0; // Free with coins
-      } else {
-        // Partial discount
-        coinDiscount = availableCoins;
-        finalAmount = Math.max(0, amount - (availableCoins * discountPerCoin));
-      }
+      coinDiscount = Math.min(amount, availableCoins);
+      finalAmount = Math.max(0, amount - coinDiscount);
     }
 
     const options = {
@@ -1221,6 +1150,9 @@ app.post('/api/payments/verify', authMiddleware, async (req, res) => {
         INSERT INTO payments (user_id, plan_name, amount, currency, razorpay_order_id, razorpay_payment_id, payment_method)
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `, [req.user.id, planName, req.body.amount || 0, 'INR', razorpay_order_id, razorpay_payment_id, useCoins ? 'coins' : 'razorpay']);
+
+      // Update user's role to premium in database
+      await db.run("UPDATE users SET role = 'premium' WHERE id = ?", req.user.id);
 
       res.json({
         success: true,
@@ -1461,15 +1393,14 @@ app.post('/api/admin/add-student', authMiddleware, adminMiddleware, async (req, 
 
     const db = await getDb();
 
-    // Check existing
-    const existing = await db.get('SELECT id FROM users WHERE email = ?', sanitizedEmail);
-    if (existing) {
-      return res.status(409).json({ error: 'Email already registered' });
-    }
-
-    const existingMobile = await db.get('SELECT id FROM users WHERE mobile = ?', sanitizedMobile);
-    if (existingMobile) {
-      return res.status(409).json({ error: 'Mobile number already registered' });
+    // Check existing using a single optimized query
+    const existingUser = await db.get('SELECT id, email, mobile FROM users WHERE email = ? OR mobile = ?', [sanitizedEmail, sanitizedMobile]);
+    if (existingUser) {
+      if (existingUser.email === sanitizedEmail) {
+        return res.status(409).json({ error: 'Email already registered' });
+      } else {
+        return res.status(409).json({ error: 'Mobile number already registered' });
+      }
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
@@ -1480,30 +1411,27 @@ app.post('/api/admin/add-student', authMiddleware, adminMiddleware, async (req, 
       if (refRow) referredById = refRow.id;
     }
 
-    const result = await db.run(
-      'INSERT INTO users (email, password_hash, full_name, mobile, referred_by, role) VALUES (?, ?, ?, ?, ?, ?)',
-      [sanitizedEmail, passwordHash, sanitizedFullName, sanitizedMobile, referredById, 'user']
-    );
-
-    // Generate secure referral code
-    const last6 = String(sanitizedMobile.replace(/\D/g, '')).slice(-6);
-    let code = (last6 || String(result.lastID).slice(-6)).toUpperCase();
-    try {
-      await db.run('UPDATE users SET referral_code = ? WHERE id = ?', [code, result.lastID]);
-    } catch (e) {
-      // Fallback on conflict
-      code = `${code}${String(result.lastID).slice(-1)}`.toUpperCase();
-      await db.run('UPDATE users SET referral_code = ? WHERE id = ?', [code, result.lastID]);
+    // Pre-generate unique referral code to save database write query
+    const last6 = String(sanitizedMobile.replace(/\D/g, '')).slice(-6).toUpperCase();
+    let generatedReferralCode = last6;
+    const codeConflict = await db.get('SELECT id FROM users WHERE referral_code = ?', generatedReferralCode);
+    if (codeConflict) {
+      generatedReferralCode = `${last6}${Math.floor(1000 + Math.random() * 9000)}`;
     }
+
+    const result = await db.run(
+      'INSERT INTO users (email, password_hash, full_name, mobile, referral_code, referred_by, role) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [sanitizedEmail, passwordHash, sanitizedFullName, sanitizedMobile, generatedReferralCode, referredById, 'user']
+    );
 
     // Award referral coins immediately upon successful registration
     if (referredById) {
       try {
         const referralCount = await db.get('SELECT COUNT(*) as count FROM referral_rewards WHERE referrer_id = ?', referredById);
-        if (referralCount.count < 5) {
-          await db.run('INSERT OR IGNORE INTO referral_rewards (referrer_id, referred_user_id, reward_points) VALUES (?, ?, ?)', [referredById, result.lastID, 1]);
+        if (referralCount.count < 2) {
+          await db.run('INSERT OR IGNORE INTO referral_rewards (referrer_id, referred_user_id, reward_points) VALUES (?, ?, ?)', [referredById, result.lastID, 25]);
           await addCoins(result.lastID, 5, 'referral_bonus', 'Welcome bonus for being referred', db);
-          await addCoins(referredById, 9, 'referral_reward', 'Reward for referring a new user', db);
+          await addCoins(referredById, 25, 'referral_reward', 'Reward for referring a new user', db);
         } else {
           await addCoins(result.lastID, 5, 'referral_bonus', 'Welcome bonus for being referred', db);
         }
@@ -1525,7 +1453,13 @@ app.post('/api/admin/upgrade-student', authMiddleware, adminMiddleware, async (r
     if (!userId || !planType) {
       return res.status(400).json({ error: 'User ID and plan type are required' });
     }
-    if (planType !== 'Premium' && planType !== 'Gold Premium') {
+    const planPrices = {
+      'Starter': 149,
+      'Pro AI': 549,
+      'Pro Counseling': 1049
+    };
+    const amount = planPrices[planType];
+    if (!amount) {
       return res.status(400).json({ error: 'Invalid plan type' });
     }
 
@@ -1534,8 +1468,6 @@ app.post('/api/admin/upgrade-student', authMiddleware, adminMiddleware, async (r
     if (!student) {
       return res.status(404).json({ error: 'Student not found' });
     }
-
-    const amount = planType === 'Premium' ? 99 : 1099;
 
     // Upgrade student role to premium
     await db.run("UPDATE users SET role = 'premium' WHERE id = ?", userId);
