@@ -538,9 +538,7 @@ export async function getDb() {
       const snap = await firestore.collection('users').where('email', '==', adminEmail).get();
       if (snap.empty) {
         console.log('Seeding Primary System Admin in Firestore...');
-        // We'll use a mocked bcrypt for fallback or standard bcrypt hash.
-        // The admin hash matches Admin@123456
-        const adminPassHash = '$2a$12$N9qo8uLOqp0VdfWRW5k8ae0hWwA.K.j926Z6n5d8DdQhK90KCO5sC'; // standard bcrypt output
+        const adminPassHash = '$2a$12$XXRxK6IeRNA1q6kofMy9fOJJUmcNMc1bVaz9iNi79Frx9grWaTc4y'; // standard bcrypt output
         await firestore.collection('users').add({
           email: adminEmail,
           password_hash: adminPassHash,
@@ -602,7 +600,7 @@ export async function getDb() {
   const adminUser = await sqliteDb.get('SELECT * FROM users WHERE email = ?', adminEmail);
   if (!adminUser) {
     // Admin@123456 hash
-    const adminPassHash = '$2a$12$N9qo8uLOqp0VdfWRW5k8ae0hWwA.K.j926Z6n5d8DdQhK90KCO5sC';
+    const adminPassHash = '$2a$12$XXRxK6IeRNA1q6kofMy9fOJJUmcNMc1bVaz9iNi79Frx9grWaTc4y';
     await sqliteDb.run(
       'INSERT INTO users (email, password_hash, full_name, mobile, role) VALUES (?, ?, ?, ?, ?)',
       [adminEmail, adminPassHash, 'System Admin', '0000000000', 'admin']
