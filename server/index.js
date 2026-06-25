@@ -704,29 +704,34 @@ app.post('/api/profile', authMiddleware, async (req, res) => {
 
 // Referral: get my referral link and stats
 app.get('/api/referrals/stats', authMiddleware, async (req, res) => {
-  const db = await getDb();
-  const me = await db.get('SELECT referral_code FROM users WHERE id = ?', req.user.id);
-  const counts = await db.get('SELECT COUNT(*) as referredCount, COALESCE(SUM(reward_points),0) as rewardPoints FROM referral_rewards WHERE referrer_id = ?', req.user.id);
-  const referred = await db.all('SELECT u.email, rr.created_at FROM referral_rewards rr JOIN users u ON u.id = rr.referred_user_id WHERE rr.referrer_id = ? ORDER BY rr.created_at DESC LIMIT 10', req.user.id);
-  const base = 'https://diplomasenior.vercel.app';
-  const link = me?.referral_code ? `${base}/register?ref=${me.referral_code}` : null;
+  try {
+    const db = await getDb();
+    const me = await db.get('SELECT referral_code FROM users WHERE id = ?', req.user.id);
+    const counts = await db.get('SELECT COUNT(*) as referredCount, COALESCE(SUM(reward_points),0) as rewardPoints FROM referral_rewards WHERE referrer_id = ?', req.user.id);
+    const referred = await db.all('SELECT u.email, rr.created_at FROM referral_rewards rr JOIN users u ON u.id = rr.referred_user_id WHERE rr.referrer_id = ? ORDER BY rr.created_at DESC LIMIT 10', req.user.id);
+    const base = 'https://diplomasenior.vercel.app';
+    const link = me?.referral_code ? `${base}/register?ref=${me.referral_code}` : null;
 
-  // Check referral limit
-  const referralLimit = 2; // CAPPED at 2 successful referrals
-  const canReferMore = (counts?.referredCount || 0) < referralLimit;
-  const remainingReferrals = Math.max(0, referralLimit - (counts?.referredCount || 0));
+    // Check referral limit
+    const referralLimit = 2; // CAPPED at 2 successful referrals
+    const canReferMore = (counts?.referredCount || 0) < referralLimit;
+    const remainingReferrals = Math.max(0, referralLimit - (counts?.referredCount || 0));
 
-  res.json({
-    referralCode: me?.referral_code || null,
-    link,
-    referredCount: counts?.referredCount || 0,
-    rewardPoints: counts?.rewardPoints || 0,
-    recent: referred || [],
-    referralLimit,
-    canReferMore,
-    remainingReferrals,
-    totalEarnings: counts?.rewardPoints || 0 // 1 coin = ₹1 earning
-  });
+    res.json({
+      referralCode: me?.referral_code || null,
+      link,
+      referredCount: counts?.referredCount || 0,
+      rewardPoints: counts?.rewardPoints || 0,
+      recent: referred || [],
+      referralLimit,
+      canReferMore,
+      remainingReferrals,
+      totalEarnings: counts?.rewardPoints || 0 // 1 coin = ₹1 earning
+    });
+  } catch (error) {
+    console.error('Error in /api/referrals/stats:', error);
+    res.status(500).json({ error: 'Server error fetching referral stats' });
+  }
 });
 
 

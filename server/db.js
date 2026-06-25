@@ -410,10 +410,8 @@ class FirestoreAdapter {
       if (cleanSqlLower.includes('from referral_rewards rr') && cleanSqlLower.includes('join users u')) {
         const snap = await this.fs.collection('referral_rewards')
           .where('referrer_id', '==', String(params[0]))
-          .orderBy('created_at', 'desc')
-          .limit(10)
           .get();
-
+ 
         const results = [];
         for (const doc of snap.docs) {
           const rrData = doc.data();
@@ -425,17 +423,18 @@ class FirestoreAdapter {
             });
           }
         }
-        return results;
+        results.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        return results.slice(0, 10);
       }
-
+ 
       if (cleanSqlLower.includes('from payments p') && cleanSqlLower.includes('left join users u')) {
         let snap;
         if (cleanSqlLower.includes('where user_id = ?')) {
-          snap = await this.fs.collection('payments').where('user_id', '==', String(params[0])).orderBy('created_at', 'desc').get();
+          snap = await this.fs.collection('payments').where('user_id', '==', String(params[0])).get();
         } else {
-          snap = await this.fs.collection('payments').orderBy('created_at', 'desc').get();
+          snap = await this.fs.collection('payments').get();
         }
-
+ 
         const results = [];
         for (const doc of snap.docs) {
           const pData = doc.data();
@@ -448,16 +447,17 @@ class FirestoreAdapter {
             mobile: userDoc.exists ? (userDoc.data().mobile || '') : 'Deleted'
           });
         }
+        results.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
         return results;
       }
-
+ 
       if (cleanSqlLower.includes('from payments') && !cleanSqlLower.includes('join')) {
         const snap = await this.fs.collection('payments').where('user_id', '==', String(params[0])).get();
         return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       }
-
+ 
       if (cleanSqlLower.includes('from coin_transactions ct') && cleanSqlLower.includes('join users u')) {
-        const snap = await this.fs.collection('coin_transactions').orderBy('created_at', 'desc').get();
+        const snap = await this.fs.collection('coin_transactions').get();
         const results = [];
         for (const doc of snap.docs) {
           const ctData = doc.data();
@@ -469,6 +469,7 @@ class FirestoreAdapter {
             user_name: userDoc.exists ? (userDoc.data().full_name || 'No Name') : 'Deleted User'
           });
         }
+        results.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
         return results;
       }
 
