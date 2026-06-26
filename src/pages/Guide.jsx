@@ -339,20 +339,6 @@ export default function Guide() {
 
         </div>
 
-        {/* Pro Tip Card */}
-        <div className="mt-12 p-6 rounded-2xl bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="space-y-1 text-center sm:text-left">
-            <h3 className="text-lg font-bold"> Shortlist Smartly with Cutoffs Search</h3>
-            <p className="text-xs text-blue-100">Use our state-of-the-art filter options to search colleges by your branch and district, verify seat matrix details, and download options sheets.</p>
-          </div>
-          <a
-            href="/cutoffs"
-            className="px-5 py-2.5 bg-white text-blue-700 hover:bg-blue-50 font-bold rounded-xl text-sm transition-all shadow-md shrink-0"
-          >
-            Search Cutoffs Now
-          </a>
-        </div>
-
       </div>
     </div>
   );

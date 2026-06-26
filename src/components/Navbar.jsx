@@ -48,7 +48,7 @@ export default function Navbar() {
                 DiplomaSenior
               </span>
               <span className="text-xs text-gray-600">
-                Cut-off Portal
+                Guidence Portal
               </span>
             </div>
           </Link>

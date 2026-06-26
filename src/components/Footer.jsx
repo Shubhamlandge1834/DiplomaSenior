@@ -22,7 +22,7 @@ export default function Footer() {
               </div>
               <div>
                 <h3 className="font-bold text-lg text-white">DiplomaSenior</h3>
-                <p className="text-xs text-gray-400">Cut-off Portal</p>
+                <p className="text-xs text-gray-400">Guidance Portal</p>
               </div>
             </div>
             <p className="text-sm text-gray-400 leading-relaxed mb-4">
@@ -71,9 +71,14 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="border-t border-gray-800 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center">
-            <p className="text-sm text-gray-400 text-center md:text-left">
-              © {currentYear} DiplomaSenior.com. All rights reserved. Data updated regularly for accuracy.
-            </p>
+            <div className="text-center md:text-left space-y-1">
+              <p className="text-sm text-gray-400">
+                © {currentYear} DiplomaSenior.com. All rights reserved.
+              </p>
+              <p className="text-[10px] text-gray-500 max-w-xl leading-relaxed">
+                Disclaimer: The cutoff percentages, seat allocation details, and admission statistics provided on this platform are sourced from the official MahaCET (dse2025.mahacet.org) portal. This platform is purely for informational and reference guidance, and is not affiliated with MahaCET, DTE Maharashtra, or any government agency.
+              </p>
+            </div>
             <div className="flex space-x-6 mt-4 md:mt-0">
               <Link to="/terms" className="text-sm text-gray-400 hover:text-blue-400 transition-colors duration-200">Terms of Service</Link>
               <Link to="/privacy" className="text-sm text-gray-400 hover:text-blue-400 transition-colors duration-200">Privacy Policy</Link>

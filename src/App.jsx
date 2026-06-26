@@ -5,6 +5,7 @@ import BottomNavbar from './components/BottomNavbar';
 import HeroSection from './components/HeroSection';
 import FeaturesSection from './components/FeaturesSection';
 import Footer from './components/Footer';
+import CookieConsent from './components/CookieConsent';
 import DiplomaSearchPage from './pages/index';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -23,6 +24,9 @@ import Cutoffs from './pages/Cutoffs';
 import AdminDashboard from './pages/AdminDashboard';
 import CollegeDetails from './pages/CollegeDetails';
 import SeatMatrix from './pages/SeatMatrix';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import CookiePolicy from './pages/CookiePolicy';
+import TermsOfUse from './pages/TermsOfUse';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -43,7 +47,8 @@ function RouteGuard({ children }) {
     if (loading) return;
     if (user) {
       if (user.role !== 'admin' && !user.hasProfile) {
-        if (location.pathname !== '/onboarding' && location.pathname !== '/login' && location.pathname !== '/register') {
+        const allowedPaths = ['/onboarding', '/login', '/register', '/privacy', '/cookies', '/terms'];
+        if (!allowedPaths.includes(location.pathname)) {
           navigate('/onboarding', { replace: true });
         }
       }
@@ -94,8 +99,12 @@ export default function App() {
               <Route path="/guide" element={<Guide />} />
               <Route path="/about" element={<CollegeOptionsGenerator />} />
               <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/cookies" element={<CookiePolicy />} />
+              <Route path="/terms" element={<TermsOfUse />} />
             </Routes>
             <Footer />
+            <CookieConsent />
           </div>
         </RouteGuard>
       </AuthProvider>

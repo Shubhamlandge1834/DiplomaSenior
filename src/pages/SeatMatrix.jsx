@@ -210,6 +210,9 @@ export default function SeatMatrix() {
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-2">Seat Matrix</h1>
           <p className="text-gray-600">Explore participating colleges and check seat availability</p>
+          <p className="text-[10px] text-gray-400 mt-2 max-w-xl mx-auto leading-relaxed">
+            Data Disclaimer: All seat matrix numbers are sourced from the official MahaCET DSE portal (dse2025.mahacet.org) and are provided for guidance purposes only.
+          </p>
         </div>
 
         {/* Filters Panel */}

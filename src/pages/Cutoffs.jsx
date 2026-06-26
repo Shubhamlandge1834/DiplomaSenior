@@ -359,6 +359,9 @@ export default function Cutoffs() {
         <div className="text-center mb-8">
           <h1 className="text-4xl font-extrabold text-gray-900 mb-2">College Cutoffs Search</h1>
           <p className="text-gray-600">Browse and filter previous year diploma cutoff percentages</p>
+          <p className="text-[10px] text-gray-400 mt-2 max-w-xl mx-auto leading-relaxed">
+            Data Disclaimer: All cutoff metrics are sourced from the official MahaCET DSE portal (dse2025.mahacet.org) and are provided for guidance purposes only.
+          </p>
         </div>
 
         {/* Filters Card */}
