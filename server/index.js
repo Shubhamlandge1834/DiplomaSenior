@@ -1067,7 +1067,7 @@ app.post('/api/payments/create-order', authMiddleware, async (req, res) => {
     const options = {
       amount: finalAmount,
       currency: currency,
-      receipt: `receipt_${Date.now()}_${req.user.id}`,
+      receipt: `rcpt_${crypto.randomBytes(12).toString('hex')}`,
       notes: {
         planName: planName,
         userId: req.user.id,
