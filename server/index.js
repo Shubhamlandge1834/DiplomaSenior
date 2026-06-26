@@ -1080,7 +1080,10 @@ app.post('/api/payments/create-order', authMiddleware, async (req, res) => {
     res.json({ ...order, coinDiscount, finalAmount });
   } catch (error) {
     console.error('Error creating order:', error);
-    res.status(500).json({ error: 'Failed to create order' });
+    res.status(500).json({ 
+      error: 'Failed to create order', 
+      details: error.message || (error.error && error.error.description) || String(error)
+    });
   }
 });
 
@@ -1157,7 +1160,10 @@ app.post('/api/payments/verify', authMiddleware, async (req, res) => {
     }
   } catch (error) {
     console.error('Error verifying payment:', error);
-    res.status(500).json({ error: 'Payment verification failed' });
+    res.status(500).json({ 
+      error: 'Payment verification failed', 
+      details: error.message || String(error)
+    });
   }
 });
 

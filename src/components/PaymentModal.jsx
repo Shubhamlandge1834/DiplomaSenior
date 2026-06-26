@@ -112,7 +112,7 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
       const orderData = await orderResponse.json();
 
       if (!orderResponse.ok) {
-        throw new Error(orderData.error || 'Failed to create order');
+        throw new Error(orderData.details ? `${orderData.error} (${orderData.details})` : (orderData.error || 'Failed to create order'));
       }
 
       const options = {
