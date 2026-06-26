@@ -302,6 +302,12 @@ class FirestoreAdapter {
             });
             return { changes: 1 };
           }
+          if (cleanSqlLower.includes("set role = ?")) {
+            await this.fs.collection('users').doc(String(params[1])).update({
+              role: params[0]
+            });
+            return { changes: 1 };
+          }
           if (cleanSqlLower.includes("set role = 'premium'")) {
             await this.fs.collection('users').doc(String(params[0])).update({
               role: 'premium'
@@ -480,7 +486,10 @@ class FirestoreAdapter {
 
         const profilesMap = {};
         profilesSnap.forEach(doc => {
-          profilesMap[doc.data().user_id] = doc.data();
+          if (doc.data().user_id !== undefined && doc.data().user_id !== null) {
+            profilesMap[String(doc.data().user_id)] = doc.data();
+          }
+          profilesMap[doc.id] = doc.data();
         });
 
         const paymentCounts = {};
@@ -507,6 +516,7 @@ class FirestoreAdapter {
             percentage: pData.percentage || null,
             category: pData.category || null,
             diploma_status: pData.diploma_status || null,
+            diploma_college: pData.diploma_college || null,
             paymentCount: paymentCounts[doc.id] || 0
           });
         });

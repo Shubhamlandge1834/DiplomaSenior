@@ -5,11 +5,11 @@ export default function CookiePolicy() {
   return (
     <div className="pt-20 min-h-screen pb-24 bg-gradient-to-b from-blue-50 via-white to-gray-50 text-gray-800">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Header */}
         <div className="text-center py-10">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-blue-800 bg-blue-100 rounded-full mb-3">
-            🍪 Cookie Settings
+            Cookie Settings
           </span>
           <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">
             Cookie Policy
@@ -29,7 +29,7 @@ export default function CookiePolicy() {
             {/* Essential cookies */}
             <div className="p-4 bg-gray-50 rounded-xl border border-gray-200">
               <h3 className="font-semibold text-sm text-gray-900 flex items-center gap-2">
-                🔒 Essential Session Cookies
+                Essential Session Cookies
               </h3>
               <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
                 We use a cookie named <strong>auth_token</strong> to keep you securely logged in as you navigate between pages. This cookie is strictly necessary for our account functionality to work and is handled automatically.
@@ -39,7 +39,7 @@ export default function CookiePolicy() {
             {/* Analytics cookies */}
             <div className="p-4 bg-gray-50 rounded-xl border border-gray-200">
               <h3 className="font-semibold text-sm text-gray-900 flex items-center gap-2">
-                📊 Optional Analytics Cookies
+                Optional Analytics Cookies
               </h3>
               <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
                 If you click "Accept Cookies" on our banner, we load Google Analytics to understand anonymous visitor counts and popular pages. **We do not send your name, email, or mobile number to Google.**

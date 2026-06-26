@@ -5,11 +5,11 @@ export default function PrivacyPolicy() {
   return (
     <div className="pt-20 min-h-screen pb-24 bg-gradient-to-b from-blue-50 via-white to-gray-50 text-gray-800">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Header */}
         <div className="text-center py-10">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-blue-800 bg-blue-100 rounded-full mb-3">
-            🔒 Trust & Security
+            Trust & Security
           </span>
           <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">
             Privacy Policy
@@ -24,7 +24,7 @@ export default function PrivacyPolicy() {
           <section className="space-y-3">
             <h2 className="text-xl font-bold text-gray-900">1. Introduction</h2>
             <p className="text-sm text-gray-600 leading-relaxed">
-              Welcome to <strong>DiplomaSenior.com</strong>. We respect your privacy and are committed to protecting your personal data. This Privacy Policy explains how we collect, use, and safeguard your information when you visit our website, register an account, and use our tools (including college searches and the option list generator).
+              Welcome to <strong>diplomasenior.com</strong>. We respect your privacy and are committed to protecting your personal data. This Privacy Policy explains how we collect, use, and safeguard your information when you visit our website, register an account, and use our tools (including college searches and the option list generator).
             </p>
           </section>
 
@@ -74,7 +74,7 @@ export default function PrivacyPolicy() {
           <section className="space-y-3">
             <h2 className="text-xl font-bold text-gray-900">6. Contact Us</h2>
             <p className="text-sm text-gray-600 leading-relaxed">
-              If you have any questions about this Privacy Policy or want to request deletion of your account data, please contact our support team at <span className="text-blue-600 font-medium">support@diplomasenior.com</span>.
+              If you have any questions about this Privacy Policy or want to request deletion of your account data, please contact our support team at <span className="text-blue-600 font-medium">info.diplomasenior@gmail.com</span>.
             </p>
           </section>
         </div>

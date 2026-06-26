@@ -93,7 +93,7 @@ export default function Subscription() {
 
           {coinBalance > 0 && (
             <div className="mt-4 inline-flex items-center px-4 py-2 bg-blue-50 border border-blue-200 rounded-full">
-              <span className="text-blue-800 font-semibold">💰 {coinBalance} Coins Available</span>
+              <span className="text-blue-800 font-semibold"> {coinBalance} Coins Available</span>
               <span className="ml-2 text-blue-600 text-sm">Use coins to get discounts (1 coin = ₹1)!</span>
             </div>
           )}
@@ -111,7 +111,7 @@ export default function Subscription() {
 
                 <div className="mb-4 p-2 bg-blue-50 rounded-lg border border-blue-100">
                   <div className="text-sm text-blue-900">
-                    <div className="font-semibold">💰 Coin Discount Option:</div>
+                    <div className="font-semibold"> Coin Discount Option:</div>
                     <div className="text-xs mt-1">
                       1 coin = ₹1 discount. Use up to 50 coins (₹50 discount) from refers!
                     </div>

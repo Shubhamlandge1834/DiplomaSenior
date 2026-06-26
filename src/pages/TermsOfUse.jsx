@@ -5,11 +5,11 @@ export default function TermsOfUse() {
   return (
     <div className="pt-20 min-h-screen pb-24 bg-gradient-to-b from-blue-50 via-white to-gray-50 text-gray-800">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Header */}
         <div className="text-center py-10">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-blue-800 bg-blue-100 rounded-full mb-3">
-            ⚖️ User Agreement
+            User Agreement
           </span>
           <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">
             Terms of Service
@@ -21,17 +21,17 @@ export default function TermsOfUse() {
 
         {/* Content Card */}
         <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-150 space-y-6">
-          
+
           {/* CRITICAL DISCLAIMER */}
           <div className="p-5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl space-y-2">
             <h3 className="font-bold text-sm flex items-center gap-2">
-              ⚠️ Official Data Source & Affiliation Disclaimer
+              Official Data Source & Affiliation Disclaimer
             </h3>
             <p className="text-xs leading-relaxed text-amber-800">
               All educational datasets displayed on this portal (including college cutoffs, seat matrices, choice codes, and intake capacities) are sourced from public publications on the official <strong>MahaCET DSE portal (dse2025.mahacet.org)</strong>.
             </p>
             <p className="text-xs leading-relaxed text-amber-800">
-              <strong>DiplomaSenior.com</strong> is a private educational guidance website. We are <strong>NOT</strong> affiliated with, endorsed by, or in any way officially connected to the State Common Entrance Test Cell (MahaCET), the Directorate of Technical Education (DTE) Maharashtra, or any government authority.
+              <strong>diplomasenior.com</strong> is a private educational guidance website. We are <strong>NOT</strong> affiliated with, endorsed by, or in any way officially connected to the State Common Entrance Test Cell (MahaCET), the Directorate of Technical Education (DTE) Maharashtra, or any government authority.
             </p>
           </div>
 
@@ -69,7 +69,7 @@ export default function TermsOfUse() {
           <section className="space-y-3">
             <h2 className="text-xl font-bold text-gray-900">5. Limitation of Liability</h2>
             <p className="text-sm text-gray-600 leading-relaxed">
-              In no event shall DiplomaSenior.com or its creators be held liable for any decisions, admissions cancellations, or mistakes made during the official CAP round filing process. The service is provided on an "as-is" basis.
+              In no event shall diplomasenior.com or its creators be held liable for any decisions, admissions cancellations, or mistakes made during the official CAP round filing process. The service is provided on an "as-is" basis.
             </p>
           </section>
         </div>

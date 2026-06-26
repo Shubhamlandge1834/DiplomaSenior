@@ -127,7 +127,7 @@ export default function Login() {
         </div>
       </div>
       <div className="max-w-lg mx-auto mt-6 text-center text-gray-600 text-sm">
-        By continuing, you agree to our <span className="underline">terms</span> and <span className="underline">privacy policy</span>.
+        By continuing, you agree to our <Link to="/terms" className="underline text-blue-600 hover:text-blue-800">terms</Link> and <Link to="/privacy" className="underline text-blue-600 hover:text-blue-800">privacy policy</Link>.
       </div>
     </div>
   );

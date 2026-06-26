@@ -11,7 +11,11 @@ export default function CookieConsent() {
   const initializeGA = () => {
     try {
       ReactGA.initialize(GA_MEASUREMENT_ID);
-      ReactGA.send({ hitType: "pageview", page: window.location.pathname + window.location.search });
+      ReactGA.send({ 
+        hitType: "pageview", 
+        page: window.location.pathname + window.location.search,
+        title: document.title 
+      });
     } catch (error) {
       console.warn("Failed to initialize Google Analytics:", error);
     }
@@ -33,7 +37,11 @@ export default function CookieConsent() {
   useEffect(() => {
     const consent = localStorage.getItem('cookie_consent');
     if (consent === 'accepted') {
-      ReactGA.send({ hitType: "pageview", page: location.pathname + location.search });
+      ReactGA.send({ 
+        hitType: "pageview", 
+        page: location.pathname + location.search,
+        title: document.title 
+      });
     }
   }, [location]);
 

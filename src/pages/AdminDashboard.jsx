@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 export default function AdminDashboard() {
     const { user, loading: authLoading, logout } = useAuth();
@@ -49,6 +51,7 @@ export default function AdminDashboard() {
 
     // Student registration and upgrade states
     const [newStudent, setNewStudent] = useState({ email: '', password: '', fullName: '', mobile: '', referralCode: '' });
+    const [userSearch, setUserSearch] = useState('');
     const [studentSubmitting, setStudentSubmitting] = useState(false);
     const [studentStatus, setStudentStatus] = useState('');
     const [showEditSubscriptionModal, setShowEditSubscriptionModal] = useState(false);
@@ -77,7 +80,7 @@ export default function AdminDashboard() {
             fetchFiles();
         }
         // add more cases as needed for other tabs
-    }, [activeTab]);
+    }, [activeTab, sortBy, sortOrder]);
 
     // Fetch admins on component mount for initial load
     useEffect(() => {
@@ -85,26 +88,26 @@ export default function AdminDashboard() {
     }, []);
 
 
-async function fetchUsers() {
-    setLoading(true);
-    try {
-        const res = await fetch(`/api/admin/users?sortBy=${sortBy}&order=${sortOrder}`, { credentials: 'include' });
-        if (!res.ok) throw new Error('Failed');
-        const data = await res.json();
-        setUsers(data.users || []);
-    } catch (e) {
-        console.error(e);
-    } finally {
-        setLoading(false);
+    async function fetchUsers() {
+        setLoading(true);
+        try {
+            const res = await fetch(`/api/admin/users?sortBy=${sortBy}&order=${sortOrder}`, { credentials: 'include' });
+            if (!res.ok) throw new Error('Failed');
+            const data = await res.json();
+            setUsers(data.users || []);
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setLoading(false);
+        }
     }
-}
 
-function handleDeleteUser(userId) {
-    setDeleteTargetId(userId);
-    setDeleteConfirmType('user');
-    setDeleteConfirmMessage("Are you sure you want to delete this user? This will remove all their profile, coins, and payment data as well.");
-    setDeleteConfirmOpen(true);
-}
+    function handleDeleteUser(userId) {
+        setDeleteTargetId(userId);
+        setDeleteConfirmType('user');
+        setDeleteConfirmMessage("Are you sure you want to delete this user? This will remove all their profile, coins, and payment data as well.");
+        setDeleteConfirmOpen(true);
+    }
 
     async function fetchPayments() {
         setLoading(true);
@@ -133,10 +136,11 @@ function handleDeleteUser(userId) {
                 setAlertStatus('Alert Sent Successfully!');
                 setAlertMessage('');
             } else {
-                setAlertStatus('Failed to send alert.');
+                const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+                setAlertStatus(`Failed: ${data.error || res.statusText}`);
             }
         } catch (e) {
-            setAlertStatus('Error sending alert.');
+            setAlertStatus(`Error sending alert: ${e.message}`);
         }
     }
 
@@ -169,19 +173,19 @@ function handleDeleteUser(userId) {
             console.error(e);
         }
     }
-async function fetchFiles() {
-    setLoading(true);
-    try {
-        const res = await fetch('/api/admin/files', { credentials: 'include' });
-        if (!res.ok) throw new Error('Failed');
-        const data = await res.json();
-        setFiles(data.files || []);
-    } catch (e) {
-        console.error(e);
-    } finally {
-        setLoading(false);
+    async function fetchFiles() {
+        setLoading(true);
+        try {
+            const res = await fetch('/api/admin/files', { credentials: 'include' });
+            if (!res.ok) throw new Error('Failed');
+            const data = await res.json();
+            setFiles(data.files || []);
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setLoading(false);
+        }
     }
-}
 
 
     async function handleUpload(e) {
@@ -339,92 +343,201 @@ async function fetchFiles() {
             }
         }
     }
-async function handleAddAdmin(e) {
-    e.preventDefault();
-    setAdminSubmitting(true);
-    try {
-        const res = await fetch('/api/admin/add-admin', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify(newAdmin)
-        });
-        if (res.ok) {
-            setAdminStatus('Admin added successfully');
-            setNewAdmin({ email: '', password: '' });
-            // Refresh admin list after addition
-            fetchAdmins();
-        } else {
-            const data = await res.json().catch(() => ({ error: 'Unknown error' }));
-            setAdminStatus(`Failed: ${data.error || res.statusText}`);
+    async function handleAddAdmin(e) {
+        e.preventDefault();
+        setAdminSubmitting(true);
+        try {
+            const res = await fetch('/api/admin/add-admin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify(newAdmin)
+            });
+            if (res.ok) {
+                setAdminStatus('Admin added successfully');
+                setNewAdmin({ email: '', password: '' });
+                // Refresh admin list after addition
+                fetchAdmins();
+            } else {
+                const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+                setAdminStatus(`Failed: ${data.error || res.statusText}`);
+            }
+        } catch (e) {
+            console.error(e);
+            setAdminStatus(`Error: ${e.message}`);
+        } finally {
+            setAdminSubmitting(false);
         }
-    } catch (e) {
-        console.error(e);
-        setAdminStatus(`Error: ${e.message}`);
-    } finally {
-        setAdminSubmitting(false);
     }
-}
 
-async function handleAddStudent(e) {
-    e.preventDefault();
-    setStudentSubmitting(true);
-    setStudentStatus('');
-    try {
-        const res = await fetch('/api/admin/add-student', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify(newStudent)
-        });
-        if (res.ok) {
-            setStudentStatus('Student added successfully');
-            setNewStudent({ email: '', password: '', fullName: '', mobile: '', referralCode: '' });
-            fetchUsers(); // Refresh user list
-        } else {
-            const data = await res.json().catch(() => ({ error: 'Unknown error' }));
-            setStudentStatus(`Failed: ${data.error || data.detail || res.statusText}`);
+    async function handleAddStudent(e) {
+        e.preventDefault();
+        setStudentSubmitting(true);
+        setStudentStatus('');
+        try {
+            const res = await fetch('/api/admin/add-student', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify(newStudent)
+            });
+            if (res.ok) {
+                setStudentStatus('Student added successfully');
+                setNewStudent({ email: '', password: '', fullName: '', mobile: '', referralCode: '' });
+                fetchUsers(); // Refresh user list
+            } else {
+                const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+                setStudentStatus(`Failed: ${data.error || data.detail || res.statusText}`);
+            }
+        } catch (e) {
+            console.error(e);
+            setStudentStatus(`Error: ${e.message}`);
+        } finally {
+            setStudentSubmitting(false);
         }
-    } catch (e) {
-        console.error(e);
-        setStudentStatus(`Error: ${e.message}`);
-    } finally {
-        setStudentSubmitting(false);
     }
-}
 
-async function handleUpgradeStudent(e) {
-    e.preventDefault();
-    if (!editingUser) return;
-    setUpgradeSubmitting(true);
-    setUpgradeStatus('');
-    try {
-        const res = await fetch('/api/admin/upgrade-student', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ userId: editingUser.id, planType: selectedUpgradePlan })
-        });
-        if (res.ok) {
-            setUpgradeStatus('Student upgraded successfully!');
-            setTimeout(() => {
-                setShowEditSubscriptionModal(false);
-                setEditingUser(null);
-                setUpgradeStatus('');
-            }, 1500);
-            fetchUsers(); // Refresh user list
-            fetchPayments(); // Refresh payments list
-        } else {
-            const data = await res.json().catch(() => ({ error: 'Unknown error' }));
-            setUpgradeStatus(`Failed: ${data.error || res.statusText}`);
+    async function handleUpgradeStudent(e) {
+        e.preventDefault();
+        if (!editingUser) return;
+        setUpgradeSubmitting(true);
+        setUpgradeStatus('');
+        try {
+            const res = await fetch('/api/admin/upgrade-student', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ userId: editingUser.id, planType: selectedUpgradePlan })
+            });
+            if (res.ok) {
+                setUpgradeStatus('Student upgraded successfully!');
+                setTimeout(() => {
+                    setShowEditSubscriptionModal(false);
+                    setEditingUser(null);
+                    setUpgradeStatus('');
+                }, 1500);
+                fetchUsers(); // Refresh user list
+                fetchPayments(); // Refresh payments list
+            } else {
+                const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+                setUpgradeStatus(`Failed: ${data.error || res.statusText}`);
+            }
+        } catch (e) {
+            console.error(e);
+            setUpgradeStatus(`Error: ${e.message}`);
+        } finally {
+            setUpgradeSubmitting(false);
         }
-    } catch (e) {
-        console.error(e);
-        setUpgradeStatus(`Error: ${e.message}`);
-    } finally {
-        setUpgradeSubmitting(false);
     }
-}
+
+    // Filter users dynamically based on name, email, mobile, or college
+    const filteredUsers = users.filter(u => {
+        const term = userSearch.toLowerCase();
+        return (
+            (u.full_name || '').toLowerCase().includes(term) ||
+            (u.email || '').toLowerCase().includes(term) ||
+            (u.mobile || '').toLowerCase().includes(term) ||
+            (u.diploma_college || '').toLowerCase().includes(term)
+        );
+    });
+
+    const downloadUserListPDF = () => {
+        try {
+            const doc = new jsPDF('landscape', 'mm', 'a4');
+
+            // Header branding with custom color scheme
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(22);
+            doc.setTextColor(37, 99, 235); // Blue-600
+            doc.text('DiplomaSenior', 15, 20);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(100, 116, 139); // Slate-500
+            doc.text('DSE Guidance & Admission Portal', 15, 25);
+
+            // Decorative line
+            doc.setDrawColor(226, 232, 240); // Slate-200
+            doc.setLineWidth(0.5);
+            doc.line(15, 28, 282, 28);
+
+            // Report details
+            doc.setFontSize(14);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(15, 23, 42); // Slate-900
+            doc.text('Registered Students Report', 15, 38);
+
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            doc.text(`Generated on: ${new Date().toLocaleString('en-IN')}`, 15, 43);
+            doc.text(`Total Registered Students: ${users.length}`, 15, 48);
+            if (userSearch) {
+                doc.text(`Filter Applied: "${userSearch}" (showing ${filteredUsers.length} matches)`, 15, 53);
+            }
+
+            const targetUsers = filteredUsers;
+            const tableHeaders = [['#', 'Name', 'College', 'Email', 'Mobile', 'Marks (%)', 'Pass Year', 'Status', 'Account Type']];
+            const tableRows = targetUsers.map((u, index) => [
+                index + 1,
+                u.full_name || '-',
+                u.diploma_college || '-',
+                u.email || '-',
+                u.mobile || '-',
+                u.percentage ? `${u.percentage}%` : '-',
+                u.passing_year || '-',
+                u.diploma_status || '-',
+                u.membershipType ? u.membershipType.charAt(0).toUpperCase() + u.membershipType.slice(1) : 'Free'
+            ]);
+
+            autoTable(doc, {
+                startY: userSearch ? 58 : 53,
+                head: tableHeaders,
+                body: tableRows,
+                theme: 'striped',
+                headStyles: {
+                    fillColor: [37, 99, 235], // Blue-600
+                    textColor: [255, 255, 255],
+                    fontSize: 9,
+                    fontStyle: 'bold',
+                    halign: 'left'
+                },
+                bodyStyles: {
+                    fontSize: 8.5,
+                    textColor: [51, 65, 85]
+                },
+                alternateRowStyles: {
+                    fillColor: [248, 250, 252]
+                },
+                columnStyles: {
+                    0: { cellWidth: 10 },
+                    1: { cellWidth: 40 },
+                    2: { cellWidth: 60 },
+                    3: { cellWidth: 55 },
+                    4: { cellWidth: 28 },
+                    5: { cellWidth: 20 },
+                    6: { cellWidth: 20 },
+                    7: { cellWidth: 20 },
+                    8: { cellWidth: 22 }
+                },
+                didDrawPage: (data) => {
+                    const pageCount = doc.internal.getNumberOfPages();
+                    doc.setFont('helvetica', 'italic');
+                    doc.setFontSize(8);
+                    doc.setTextColor(148, 163, 184);
+                    doc.text(
+                        `Page ${data.pageNumber} of ${pageCount} | DiplomaSenior Official Directory`,
+                        15,
+                        doc.internal.pageSize.height - 10
+                    );
+                }
+            });
+
+            doc.save(`diplomasenior_students_${new Date().toISOString().split('T')[0]}.pdf`);
+        } catch (error) {
+            console.error('Failed to generate PDF:', error);
+            alert('Error generating PDF report. Please try again.');
+        }
+    };
 
     if (authLoading) {
         return (
@@ -446,10 +559,10 @@ async function handleUpgradeStudent(e) {
             {/* Sidebar */}
             <aside className="w-64 bg-white border-r border-gray-200 flex flex-col z-20 flex-shrink-0">
                 <div className="p-6 border-b border-gray-200 flex items-center gap-2 mb-4">
-                  <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center text-white font-bold">
-                    🎓
-                  </div>
-                  <span className="text-xl font-bold tracking-tight text-gray-800">DiplomaSenior</span>
+                    <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center text-white font-bold">
+                        🎓
+                    </div>
+                    <span className="text-xl font-bold tracking-tight text-gray-800">DiplomaSenior</span>
                 </div>
 
                 <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1 custom-scrollbar">
@@ -517,432 +630,116 @@ async function handleUpgradeStudent(e) {
                             </div>
                         </div>
                     )}
-                {activeTab === 'users' && (
-                    <div className="bg-white rounded-xl shadow p-6">
-                        <div className="flex justify-between items-center mb-4">
-                            <h2 className="text-xl font-bold">Registered Users ({users.length})</h2>
-                            <div className="flex gap-2">
-                                <select
-                                    className="border rounded p-2"
-                                    value={sortBy}
-                                    onChange={(e) => setSortBy(e.target.value)}
-                                >
-                                    <option value="created_at">Date Joined</option>
-                                    <option value="marks">Marks</option>
-                                    <option value="passing_year">Passing Year</option>
-                                    <option value="premium">Premium Status</option>
-                                </select>
-                                <select
-                                    className="border rounded p-2"
-                                    value={sortOrder}
-                                    onChange={(e) => setSortOrder(e.target.value)}
-                                >
-                                    <option value="DESC">Descending</option>
-                                    <option value="ASC">Ascending</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse">
-                                <thead>
-                                    <tr className="bg-gray-100 border-b">
-                                        <th className="p-3">Name</th>
-                                        <th className="p-3">Email</th>
-                                        <th className="p-3">Mobile</th>
-                                        <th className="p-3">Marks (%)</th>
-                                        <th className="p-3">Passing Year</th>
-                                        <th className="p-3">Status</th>
-                                        <th className="p-3">Account Type</th>
-                                        <th className="p-3">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {users.map(u => (
-                                        <tr key={u.id} className="border-b hover:bg-gray-50">
-                                            <td className="p-3">{u.full_name}</td>
-                                            <td className="p-3">{u.email}</td>
-                                            <td className="p-3">{u.mobile}</td>
-                                            <td className="p-3">{u.percentage || '-'}</td>
-                                            <td className="p-3">{u.passing_year || '-'}</td>
-                                            <td className="p-3">{u.diploma_status || '-'}</td>
-                                            <td className="p-3">
-                                                {u.role === 'premium' ? (
-                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 shadow-sm border border-amber-200">
-                                                        ⭐ Premium
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 border border-gray-200">
-                                                        Free
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="p-3 flex items-center gap-3">
-                                                <button
-                                                    onClick={() => {
-                                                        setEditingUser(u);
-                                                        setSelectedUpgradePlan('Premium');
-                                                        setShowEditSubscriptionModal(true);
-                                                    }}
-                                                    className="text-indigo-600 hover:underline"
-                                                >
-                                                    Edit
-                                                </button>
-                                                <span className="text-gray-300">|</span>
-                                                <button
-                                                    onClick={() => handleDeleteUser(u.id)}
-                                                    className="text-red-600 hover:underline"
-                                                >
-                                                    Delete
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                )}
-
-                {activeTab === 'payments' && (
-                    <div className="bg-white rounded-xl shadow p-6">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                            <h2 className="text-xl font-bold">Payment History ({payments.length})</h2>
-                            <div className="w-full md:w-80">
-                                <input
-                                    type="text"
-                                    placeholder="Search by name, email, or plan..."
-                                    value={paymentSearch}
-                                    onChange={(e) => setPaymentSearch(e.target.value)}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                                />
-                            </div>
-                        </div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse">
-                                <thead>
-                                    <tr className="bg-gray-100 border-b">
-                                        <th className="p-3">User</th>
-                                        <th className="p-3">Plan</th>
-                                        <th className="p-3">Amount</th>
-                                        <th className="p-3">Date</th>
-                                        <th className="p-3">Status</th>
-                                        <th className="p-3">Details</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {payments
-                                        .filter(p => {
-                                            const term = paymentSearch.toLowerCase();
-                                            return (
-                                                p.full_name?.toLowerCase().includes(term) ||
-                                                p.email?.toLowerCase().includes(term) ||
-                                                p.plan_name?.toLowerCase().includes(term)
-                                            );
-                                        })
-                                        .map(p => (
-                                        <tr key={p.id} className="border-b hover:bg-gray-50">
-                                            <td className="p-3">
-                                                <div className="font-semibold">{p.full_name}</div>
-                                                <div className="text-xs text-gray-500">{p.email}</div>
-                                            </td>
-                                            <td className="p-3">{p.plan_name}</td>
-                                            <td className="p-3">₹{p.amount}</td>
-                                            <td className="p-3">{new Date(p.created_at).toLocaleDateString()}</td>
-                                            <td className="p-3">
-                                                <span className={`px-2 py-1 rounded-full text-xs ${p.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                                                    {p.status}
-                                                </span>
-                                            </td>
-                                            <td className="p-3">
-                                                <button
-                                                    onClick={() => openUserDetails(p.user_id)}
-                                                    className="bg-gray-200 px-3 py-1 rounded text-sm hover:bg-gray-300"
-                                                >
-                                                    View Details
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                )}
-
-                {activeTab === 'alerts' && (
-                    <div className="bg-white rounded-xl shadow p-6 max-w-2xl mx-auto">
-                        <h2 className="text-xl font-bold mb-6">Send Alert / Notification</h2>
-                        <form onSubmit={sendAlert} className="space-y-6">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Target Group</label>
-                                <select
-                                    className="w-full border rounded-lg p-3"
-                                    value={alertTarget}
-                                    onChange={(e) => setAlertTarget(e.target.value)}
-                                >
-                                    <option value="normal">All Normal Users</option>
-                                    <option value="subscription">Premium/Subscribed Users</option>
-                                    <option value="passing_year">Sorted by Passing Year (Recent)</option>
-                                    <option value="pursuing">Students Pursuing Diploma</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Message Content</label>
-                                <textarea
-                                    className="w-full border rounded-lg p-3 h-32"
-                                    placeholder="Type your alert message here..."
-                                    value={alertMessage}
-                                    onChange={(e) => setAlertMessage(e.target.value)}
-                                    required
-                                ></textarea>
-                            </div>
-
-                            <button
-                                type="submit"
-                                className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition"
-                            >
-                                Send Alert
-                            </button>
-
-                            {alertStatus && (
-                                <div className={`p-4 rounded-lg text-center ${alertStatus.includes('Error') || alertStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
-                                    {alertStatus}
+                    {activeTab === 'users' && (
+                        <div className="bg-white rounded-xl shadow p-6">
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                                <div>
+                                    <h2 className="text-xl font-bold">Registered Users ({filteredUsers.length} of {users.length})</h2>
+                                    <p className="text-xs text-gray-500 mt-0.5">Manage students and track profiles</p>
                                 </div>
-                            )}
-                        </form>
-                    </div>
-                )}
-
-                {activeTab === 'knowledgeBase' && (
-                    <div className="bg-white rounded-xl shadow p-6">
-                        <div className="flex justify-between items-center mb-6">
-                            <h2 className="text-xl font-bold">Knowledge Base Management</h2>
-                            <button
-                                onClick={handleTrain}
-                                disabled={training}
-                                className={`px-4 py-2 rounded-lg text-white font-bold transition ${training ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700'}`}
-                            >
-                                {training ? 'Training...' : 'Train / Re-index Model'}
-                            </button>
-                        </div>
-
-                        {/* Upload Section */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                            <div className="border p-4 rounded-xl bg-gray-50">
-                                <h3 className="font-bold mb-3">Upload File (PDF, TXT)</h3>
-                                <form onSubmit={handleUpload} className="space-y-4">
-                                    <input
-                                        type="file"
-                                        accept=".pdf,.txt,.ppt,.pptx"
-                                        onChange={(e) => setUploadFile(e.target.files[0])}
-                                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                    />
-                                    <button
-                                        type="submit"
-                                        disabled={!uploadFile || uploading}
-                                        className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
-                                    >
-                                        {uploading ? 'Uploading...' : 'Upload File'}
-                                    </button>
-                                </form>
-                            </div>
-
-                            <div className="border p-4 rounded-xl bg-gray-50">
-                                <h3 className="font-bold mb-3">Add Raw Text</h3>
-                                <div className="space-y-3">
+                                <div className="flex flex-wrap items-center gap-3">
+                                    {/* Search input */}
                                     <input
                                         type="text"
-                                        placeholder="Title (filename)"
-                                        className="w-full border p-2 rounded"
-                                        value={newText.title}
-                                        onChange={e => setNewText({ ...newText, title: e.target.value })}
+                                        placeholder="Search by name, email, college..."
+                                        value={userSearch}
+                                        onChange={(e) => setUserSearch(e.target.value)}
+                                        className="border border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-60"
                                     />
-                                    <textarea
-                                        placeholder="Content..."
-                                        className="w-full border p-2 rounded h-24"
-                                        value={newText.content}
-                                        onChange={e => setNewText({ ...newText, content: e.target.value })}
-                                    ></textarea>
+
+                                    {/* Sort selects */}
+                                    <div className="flex gap-1.5">
+                                        <select
+                                            className="border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                                            value={sortBy}
+                                            onChange={(e) => setSortBy(e.target.value)}
+                                        >
+                                            <option value="created_at">Date Joined</option>
+                                            <option value="marks">Marks</option>
+                                            <option value="passing_year">Passing Year</option>
+                                            <option value="premium">Premium Status</option>
+                                        </select>
+                                        <select
+                                            className="border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                                            value={sortOrder}
+                                            onChange={(e) => setSortOrder(e.target.value)}
+                                        >
+                                            <option value="DESC">Descending</option>
+                                            <option value="ASC">Ascending</option>
+                                        </select>
+                                    </div>
+
+                                    {/* Download User List PDF Button */}
                                     <button
-                                        onClick={handleAddText}
-                                        disabled={uploading || !newText.title || !newText.content}
-                                        className="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                                        onClick={downloadUserListPDF}
+                                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg text-sm transition shadow flex items-center gap-1.5"
+                                        title="Download all filtered registered users list as PDF"
                                     >
-                                        {uploading ? 'Saving...' : 'Save Text'}
+                                        <span></span> Download User List
                                     </button>
                                 </div>
                             </div>
-                        </div>
 
-                        {/* File List */}
-                        <h3 className="font-bold mb-3">Existing Files ({files.length})</h3>
-                        <div className="overflow-x-auto border rounded-lg">
-                            <table className="w-full text-left">
-                                <thead className="bg-gray-100 border-b">
-                                    <tr>
-                                        <th className="p-3">Filename</th>
-                                        <th className="p-3 text-right">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {files.map((file, idx) => (
-                                        <tr key={idx} className="border-b hover:bg-gray-50">
-                                            <td className="p-3">{file}</td>
-                                            <td className="p-3 text-right">
-                                                <button
-                                                    onClick={() => handleDeleteFile(file)}
-                                                    className="text-red-500 hover:text-red-700 hover:underline"
-                                                >
-                                                    Delete
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {files.length === 0 && (
-                                        <tr>
-                                            <td colSpan="2" className="p-6 text-center text-gray-500">No files found locally.</td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                )}
-
-                {/* Add Student Form */}
-                {activeTab === 'addStudent' && (
-                    <div className="bg-white rounded-xl shadow p-6 max-w-lg mx-auto">
-                        <h2 className="text-xl font-bold mb-4">Register New Student</h2>
-                        <form onSubmit={handleAddStudent} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                                <input
-                                    type="text"
-                                    required
-                                    placeholder="Enter student's full name"
-                                    className="w-full border rounded p-2"
-                                    value={newStudent.fullName}
-                                    onChange={e => setNewStudent({ ...newStudent, fullName: e.target.value })}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Email ID</label>
-                                <input
-                                    type="email"
-                                    required
-                                    placeholder="student@example.com"
-                                    className="w-full border rounded p-2"
-                                    value={newStudent.email}
-                                    onChange={e => setNewStudent({ ...newStudent, email: e.target.value })}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
-                                <input
-                                    type="text"
-                                    required
-                                    placeholder="10-digit mobile number"
-                                    className="w-full border rounded p-2"
-                                    value={newStudent.mobile}
-                                    onChange={e => setNewStudent({ ...newStudent, mobile: e.target.value })}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                                <input
-                                    type="password"
-                                    required
-                                    placeholder="8+ chars with upper, lower, digit, symbol"
-                                    className="w-full border rounded p-2"
-                                    value={newStudent.password}
-                                    onChange={e => setNewStudent({ ...newStudent, password: e.target.value })}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Referral Code (Optional)</label>
-                                <input
-                                    type="text"
-                                    placeholder="Optional referral code"
-                                    className="w-full border rounded p-2"
-                                    value={newStudent.referralCode}
-                                    onChange={e => setNewStudent({ ...newStudent, referralCode: e.target.value })}
-                                />
-                            </div>
-                            <button
-                                type="submit"
-                                disabled={studentSubmitting}
-                                className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 font-bold"
-                            >
-                                {studentSubmitting ? 'Registering...' : 'Register Student'}
-                            </button>
-                        </form>
-                        {studentStatus && (
-                            <div className={`mt-4 p-2 rounded ${studentStatus.includes('Error') || studentStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
-                                {studentStatus}
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {/* Add Admin Form */}
-                {activeTab === 'addAdmin' && (
-                    <div className="bg-white rounded-xl shadow p-6 max-w-lg mx-auto">
-                        <h2 className="text-xl font-bold mb-4">Add New Admin</h2>
-                        <form onSubmit={handleAddAdmin} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                                <input
-                                    type="email"
-                                    required
-                                    className="w-full border rounded p-2"
-                                    value={newAdmin.email}
-                                    onChange={e => setNewAdmin({ ...newAdmin, email: e.target.value })}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                                <input
-                                    type="password"
-                                    required
-                                    className="w-full border rounded p-2"
-                                    value={newAdmin.password}
-                                    onChange={e => setNewAdmin({ ...newAdmin, password: e.target.value })}
-                                />
-                            </div>
-                            <button
-                                type="submit"
-                                disabled={adminSubmitting}
-                                className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 disabled:opacity-50"
-                            >
-                                {adminSubmitting ? 'Adding...' : 'Add Admin'}
-                            </button>
-                        </form>
-                        {adminStatus && (
-                            <div className={`mt-4 p-2 rounded ${adminStatus.includes('Error') || adminStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
-                                {adminStatus}
-                            </div>
-                        )}
-                        <div className="bg-white rounded-xl shadow p-6 max-w-lg mx-auto mt-8">
-                            <h3 className="text-lg font-bold mb-4">Existing Admins</h3>
-                            {admins.length === 0 ? (
-                                <p className="text-gray-500">No admins found.</p>
-                            ) : (
+                            <div className="overflow-x-auto">
                                 <table className="w-full text-left border-collapse">
-                                    <thead className="bg-gray-100">
-                                        <tr>
-                                            <th className="p-2">Email</th>
-                                            <th className="p-2">Actions</th>
+                                    <thead>
+                                        <tr className="bg-gray-100 border-b">
+                                            <th className="p-3">Name</th>
+                                            <th className="p-3">College</th>
+                                            <th className="p-3">Email</th>
+                                            <th className="p-3">Mobile</th>
+                                            <th className="p-3">Marks (%)</th>
+                                            <th className="p-3">Passing Year</th>
+                                            <th className="p-3">Status</th>
+                                            <th className="p-3">Account Type</th>
+                                            <th className="p-3">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {admins.map(admin => (
-                                            <tr key={admin.id} className="border-b hover:bg-gray-50">
-                                                <td className="p-2">{admin.email}</td>
-                                                <td className="p-2">
+                                        {filteredUsers.map(u => (
+                                            <tr key={u.id} className="border-b hover:bg-gray-50">
+                                                <td className="p-3 font-semibold text-gray-900">{u.full_name}</td>
+                                                <td className="p-3 text-sm text-gray-600 truncate max-w-xs" title={u.diploma_college || 'Not specified'}>
+                                                    {u.diploma_college || '-'}
+                                                </td>
+                                                <td className="p-3">{u.email}</td>
+                                                <td className="p-3">{u.mobile}</td>
+                                                <td className="p-3">{u.percentage || '-'}</td>
+                                                <td className="p-3">{u.passing_year || '-'}</td>
+                                                <td className="p-3">{u.diploma_status || '-'}</td>
+                                                <td className="p-3">
+                                                    {u.membershipType === 'gold' ? (
+                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200 shadow-sm">
+                                                            Gold
+                                                        </span>
+                                                    ) : u.membershipType === 'platinum' ? (
+                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-sm">
+                                                            Platinum
+                                                        </span>
+                                                    ) : u.membershipType === 'silver' ? (
+                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 shadow-sm">
+                                                            Silver
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-50 text-gray-600 border border-gray-250">
+                                                            Free
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className="p-3 flex items-center gap-3">
                                                     <button
-                                                        onClick={() => handleDeleteAdmin(admin.id)}
+                                                        onClick={() => {
+                                                            setEditingUser(u);
+                                                            setSelectedUpgradePlan('Silver'); // Corrected default upgrade choice to Silver
+                                                            setShowEditSubscriptionModal(true);
+                                                        }}
+                                                        className="text-indigo-600 hover:underline"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <span className="text-gray-300">|</span>
+                                                    <button
+                                                        onClick={() => handleDeleteUser(u.id)}
                                                         className="text-red-600 hover:underline"
                                                     >
                                                         Delete
@@ -950,17 +747,379 @@ async function handleUpgradeStudent(e) {
                                                 </td>
                                             </tr>
                                         ))}
+                                        {filteredUsers.length === 0 && (
+                                            <tr>
+                                                <td colSpan="9" className="p-6 text-center text-gray-500">
+                                                    No users found matching your search.
+                                                </td>
+                                            </tr>
+                                        )}
                                     </tbody>
                                 </table>
-                            )}
-                            {adminActionStatus && (
-                                <div className={`mt-4 p-2 rounded ${adminActionStatus.includes('Error') || adminActionStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
-                                    {adminActionStatus}
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'payments' && (
+                        <div className="bg-white rounded-xl shadow p-6">
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                                <h2 className="text-xl font-bold">Payment History ({payments.length})</h2>
+                                <div className="w-full md:w-80">
+                                    <input
+                                        type="text"
+                                        placeholder="Search by name, email, or plan..."
+                                        value={paymentSearch}
+                                        onChange={(e) => setPaymentSearch(e.target.value)}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                                    />
+                                </div>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr className="bg-gray-100 border-b">
+                                            <th className="p-3">User</th>
+                                            <th className="p-3">Plan</th>
+                                            <th className="p-3">Amount</th>
+                                            <th className="p-3">Date</th>
+                                            <th className="p-3">Status</th>
+                                            <th className="p-3">Details</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {payments
+                                            .filter(p => {
+                                                const term = paymentSearch.toLowerCase();
+                                                return (
+                                                    p.full_name?.toLowerCase().includes(term) ||
+                                                    p.email?.toLowerCase().includes(term) ||
+                                                    p.plan_name?.toLowerCase().includes(term)
+                                                );
+                                            })
+                                            .map(p => (
+                                                <tr key={p.id} className="border-b hover:bg-gray-50">
+                                                    <td className="p-3">
+                                                        <div className="font-semibold">{p.full_name}</div>
+                                                        <div className="text-xs text-gray-500">{p.email}</div>
+                                                    </td>
+                                                    <td className="p-3">{p.plan_name}</td>
+                                                    <td className="p-3">₹{p.amount}</td>
+                                                    <td className="p-3">{new Date(p.created_at).toLocaleDateString()}</td>
+                                                    <td className="p-3">
+                                                        <span className={`px-2 py-1 rounded-full text-xs ${p.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                                                            {p.status}
+                                                        </span>
+                                                    </td>
+                                                    <td className="p-3">
+                                                        <button
+                                                            onClick={() => openUserDetails(p.user_id)}
+                                                            className="bg-gray-200 px-3 py-1 rounded text-sm hover:bg-gray-300"
+                                                        >
+                                                            View Details
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'alerts' && (
+                        <div className="bg-white rounded-xl shadow p-6 max-w-2xl mx-auto">
+                            <h2 className="text-xl font-bold mb-6">Send Alert / Notification</h2>
+                            <form onSubmit={sendAlert} className="space-y-6">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Target Group</label>
+                                    <select
+                                        className="w-full border rounded-lg p-3"
+                                        value={alertTarget}
+                                        onChange={(e) => setAlertTarget(e.target.value)}
+                                    >
+                                        <option value="normal">All Normal Users</option>
+                                        <option value="subscription">All Premium/Subscribed Users</option>
+                                        <option value="silver">Silver Subscribed Users Only</option>
+                                        <option value="gold">Gold Subscribed Users Only</option>
+                                        <option value="platinum">Platinum Subscribed Users Only</option>
+                                        <option value="passing_year">Sorted by Passing Year (Recent)</option>
+                                        <option value="pursuing">Students Pursuing Diploma</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Message Content</label>
+                                    <textarea
+                                        className="w-full border rounded-lg p-3 h-32"
+                                        placeholder="Type your alert message here..."
+                                        value={alertMessage}
+                                        onChange={(e) => setAlertMessage(e.target.value)}
+                                        required
+                                    ></textarea>
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition"
+                                >
+                                    Send Alert
+                                </button>
+
+                                {alertStatus && (
+                                    <div className={`p-4 rounded-lg text-center ${alertStatus.includes('Error') || alertStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                        {alertStatus}
+                                    </div>
+                                )}
+                            </form>
+                        </div>
+                    )}
+
+                    {activeTab === 'knowledgeBase' && (
+                        <div className="bg-white rounded-xl shadow p-6">
+                            <div className="flex justify-between items-center mb-6">
+                                <h2 className="text-xl font-bold">Knowledge Base Management</h2>
+                                <button
+                                    onClick={handleTrain}
+                                    disabled={training}
+                                    className={`px-4 py-2 rounded-lg text-white font-bold transition ${training ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700'}`}
+                                >
+                                    {training ? 'Training...' : 'Train / Re-index Model'}
+                                </button>
+                            </div>
+
+                            {/* Upload Section */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                                <div className="border p-4 rounded-xl bg-gray-50">
+                                    <h3 className="font-bold mb-3">Upload File (PDF, TXT)</h3>
+                                    <form onSubmit={handleUpload} className="space-y-4">
+                                        <input
+                                            type="file"
+                                            accept=".pdf,.txt,.ppt,.pptx"
+                                            onChange={(e) => setUploadFile(e.target.files[0])}
+                                            className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                        />
+                                        <button
+                                            type="submit"
+                                            disabled={!uploadFile || uploading}
+                                            className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                                        >
+                                            {uploading ? 'Uploading...' : 'Upload File'}
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <div className="border p-4 rounded-xl bg-gray-50">
+                                    <h3 className="font-bold mb-3">Add Raw Text</h3>
+                                    <div className="space-y-3">
+                                        <input
+                                            type="text"
+                                            placeholder="Title (filename)"
+                                            className="w-full border p-2 rounded"
+                                            value={newText.title}
+                                            onChange={e => setNewText({ ...newText, title: e.target.value })}
+                                        />
+                                        <textarea
+                                            placeholder="Content..."
+                                            className="w-full border p-2 rounded h-24"
+                                            value={newText.content}
+                                            onChange={e => setNewText({ ...newText, content: e.target.value })}
+                                        ></textarea>
+                                        <button
+                                            onClick={handleAddText}
+                                            disabled={uploading || !newText.title || !newText.content}
+                                            className="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                                        >
+                                            {uploading ? 'Saving...' : 'Save Text'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* File List */}
+                            <h3 className="font-bold mb-3">Existing Files ({files.length})</h3>
+                            <div className="overflow-x-auto border rounded-lg">
+                                <table className="w-full text-left">
+                                    <thead className="bg-gray-100 border-b">
+                                        <tr>
+                                            <th className="p-3">Filename</th>
+                                            <th className="p-3 text-right">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {files.map((file, idx) => (
+                                            <tr key={idx} className="border-b hover:bg-gray-50">
+                                                <td className="p-3">{file}</td>
+                                                <td className="p-3 text-right">
+                                                    <button
+                                                        onClick={() => handleDeleteFile(file)}
+                                                        className="text-red-500 hover:text-red-700 hover:underline"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                        {files.length === 0 && (
+                                            <tr>
+                                                <td colSpan="2" className="p-6 text-center text-gray-500">No files found locally.</td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Add Student Form */}
+                    {activeTab === 'addStudent' && (
+                        <div className="bg-white rounded-xl shadow p-6 max-w-lg mx-auto">
+                            <h2 className="text-xl font-bold mb-4">Register New Student</h2>
+                            <form onSubmit={handleAddStudent} className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        placeholder="Enter student's full name"
+                                        className="w-full border rounded p-2"
+                                        value={newStudent.fullName}
+                                        onChange={e => setNewStudent({ ...newStudent, fullName: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Email ID</label>
+                                    <input
+                                        type="email"
+                                        required
+                                        placeholder="student@example.com"
+                                        className="w-full border rounded p-2"
+                                        value={newStudent.email}
+                                        onChange={e => setNewStudent({ ...newStudent, email: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        placeholder="10-digit mobile number"
+                                        className="w-full border rounded p-2"
+                                        value={newStudent.mobile}
+                                        onChange={e => setNewStudent({ ...newStudent, mobile: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                    <input
+                                        type="password"
+                                        required
+                                        placeholder="8+ chars with upper, lower, digit, symbol"
+                                        className="w-full border rounded p-2"
+                                        value={newStudent.password}
+                                        onChange={e => setNewStudent({ ...newStudent, password: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Referral Code (Optional)</label>
+                                    <input
+                                        type="text"
+                                        placeholder="Optional referral code"
+                                        className="w-full border rounded p-2"
+                                        value={newStudent.referralCode}
+                                        onChange={e => setNewStudent({ ...newStudent, referralCode: e.target.value })}
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={studentSubmitting}
+                                    className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 font-bold"
+                                >
+                                    {studentSubmitting ? 'Registering...' : 'Register Student'}
+                                </button>
+                            </form>
+                            {studentStatus && (
+                                <div className={`mt-4 p-2 rounded ${studentStatus.includes('Error') || studentStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                    {studentStatus}
                                 </div>
                             )}
                         </div>
-                    </div>
-                )}
+                    )}
+
+                    {/* Add Admin Form */}
+                    {activeTab === 'addAdmin' && (
+                        <div className="bg-white rounded-xl shadow p-6 max-w-lg mx-auto">
+                            <h2 className="text-xl font-bold mb-4">Add New Admin</h2>
+                            <form onSubmit={handleAddAdmin} className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                    <input
+                                        type="email"
+                                        required
+                                        className="w-full border rounded p-2"
+                                        value={newAdmin.email}
+                                        onChange={e => setNewAdmin({ ...newAdmin, email: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                    <input
+                                        type="password"
+                                        required
+                                        className="w-full border rounded p-2"
+                                        value={newAdmin.password}
+                                        onChange={e => setNewAdmin({ ...newAdmin, password: e.target.value })}
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={adminSubmitting}
+                                    className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 disabled:opacity-50"
+                                >
+                                    {adminSubmitting ? 'Adding...' : 'Add Admin'}
+                                </button>
+                            </form>
+                            {adminStatus && (
+                                <div className={`mt-4 p-2 rounded ${adminStatus.includes('Error') || adminStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                    {adminStatus}
+                                </div>
+                            )}
+                            <div className="bg-white rounded-xl shadow p-6 max-w-lg mx-auto mt-8">
+                                <h3 className="text-lg font-bold mb-4">Existing Admins</h3>
+                                {admins.length === 0 ? (
+                                    <p className="text-gray-500">No admins found.</p>
+                                ) : (
+                                    <table className="w-full text-left border-collapse">
+                                        <thead className="bg-gray-100">
+                                            <tr>
+                                                <th className="p-2">Email</th>
+                                                <th className="p-2">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {admins.map(admin => (
+                                                <tr key={admin.id} className="border-b hover:bg-gray-50">
+                                                    <td className="p-2">{admin.email}</td>
+                                                    <td className="p-2">
+                                                        <button
+                                                            onClick={() => handleDeleteAdmin(admin.id)}
+                                                            className="text-red-600 hover:underline"
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                )}
+                                {adminActionStatus && (
+                                    <div className={`mt-4 p-2 rounded ${adminActionStatus.includes('Error') || adminActionStatus.includes('Failed') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                        {adminActionStatus}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </main>
 
@@ -1090,12 +1249,12 @@ async function handleUpgradeStudent(e) {
                             ✕
                         </button>
                         <h2 className="text-xl font-bold mb-4">Edit Student Subscription</h2>
-                        
+
                         <div className="mb-4">
                             <span className="text-gray-500 text-sm block">Student Name</span>
                             <div className="font-semibold text-gray-900">{editingUser.full_name || 'Student'}</div>
                         </div>
-                        
+
                         <div className="mb-6">
                             <span className="text-gray-500 text-sm block">Email Address</span>
                             <div className="font-semibold text-gray-900 break-all">{editingUser.email}</div>
@@ -1174,11 +1333,11 @@ async function handleUpgradeStudent(e) {
                         <h2 className="text-xl font-bold text-red-650 mb-4 flex items-center gap-2">
                             <span>⚠️</span> Confirm Deletion
                         </h2>
-                        
+
                         <p className="text-gray-700 mb-6 text-sm leading-relaxed">
                             {deleteConfirmMessage}
                         </p>
-                        
+
                         {deleteConfirmType === 'admin' && (
                             <div className="mb-6">
                                 <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -1193,7 +1352,7 @@ async function handleUpgradeStudent(e) {
                                 />
                             </div>
                         )}
-                        
+
                         <div className="flex gap-4 justify-end">
                             <button
                                 onClick={() => { setDeleteConfirmOpen(false); setDeleteTargetId(null); setDeleteSecurityInput(''); }}

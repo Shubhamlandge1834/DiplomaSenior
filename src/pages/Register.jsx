@@ -225,6 +225,9 @@ export default function Register() {
           </button>
         </form>
         <p className="mt-3 text-sm text-gray-600">Already have an account? <Link className="text-blue-600 hover:underline" to="/login">Login</Link></p>
+        <div className="mt-6 text-center text-gray-600 text-xs border-t pt-4">
+          By continuing, you agree to our <Link to="/terms" className="underline text-blue-600 hover:text-blue-800">terms</Link> and <Link to="/privacy" className="underline text-blue-600 hover:text-blue-800">privacy policy</Link>.
+        </div>
       </div>
     </div>
   );

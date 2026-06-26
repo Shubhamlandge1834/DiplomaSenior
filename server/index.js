@@ -777,7 +777,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     );
 
     // Construct frontend reset link
-    const base = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const base = process.env.FRONTEND_URL || 'https://diplomasenior.vercel.app';
     const resetLink = `${base}/reset-password?token=${token}`;
 
     // Send real email using configured transporter
@@ -1170,7 +1170,7 @@ app.get('/api/admin/users', authMiddleware, adminMiddleware, async (req, res) =>
 
     let query = `
       SELECT u.id, u.email, u.full_name, u.mobile, u.role, u.created_at,
-             p.passing_year, p.total_marks, p.percentage, p.category, p.diploma_status
+             p.passing_year, p.total_marks, p.percentage, p.category, p.diploma_status, p.diploma_college
       FROM users u
       LEFT JOIN profiles p ON u.id = p.user_id
       WHERE u.role != 'admin'
@@ -1192,7 +1192,42 @@ app.get('/api/admin/users', authMiddleware, adminMiddleware, async (req, res) =>
     }
 
     const users = await db.all(query);
-    res.json({ users });
+
+    // Fetch payments to map latest subscription plans for displaying in the dashboard
+    const payments = await db.all("SELECT user_id, plan_name, status, created_at FROM payments");
+    const userLatestPlan = {};
+    if (payments && payments.length > 0) {
+      // Sort payments by created_at ascending so later ones overwrite
+      const sortedPayments = [...payments].sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+      sortedPayments.forEach(p => {
+        const isCompleted = p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null;
+        if (isCompleted) {
+          userLatestPlan[p.user_id] = p.plan_name;
+        }
+      });
+    }
+
+    const usersWithMembership = users.map(u => {
+      const planName = userLatestPlan[u.id] || null;
+      let membershipType = 'free';
+      if (u.role === 'admin') {
+        membershipType = 'gold';
+      } else if (u.role === 'premium') {
+        if (planName === 'Gold' || planName === 'Pro Counseling' || planName === 'Gold Premium') {
+          membershipType = 'gold';
+        } else if (planName === 'Platinum' || planName === 'Pro AI') {
+          membershipType = 'platinum';
+        } else {
+          membershipType = 'silver';
+        }
+      }
+      return {
+        ...u,
+        membershipType
+      };
+    });
+
+    res.json({ users: usersWithMembership });
   } catch (error) {
     console.error('Admin users error:', error);
     res.status(500).json({ error: 'Failed to fetch users' });
@@ -1241,9 +1276,32 @@ async function sendBatchEmails(emails, message) {
     const batch = emails.slice(i, i + BATCH_SIZE);
     console.log(`[ALERT BATCH] Dispatching batch ${Math.floor(i / BATCH_SIZE) + 1} (${batch.length} emails):`);
 
-    batch.forEach(email => {
-      console.log(`  --> [MOCK SMTP SEND] To: ${email} | Preview: "${message.substring(0, 40)}..."`);
+    const promises = batch.map(async (email) => {
+      try {
+        await sendMail({
+          to: email,
+          subject: '🔔 Important Announcement - DiplomaSenior',
+          text: message,
+          html: `
+            <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
+              <div style="background: linear-gradient(135deg, #2563eb, #7c3aed); padding: 20px; text-align: center; border-radius: 8px 8px 0 0; color: white;">
+                <h1 style="margin: 0; font-size: 24px; font-weight: bold; letter-spacing: 0.5px;">DiplomaSenior Alert</h1>
+                <p style="margin: 5px 0 0; font-size: 14px; opacity: 0.9;">Official Announcement</p>
+              </div>
+              <div style="padding: 24px; background-color: #ffffff; color: #333333; line-height: 1.6;">
+                <p style="font-size: 15px; white-space: pre-wrap; margin-top: 0; color: #374151;">${message}</p>
+                <hr style="border: 0; border-top: 1px solid #eeeeee; margin: 24px 0;" />
+                <p style="font-size: 11px; color: #888888; text-align: center; margin-bottom: 0;">You received this email because you are a registered user of DiplomaSenior.</p>
+              </div>
+            </div>
+          `
+        });
+      } catch (err) {
+        console.error(`Failed to send alert to ${email}:`, err);
+      }
     });
+
+    await Promise.all(promises);
 
     if (i + BATCH_SIZE < emails.length) {
       await new Promise(resolve => setTimeout(resolve, DELAY_MS));
@@ -1266,14 +1324,35 @@ app.post('/api/admin/alert', authMiddleware, adminMiddleware, async (req, res) =
     if (targetGroup === 'normal') {
       const rows = await db.all("SELECT email FROM users WHERE role != 'admin'");
       emails = rows.map(r => r.email);
-    } else if (targetGroup === 'subscription') {
-      const rows = await db.all(`
-        SELECT DISTINCT u.email 
-        FROM users u
-        JOIN payments p ON u.id = p.user_id
-        WHERE p.status = 'completed' AND u.role != 'admin'
-      `);
-      emails = rows.map(r => r.email);
+    } else if (['subscription', 'silver', 'gold', 'platinum'].includes(targetGroup)) {
+      const users = await db.all("SELECT id, email, role FROM users WHERE role != 'admin'");
+      const payments = await db.all("SELECT user_id, plan_name, status, created_at FROM payments");
+      
+      const userLatestPlan = {};
+      if (payments && payments.length > 0) {
+        const sortedPayments = [...payments].sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+        sortedPayments.forEach(p => {
+          const isCompleted = p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null;
+          if (isCompleted) {
+            userLatestPlan[p.user_id] = p.plan_name;
+          }
+        });
+      }
+
+      emails = users.filter(u => {
+        if (u.role !== 'premium') return false;
+
+        const planName = userLatestPlan[u.id] || null;
+        let plan = 'silver';
+        if (planName === 'Gold' || planName === 'Pro Counseling' || planName === 'Gold Premium') {
+          plan = 'gold';
+        } else if (planName === 'Platinum' || planName === 'Pro AI') {
+          plan = 'platinum';
+        }
+
+        if (targetGroup === 'subscription') return true;
+        return plan === targetGroup;
+      }).map(u => u.email);
     } else if (targetGroup === 'passing_year') {
       const rows = await db.all(`
         SELECT DISTINCT u.email 
@@ -1445,52 +1524,68 @@ app.post('/api/admin/upgrade-student', authMiddleware, adminMiddleware, async (r
     if (!userId || !planType) {
       return res.status(400).json({ error: 'User ID and plan type are required' });
     }
+
     const planPrices = {
+      'Free': 0,
       'Starter': 149,
       'Pro AI': 549,
-      'Pro Counseling': 1049
+      'Pro Counseling': 1049,
+      'Silver': 149,
+      'Platinum': 549,
+      'Gold': 1049
     };
-    const amount = planPrices[planType];
-    if (!amount) {
+
+    const newPrice = planPrices[planType];
+    if (newPrice === undefined) {
       return res.status(400).json({ error: 'Invalid plan type' });
     }
 
     const db = await getDb();
-    const student = await db.get("SELECT id FROM users WHERE id = ?", userId);
+    // Retrieve the student's current role
+    const student = await db.get("SELECT id, role FROM users WHERE id = ?", userId);
     if (!student) {
       return res.status(404).json({ error: 'Student not found' });
     }
 
-    // Upgrade student role to premium
-    await db.run("UPDATE users SET role = 'premium' WHERE id = ?", userId);
+    // Retrieve all completed payments to find their active plan
+    const payments = await db.all("SELECT plan_name, status, created_at FROM payments WHERE user_id = ?", userId);
+    let currentPlan = 'Free';
+    if (student.role === 'premium' && payments && payments.length > 0) {
+      const completed = payments.filter(p => p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null);
+      if (completed.length > 0) {
+        completed.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        currentPlan = completed[0].plan_name || 'Free';
+      }
+    }
 
-    // Ensure payments table is present
-    await db.run(`
-      CREATE TABLE IF NOT EXISTS payments (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        plan_name TEXT NOT NULL,
-        amount INTEGER NOT NULL,
-        currency TEXT NOT NULL,
-        razorpay_order_id TEXT,
-        razorpay_payment_id TEXT,
-        payment_method TEXT NOT NULL DEFAULT 'razorpay',
-        status TEXT NOT NULL DEFAULT 'completed',
-        created_at TEXT NOT NULL DEFAULT (datetime('now')),
-        FOREIGN KEY(user_id) REFERENCES users(id)
-      )
-    `);
+    // Verify: If they are premium with plan x, they cannot upgrade/downgrade to x again
+    if (currentPlan === planType && student.role === 'premium') {
+      return res.status(400).json({ error: `Student is already subscribed to the ${planType} plan.` });
+    }
+    if (currentPlan === 'Free' && planType === 'Free') {
+      return res.status(400).json({ error: `Student is already on the Free tier.` });
+    }
 
-    // Insert payment record
+    const currentPrice = planPrices[currentPlan] || 0;
+    const amount = newPrice - currentPrice;
+
+    // Set new role depending on the plan type
+    const newRole = planType === 'Free' ? 'user' : 'premium';
+    await db.run("UPDATE users SET role = ? WHERE id = ?", [newRole, userId]);
+
+    // Insert payment record with the cost difference (amount)
     await db.run(`
       INSERT INTO payments (user_id, plan_name, amount, currency, razorpay_order_id, razorpay_payment_id, payment_method, status)
-      VALUES (?, ?, ?, ?, 'ADMIN123', 'ADMIN123', 'admin_upgrade', 'completed')
-    `, [userId, planType, amount, 'INR']);
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `, [userId, planType, amount, 'INR', 'ADMIN123', 'ADMIN123', 'admin_upgrade', 'completed']);
 
-    res.json({ success: true, message: `Successfully upgraded student to ${planType}` });
+    res.json({ 
+      success: true, 
+      message: `Successfully updated student's plan from ${currentPlan} to ${planType}. Price difference of ₹${amount} was recorded.` 
+    });
   } catch (error) {
     console.error('Upgrade student error:', error);
-    res.status(500).json({ error: 'Failed to upgrade student' });
+    res.status(500).json({ error: 'Failed to update student plan' });
   }
 });
 
@@ -1515,10 +1610,9 @@ app.post('/api/admin/delete-user', authMiddleware, adminMiddleware, async (req, 
     await db.run('DELETE FROM referral_rewards WHERE referrer_id = ? OR referred_user_id = ?', [userId, userId]);
     await db.run('DELETE FROM user_coins WHERE user_id = ?', userId);
     await db.run('DELETE FROM coin_transactions WHERE user_id = ?', userId);
-    await db.run('DELETE FROM payments WHERE user_id = ?', userId);
     await db.run('DELETE FROM users WHERE id = ?', userId);
 
-    res.json({ success: true, message: 'User deleted successfully' });
+    res.json({ success: true, message: 'User and related profile/coins data deleted successfully. Payment records have been preserved for accounting and total collection stats.' });
   } catch (error) {
     console.error('Delete user error:', error);
     res.status(500).json({ error: 'Failed to delete user' });

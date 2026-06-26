@@ -33,6 +33,36 @@ function ScrollToTop() {
 
   React.useEffect(() => {
     window.scrollTo(0, 0);
+
+    // Set page title dynamically for browser tabs and Analytics tracking
+    const titles = {
+      '/': 'Home | DiplomaSenior',
+      '/login': 'Login | DiplomaSenior',
+      '/register': 'Register | DiplomaSenior',
+      '/onboarding': 'Onboarding | DiplomaSenior',
+      '/forgot-password': 'Forgot Password | DiplomaSenior',
+      '/reset-password': 'Reset Password | DiplomaSenior',
+      '/ai': 'AI Assistant | DiplomaSenior',
+      '/subscription': 'Subscription Plans | DiplomaSenior',
+      '/change-password': 'Change Password | DiplomaSenior',
+      '/profile': 'My Profile | DiplomaSenior',
+      '/colleges': 'Colleges | DiplomaSenior',
+      '/seat-matrix': 'Seat Matrix | DiplomaSenior',
+      '/courses': 'College Cutoffs | DiplomaSenior',
+      '/guide': 'Admission Guide | DiplomaSenior',
+      '/about': 'College Option List | DiplomaSenior',
+      '/admin': 'Admin Dashboard | DiplomaSenior',
+      '/privacy': 'Privacy Policy | DiplomaSenior',
+      '/cookies': 'Cookie Policy | DiplomaSenior',
+      '/terms': 'Terms of Service | DiplomaSenior'
+    };
+
+    let title = titles[pathname];
+    if (!title && pathname.startsWith('/colleges/')) {
+      title = 'College Details | DiplomaSenior';
+    }
+
+    document.title = title || 'DiplomaSenior - DSE Guidance';
   }, [pathname]);
 
   return null;
