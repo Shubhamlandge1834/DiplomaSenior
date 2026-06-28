@@ -29,6 +29,7 @@ import CookiePolicy from './pages/CookiePolicy';
 import TermsOfUse from './pages/TermsOfUse';
 import RefundPolicy from './pages/RefundPolicy';
 import AboutUs from './pages/AboutUs';
+import ContactUs from './pages/ContactUs';
 
 
 function ScrollToTop() {
@@ -59,7 +60,8 @@ function ScrollToTop() {
       '/cookies': 'Cookie Policy | DiplomaSenior',
       '/terms': 'Terms of Service | DiplomaSenior',
       '/refund-policy': 'Refund Policy | DiplomaSenior',
-      '/about-us': 'About Us | DiplomaSenior'
+      '/about-us': 'About Us | DiplomaSenior',
+      '/contact': 'Contact Us | DiplomaSenior'
     };
 
     let title = titles[pathname];
@@ -82,7 +84,7 @@ function RouteGuard({ children }) {
     if (loading) return;
     if (user) {
       if (user.role !== 'admin' && !user.hasProfile) {
-        const allowedPaths = ['/onboarding', '/login', '/register', '/privacy', '/cookies', '/terms', '/refund-policy', '/about-us'];
+        const allowedPaths = ['/onboarding', '/login', '/register', '/privacy', '/cookies', '/terms', '/refund-policy', '/about-us', '/contact'];
         if (!allowedPaths.includes(location.pathname)) {
           navigate('/onboarding', { replace: true });
         }
@@ -139,6 +141,7 @@ export default function App() {
               <Route path="/terms" element={<TermsOfUse />} />
               <Route path="/refund-policy" element={<RefundPolicy />} />
               <Route path="/about-us" element={<AboutUs />} />
+              <Route path="/contact" element={<ContactUs />} />
             </Routes>
             <Footer />
             <CookieConsent />

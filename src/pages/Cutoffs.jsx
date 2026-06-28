@@ -319,8 +319,7 @@ export default function Cutoffs() {
   const uniqueStages = [...new Set(data.map(item => item.stage))].sort();
   const uniqueYears = [...new Set(data.map(item => item.cutoffYear))].sort();
 
-  const isLoggedIn = !!user;
-  const displayData = isLoggedIn ? filteredData : filteredData.slice(0, 3);
+  const displayData = filteredData;
   const totalPages = Math.ceil(displayData.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
@@ -509,22 +508,15 @@ export default function Cutoffs() {
         <div className="mb-6">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-semibold text-gray-900">
-              Results ({isLoggedIn ? filteredData.length : `${displayData.length} of ${filteredData.length}`} colleges found)
+              Results ({filteredData.length} options found)
             </h2>
-            {!isLoggedIn && (
-              <div className="text-sm text-blue-600 bg-blue-50 px-3 py-1 rounded-full font-medium">
-                <button onClick={() => navigate('/login')} className="underline">
-                  Login to see all results
-                </button>
-              </div>
-            )}
           </div>
 
           {/* Results Grid */}
           <div className="relative">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {currentData.map((item, index) => (
-                <Card key={index} className={`p-4 hover:shadow-lg transition-shadow ${!isLoggedIn && index >= 3 ? 'blur-sm' : ''}`}>
+                <Card key={index} className="p-4 hover:shadow-lg transition-shadow">
                   <div className="space-y-2">
                     <div className="flex justify-between items-start">
                       <h3 className="font-semibold text-gray-900 text-sm flex-1">{item.college}</h3>
@@ -548,21 +540,6 @@ export default function Cutoffs() {
               ))}
             </div>
 
-            {/* Premium Lock for Non-Logged Users */}
-            {!isLoggedIn && filteredData.length > 3 && (
-              <div className="mt-6 p-6 rounded-xl border border-blue-100 bg-blue-50 text-blue-900 text-center">
-                <div className="font-semibold mb-2 text-lg">Unlock Full Results</div>
-                <div className="text-sm mb-4">Login to access all {filteredData.length} college cutoff results</div>
-                <div className="flex justify-center mt-4">
-                  <button
-                    onClick={() => navigate('/login')}
-                    className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold"
-                  >
-                    Login to Continue
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Pagination */}

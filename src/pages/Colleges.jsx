@@ -77,11 +77,8 @@ export default function Colleges() {
 
   const totalPages = Math.ceil(filteredColleges.length / perPage);
   const current = useMemo(() => {
-    if (!user) {
-      return filteredColleges.slice(0, 5);
-    }
     return filteredColleges.slice((page - 1) * perPage, page * perPage);
-  }, [user, filteredColleges, page, perPage]);
+  }, [filteredColleges, page, perPage]);
   useEffect(() => { setPage(1); }, [searchQuery]);
 
   return (
@@ -98,12 +95,6 @@ export default function Colleges() {
               <p className="text-gray-600 mb-8 max-w-2xl mx-auto">Browse through our comprehensive list of participating colleges. Use the search bar below to quickly find your desired institution by name or code.</p>
               
               <div className="w-full max-w-3xl relative group">
-                {!user && (
-                  <div
-                    className="absolute inset-0 z-20 cursor-pointer rounded-2xl"
-                    onClick={() => setShowLoginModal(true)}
-                  />
-                )}
                 <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
                   <svg className="h-6 w-6 text-gray-400 group-focus-within:text-blue-500 transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -126,9 +117,8 @@ export default function Colleges() {
                 </div>
               ) : (
                 current.map((item, idx) => {
-                  const isBlurred = !user && idx >= 3;
                   return (
-                    <div key={item.code} className={`flex flex-col sm:flex-row sm:items-center sm:justify-between px-5 py-4 border border-gray-200 rounded-xl bg-gray-50 shadow-sm transition-all hover:bg-gray-100/50 hover:shadow-md ${isBlurred ? 'blur-[3px] select-none pointer-events-none' : ''}`}>
+                    <div key={item.code} className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-5 py-4 border border-gray-200 rounded-xl bg-gray-50 shadow-sm transition-all hover:bg-gray-100/50 hover:shadow-md">
                       <div className="flex items-center gap-3 text-left">
                         <span className="px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-700 border border-blue-200 text-nowrap">
                           {item.code}
@@ -137,9 +127,8 @@ export default function Colleges() {
                       </div>
                       <div className="mt-3 sm:mt-0 flex-shrink-0">
                         <button
-                          onClick={() => !isBlurred && navigate(`/colleges/${item.code}`)}
+                          onClick={() => navigate(`/colleges/${item.code}`)}
                           className="w-full sm:w-auto px-4 py-2 text-sm font-semibold bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white border border-blue-100/80 hover:border-transparent rounded-lg transition-all duration-300 shadow-sm"
-                          disabled={isBlurred}
                         >
                           View College Details
                         </button>
@@ -149,23 +138,7 @@ export default function Colleges() {
                 }))}
             </div>
 
-            {/* Locked Overlay for Premium Access */}
-            {!user && filteredColleges.length > 3 && (
-              <div className="mt-8 p-8 rounded-2xl border border-blue-100/80 bg-blue-50/50 flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-5 shadow-sm">
-                <div className="flex items-center gap-3 text-blue-900 font-bold text-base bg-blue-100/80 px-4 py-2.5 rounded-xl border border-blue-200/50 shadow-sm">
-                  <span>🔒</span>
-                  <span>Login Required for Full Access</span>
-                </div>
-                <button
-                  onClick={() => setShowLoginModal(true)}
-                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold transition-all shadow-md hover:shadow-lg w-full"
-                >
-                  Login to Continue
-                </button>
-              </div>
-            )}
-
-            {user && totalPages > 1 && (
+            {totalPages > 1 && (
               <div className="flex justify-center items-center space-x-2 mt-6">
                 <button
                   disabled={page === 1}

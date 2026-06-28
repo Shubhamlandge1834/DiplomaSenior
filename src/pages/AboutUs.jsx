@@ -9,7 +9,7 @@ export default function AboutUs() {
         {/* Header */}
         <div className="text-center py-10">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-blue-800 bg-blue-100 rounded-full mb-3">
-            Our Story & Community
+            Our Story & Mission
           </span>
           <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">
             About DiplomaSenior
@@ -28,7 +28,7 @@ export default function AboutUs() {
               Who We Are
             </h3>
             <p className="text-sm leading-relaxed text-blue-800">
-              Welcome to <strong>DiplomaSenior</strong>! We are a dedicated student community of <strong>diploma-passout engineering students</strong> who have walked the same path you are embarking on. 
+              Welcome to <strong>DiplomaSenior</strong>! We are a dedicated team of <strong>diploma-passout engineering students</strong> who have walked the same path you are embarking on. 
             </p>
             <p className="text-sm leading-relaxed text-blue-800">
               We know first-hand the challenges, confusion, and stress of direct second-year engineering (DSE) admissions. Having navigated the CAP rounds, cutoff percentages, seat matrices, and complicated choice codes ourselves, we built this platform to simplify the journey for you.
@@ -51,19 +51,19 @@ export default function AboutUs() {
             </p>
           </section>
 
-          {/* Section 3: A Growing Student Community */}
+          {/* Section 3: A Growing Student Network */}
           <section className="space-y-3">
             <h2 className="text-xl font-bold text-gray-900">3. Doubts? We've Got You Covered</h2>
             <p className="text-sm text-gray-600 leading-relaxed">
-              DiplomaSenior is not just a database; it is a community. We have built a large network of seniors, mentors, and fellow students to help solve your doubts. Whether you are confused about branch selections, document verification, autonomous vs. non-autonomous colleges, or cutoff trends, our platform and community are here to help you get answers.
+              DiplomaSenior is not just a database; it is a collaborative platform. We have built a large network of seniors, mentors, and fellow students to help solve your doubts. Whether you are confused about branch selections, document verification, autonomous vs. non-autonomous colleges, or cutoff trends, our platform and team are here to help you get answers.
             </p>
           </section>
 
           {/* Contact / Get in touch card */}
           <section className="space-y-3 pt-4 border-t border-gray-100">
-            <h2 className="text-lg font-bold text-gray-950">Join Us & Get Support</h2>
+            <h2 className="text-lg font-bold text-gray-950">Get Support</h2>
             <p className="text-sm text-gray-600 leading-relaxed">
-              If you have any queries, need support with your plan, or want to contribute to the community, don't hesitate to reach out to us:
+              If you have any queries, need support with your plan, or want to contribute to the platform, don't hesitate to reach out to us:
             </p>
             <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
               <p className="text-sm text-gray-700">

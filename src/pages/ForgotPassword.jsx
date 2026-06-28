@@ -39,14 +39,14 @@ export default function ForgotPassword() {
     <div className="pt-20 min-h-screen flex items-center justify-center bg-gradient-to-b from-blue-50 to-white px-4 relative overflow-hidden">
       <div className="w-full max-w-lg bg-white p-8 rounded-3xl shadow-xl border border-gray-150 relative z-10 my-8">
         <div className="text-center mb-6">
-          <div className="text-4xl mb-2">🔑</div>
+          <div className="text-4xl mb-2"></div>
           <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Forgot Password</h1>
           <p className="text-gray-500 text-sm mt-1">Enter your registered email address to receive a secure reset link.</p>
         </div>
 
         {error && (
           <div className="mb-5 p-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-3 shadow-sm">
-            <span className="text-xl">⚠️</span>
+            <span className="text-xl"></span>
             <div className="flex-1">
               <p className="font-bold">Reset Request Failed</p>
               <p className="text-xs text-red-600 mt-0.5">{error}</p>

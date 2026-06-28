@@ -1,0 +1,243 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+
+export default function ContactUs() {
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    subject: '',
+    message: ''
+  });
+  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!formData.name || !formData.email || !formData.subject || !formData.message) {
+      setError('Please fill in all fields.');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+
+    // Mock API submission
+    setTimeout(() => {
+      setLoading(false);
+      setSubmitted(true);
+      setFormData({ name: '', email: '', subject: '', message: '' });
+    }, 1200);
+  };
+
+  return (
+    <div className="pt-20 min-h-screen pb-24 bg-gradient-to-b from-blue-50 via-white to-gray-50 text-gray-800">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Header Section */}
+        <div className="text-center py-10">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-blue-800 bg-blue-100 rounded-full mb-3">
+            Get in Touch
+          </span>
+          <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight sm:text-5xl">
+            Contact Support Team
+          </h1>
+          <p className="mt-3 max-w-2xl mx-auto text-base text-gray-500">
+            Have questions about cutoff lists, college options, or subscription packages? Our team is ready to assist you.
+          </p>
+        </div>
+
+        {/* Main Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mt-6">
+          
+          {/* Left Column: Contact Cards */}
+          <div className="lg:col-span-5 space-y-6">
+            
+            {/* Info Cards */}
+            <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100 flex items-start gap-4 hover:shadow-lg transition-shadow duration-300">
+              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0 text-blue-600 text-xl">
+                ✉️
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">Email Support</h3>
+                <p className="text-sm text-gray-500 mt-0.5">Send us your queries anytime</p>
+                <a href="mailto:info.diplomasenior@gmail.com" className="text-sm font-semibold text-blue-600 hover:underline mt-2 inline-block">
+                  info.diplomasenior@gmail.com
+                </a>
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100 flex items-start gap-4 hover:shadow-lg transition-shadow duration-300">
+              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0 text-blue-600 text-xl">
+                📞
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">Phone Support</h3>
+                <p className="text-sm text-gray-500 mt-0.5">Monday to Saturday: 9:00 AM - 6:00 PM</p>
+                <a href="tel:+917558567186" className="text-sm font-semibold text-blue-600 hover:underline mt-2 inline-block">
+                  +91 7558567186
+                </a>
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100 flex items-start gap-4 hover:shadow-lg transition-shadow duration-300">
+              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0 text-blue-600 text-xl">
+                📍
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">Operating Address</h3>
+                <p className="text-sm text-gray-500 mt-0.5">Registered Office Location</p>
+                <p className="text-sm font-semibold text-gray-700 mt-2">
+                  Maharashtra, India
+                </p>
+              </div>
+            </div>
+
+            {/* SLA Alert Box */}
+            <div className="p-5 bg-blue-50 border border-blue-100 text-blue-900 rounded-2xl space-y-2">
+              <h4 className="font-bold text-sm text-blue-950 flex items-center gap-1.5">
+                ⏱️ Expected Response SLA
+              </h4>
+              <p className="text-xs leading-relaxed text-blue-800">
+                We value your time. All support emails and messages sent via this form are typically answered within <strong>24 to 48 business hours</strong>.
+              </p>
+            </div>
+
+          </div>
+
+          {/* Right Column: Contact Form */}
+          <div className="lg:col-span-7">
+            <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-150">
+              <h2 className="text-xl font-bold text-gray-900 mb-6">Send us a Message</h2>
+              
+              {submitted ? (
+                <div className="text-center py-10 space-y-4">
+                  <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-3xl mx-auto">
+                    ✓
+                  </div>
+                  <h3 className="text-2xl font-bold text-gray-900">Thank You!</h3>
+                  <p className="text-sm text-gray-600 max-w-sm mx-auto">
+                    Your message has been received. Our support team will get in touch with you shortly.
+                  </p>
+                  <button
+                    onClick={() => setSubmitted(false)}
+                    className="mt-4 px-6 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors shadow-sm"
+                  >
+                    Send Another Message
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  {error && (
+                    <div className="p-3.5 bg-red-50 text-red-700 border border-red-150 rounded-xl text-sm font-medium">
+                      ⚠️ {error}
+                    </div>
+                  )}
+
+                  <div>
+                    <label htmlFor="name" className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      id="name"
+                      name="name"
+                      value={formData.name}
+                      onChange={handleChange}
+                      placeholder="Enter your name"
+                      className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-sm"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      placeholder="you@example.com"
+                      className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-sm"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="subject" className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      Subject
+                    </label>
+                    <input
+                      type="text"
+                      id="subject"
+                      name="subject"
+                      value={formData.subject}
+                      onChange={handleChange}
+                      placeholder="How can we help you?"
+                      className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-sm"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="message" className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      Message
+                    </label>
+                    <textarea
+                      id="message"
+                      name="message"
+                      rows={4}
+                      value={formData.message}
+                      onChange={handleChange}
+                      placeholder="Type your message details here..."
+                      className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-sm resize-none"
+                      required
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-bold shadow-md hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+                  >
+                    {loading ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <svg className="animate-spin h-5 w-5 text-white" viewBox="0 0 24 24" fill="none">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                        Sending Message...
+                      </span>
+                    ) : (
+                      'Send Message'
+                    )}
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+
+        </div>
+
+        {/* Back Link */}
+        <div className="mt-12 text-center">
+          <Link to="/" className="text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors">
+            &larr; Back to Homepage
+          </Link>
+        </div>
+
+      </div>
+    </div>
+  );
+}

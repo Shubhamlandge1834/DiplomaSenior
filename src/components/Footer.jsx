@@ -80,11 +80,12 @@ export default function Footer() {
                 Disclaimer: The cutoff percentages, seat allocation details, and admission statistics provided on this platform are sourced from the official MahaCET (dse2025.mahacet.org) portal. This platform is purely for informational and reference guidance, and is not affiliated with MahaCET, DTE Maharashtra, or any government agency.
               </p>
             </div>
-            <div className="flex space-x-6 mt-4 md:mt-0">
+            <div className="flex space-x-6 mt-4 md:mt-0 flex-wrap justify-center">
               <Link to="/terms" className="text-sm text-gray-400 hover:text-blue-400 transition-colors duration-200">Terms of Service</Link>
               <Link to="/privacy" className="text-sm text-gray-400 hover:text-blue-400 transition-colors duration-200">Privacy Policy</Link>
               <Link to="/cookies" className="text-sm text-gray-400 hover:text-blue-400 transition-colors duration-200">Cookie Policy</Link>
               <Link to="/refund-policy" className="text-sm text-gray-400 hover:text-blue-400 transition-colors duration-200">Refund Policy</Link>
+              <Link to="/contact" className="text-sm text-gray-400 hover:text-blue-400 transition-colors duration-200 font-semibold text-blue-400">Contact Us</Link>
             </div>
           </div>
         </div>

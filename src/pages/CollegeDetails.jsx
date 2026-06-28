@@ -139,7 +139,7 @@ export default function CollegeDetails() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-10">
                 {/* Navigation Tabs */}
                 <div className="bg-white rounded-xl shadow-md border border-gray-100 p-2 flex overflow-x-auto gap-2 mb-8">
-                    {['overview', 'courses', 'placements', 'fees', 'links', 'community'].map(tab => (
+                    {['overview', 'courses', 'placements', 'fees', 'links'].map(tab => (
                         <button
                             key={tab}
                             onClick={() => setActiveTab(tab)}
@@ -360,52 +360,7 @@ export default function CollegeDetails() {
                             </div>
                         )}
 
-                        {activeTab === 'community' && (
-                            <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
-                                <h2 className="text-2xl font-bold text-gray-900 mb-6">College Whatsapp Community</h2>
-                                {!user?.isPremium ? (
-                                    <div className="my-8 p-8 rounded-2xl border border-amber-100/80 bg-amber-50/50 flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-6 shadow-sm">
-                                        <div className="flex items-center gap-3 text-amber-900 font-bold text-base bg-amber-100/80 px-4 py-2.5 rounded-xl border border-amber-200/50 shadow-sm">
-                                            <span></span>
-                                            <span>Premium Access Required</span>
-                                        </div>
-                                        <p className="text-gray-600">
-                                            Upgrade to a premium membership to unlock direct access to official WhatsApp communities, peer forums, and placement discussion rooms.
-                                        </p>
-                                        <button
-                                            onClick={() => navigate('/subscription')}
-                                            className="px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-xl font-bold transition-all shadow-md hover:shadow-lg text-lg w-full transform hover:scale-[1.02]"
-                                        >
-                                            Upgrade to Premium
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div className="bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-100 rounded-xl p-8 text-center">
-                                        <div className="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-4 text-indigo-500">
-                                            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                                        </div>
-                                        <h3 className="text-xl font-bold text-indigo-900 mb-2">Join the Whatsapp Community</h3>
-                                        <p className="text-indigo-700 max-w-lg mx-auto mb-6">
-                                            Connect with current students, alumni, and other aspirants of {collegeInfo.name}. Share insights, ask questions, and build your network.
-                                        </p>
-                                        {details.community_link ? (
-                                            <button
-                                                onClick={() => window.open(details.community_link, '_blank', 'noopener,noreferrer')}
-                                                className="px-8 py-3.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg flex items-center gap-2 mx-auto"
-                                            >
-                                                <span className="text-xl">💬</span>
-                                                <span>Join Official WhatsApp Community</span>
-                                            </button>
-                                        ) : (
-                                            <button className="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center gap-2 mx-auto">
-                                                <span>Access Community Forum</span>
-                                                <span className="bg-indigo-500 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Coming Soon</span>
-                                            </button>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        )}
+
                     </>
                 )}
             </div>
