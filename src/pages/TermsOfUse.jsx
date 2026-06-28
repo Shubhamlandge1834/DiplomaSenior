@@ -23,14 +23,14 @@ export default function TermsOfUse() {
         <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-150 space-y-6">
 
           {/* CRITICAL DISCLAIMER */}
-          <div className="p-5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl space-y-2">
-            <h3 className="font-bold text-sm flex items-center gap-2">
+          <div className="p-5 bg-blue-50 border border-blue-200 text-blue-900 rounded-xl space-y-2">
+            <h3 className="font-bold text-sm flex items-center gap-2 text-blue-950">
               Official Data Source & Affiliation Disclaimer
             </h3>
-            <p className="text-xs leading-relaxed text-amber-800">
+            <p className="text-xs leading-relaxed text-blue-800">
               All educational datasets displayed on this portal (including college cutoffs, seat matrices, choice codes, and intake capacities) are sourced from public publications on the official <strong>MahaCET DSE portal (dse2025.mahacet.org)</strong>.
             </p>
-            <p className="text-xs leading-relaxed text-amber-800">
+            <p className="text-xs leading-relaxed text-blue-800">
               <strong>diplomasenior.com</strong> is a private educational guidance website. We are <strong>NOT</strong> affiliated with, endorsed by, or in any way officially connected to the State Common Entrance Test Cell (MahaCET), the Directorate of Technical Education (DTE) Maharashtra, or any government authority.
             </p>
           </div>

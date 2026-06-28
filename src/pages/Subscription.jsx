@@ -47,7 +47,7 @@ export default function Subscription() {
       features: [
         'Customized AI-based Option Form',
         'AI Interaction for doubts',
-        'Diploma Form Filling support till the end'
+        'Diploma Form Filling till 1st round'
       ],
       offer: 'Get up to ₹50 off by referring friends',
       color: 'from-blue-500 to-indigo-500'
@@ -58,7 +58,7 @@ export default function Subscription() {
       features: [
         'Customized AI-based Option Form',
         'AI Interaction for doubts',
-        'Diploma Form Filling support till the end',
+        'Diploma Form Filling till last round',
         '1:1 counseling till the end of CAP rounds'
       ],
       offer: 'Get up to ₹50 off by referring friends',
@@ -113,7 +113,7 @@ export default function Subscription() {
                   <div className="text-sm text-blue-900">
                     <div className="font-semibold"> Coin Discount Option:</div>
                     <div className="text-xs mt-1">
-                      1 coin = ₹1 discount. Use up to 50 coins (₹50 discount) from refers!
+                      1 coin = ₹1 discount. Use up to 50 coins from refers!
                     </div>
                   </div>
                 </div>

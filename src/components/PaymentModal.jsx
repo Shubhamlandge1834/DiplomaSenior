@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
 const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
@@ -279,9 +280,16 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
           </button>
         </div>
 
-        <div className="mt-4 text-xs text-gray-500 text-center">
+        <div className="mt-4 text-xs text-gray-500 text-center space-y-1">
           <p>Secure payment powered by Razorpay</p>
           <p>Your payment information is encrypted and secure</p>
+          <p className="text-[10px] text-gray-400">
+            By purchasing, you agree to our{' '}
+            <Link to="/refund-policy" target="_blank" className="underline hover:text-blue-500">
+              Refund Policy
+            </Link>
+            .
+          </p>
         </div>
       </div>
     </div>

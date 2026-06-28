@@ -44,13 +44,14 @@ export default function Footer() {
                 <li><Link to="/about" className="hover:text-blue-400 transition-colors duration-200 block">Option Form</Link></li>
                 <li><Link to="/ai" className="hover:text-blue-400 transition-colors duration-200 block">AI Chat</Link></li>
                 <li><Link to="/guide" className="hover:text-blue-400 transition-colors duration-200 block">Guide</Link></li>
+                <li><Link to="/about-us" className="hover:text-blue-400 transition-colors duration-200 block">About Us</Link></li>
               </ul>
             </div>
           </div>
 
           {/* Contact */}
           <div>
-            <h3 className="font-semibold text-white mb-4 text-lg">Connect With Us</h3>
+            <h3 className="font-semibold text-white mb-4 text-lg">Contact Us</h3>
             <ul className="space-y-2">
               <li className="flex items-center space-x-2">
                 <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
@@ -83,6 +84,7 @@ export default function Footer() {
               <Link to="/terms" className="text-sm text-gray-400 hover:text-blue-400 transition-colors duration-200">Terms of Service</Link>
               <Link to="/privacy" className="text-sm text-gray-400 hover:text-blue-400 transition-colors duration-200">Privacy Policy</Link>
               <Link to="/cookies" className="text-sm text-gray-400 hover:text-blue-400 transition-colors duration-200">Cookie Policy</Link>
+              <Link to="/refund-policy" className="text-sm text-gray-400 hover:text-blue-400 transition-colors duration-200">Refund Policy</Link>
             </div>
           </div>
         </div>

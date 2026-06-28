@@ -181,7 +181,7 @@ export default function SeatMatrix() {
 
   const displaySeatMatrix = useMemo(() => {
     if (!user) {
-      return filteredSeatMatrix.slice(0, 3);
+      return filteredSeatMatrix.slice(0, 2);
     }
     return filteredSeatMatrix;
   }, [filteredSeatMatrix, user]);
@@ -300,7 +300,7 @@ export default function SeatMatrix() {
           ) : (
             currentSeatMatrix.map((item, index) => {
               const isLocked = !user;
-              const isBlurred = isLocked && index >= 3;
+              const isBlurred = isLocked && index >= 2;
               const collegeName = cleanCollegeName(item.instituteName);
 
               return (
@@ -476,11 +476,11 @@ export default function SeatMatrix() {
           )}
 
           {/* Locked Overlay for Premium Access */}
-          {!user && filteredSeatMatrix.length > 3 && (
+          {!user && filteredSeatMatrix.length > 2 && (
             <div className="p-6 rounded-2xl border border-blue-100 bg-blue-50 text-blue-900 text-center space-y-3 max-w-xl mx-auto shadow-md">
-              <div className="font-semibold text-lg">🔒 Login Required for Full Results</div>
+              <div className="font-semibold text-lg"> Login Required for Full Results</div>
               <div className="text-sm">
-                Showing first 3 official seat matrix sheets. Login to unlock all <strong className="text-blue-700">{filteredSeatMatrix.length}</strong> allocation sheets.
+                Showing first 2 official seat matrix sheets. Login to unlock all <strong className="text-blue-700">{filteredSeatMatrix.length}</strong> allocation sheets.
               </div>
               <button
                 onClick={handleShowFullResults}

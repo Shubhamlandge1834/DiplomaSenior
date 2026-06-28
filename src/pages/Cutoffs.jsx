@@ -551,7 +551,7 @@ export default function Cutoffs() {
             {/* Premium Lock for Non-Logged Users */}
             {!isLoggedIn && filteredData.length > 3 && (
               <div className="mt-6 p-6 rounded-xl border border-blue-100 bg-blue-50 text-blue-900 text-center">
-                <div className="font-semibold mb-2 text-lg">🔒 Unlock Full Results</div>
+                <div className="font-semibold mb-2 text-lg">Unlock Full Results</div>
                 <div className="text-sm mb-4">Login to access all {filteredData.length} college cutoff results</div>
                 <div className="flex justify-center mt-4">
                   <button

@@ -42,7 +42,7 @@ export default function FeaturesSection() {
       color: "from-emerald-500 to-teal-500",
       link: "/about",
       buttonText: "Generate Form",
-      premium: true
+      // premium: true
     },
     {
       icon: "🤖",
@@ -51,16 +51,16 @@ export default function FeaturesSection() {
       color: "from-fuchsia-500 to-purple-600",
       link: "/ai",
       buttonText: "Chat with AI",
-      premium: true
+      // premium: true
     },
     {
       icon: "👥",
       title: "Whatsapp Community Access",
-      description: "Interact directly with seniors and alumni to get real-world insights for your college-related queries.",
+      description: "Interact directly with seniors and alumni of respective colleges to get real-world insights for your college-related queries.",
       color: "from-cyan-500 to-blue-600",
       link: "/colleges",
       buttonText: "Join Community",
-      premium: true
+      // premium: true
     },
     {
       icon: "🧑‍🏫",
@@ -69,7 +69,7 @@ export default function FeaturesSection() {
       color: "from-rose-500 to-red-500",
       link: "/Subscription",
       buttonText: "Book Session",
-      premium: true
+      
     }
   ];
 
