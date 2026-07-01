@@ -2073,7 +2073,7 @@ app.post('/api/admin/delete-admin', authMiddleware, adminMiddleware, async (req,
     if (!admin) {
       return res.status(404).json({ error: 'Admin not found' });
     }
-    if (admin.email === 'landgeshubham1834@gmail.com') {
+    if (admin.email === 'shubham1834landge@gmail.com') {
       return res.status(400).json({ error: 'Cannot delete the primary system admin' });
     }
     await db.run('DELETE FROM users WHERE id = ?', adminId);

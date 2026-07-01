@@ -650,7 +650,7 @@ export async function getDb() {
       dbInstance = new FirestoreAdapter(firestore);
       
       // Auto seed admin user if not present
-      const adminEmail = 'landgeshubham1834@gmail.com';
+      const adminEmail = 'shubham1834landge@gmail.com';
       const snap = await firestore.collection('users').where('email', '==', adminEmail).get();
       if (snap.empty) {
         console.log('Seeding Primary System Admin in Firestore...');

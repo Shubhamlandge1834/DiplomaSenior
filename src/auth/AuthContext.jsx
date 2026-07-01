@@ -32,6 +32,8 @@ export function AuthProvider({ children }) {
             const data = await clone.json();
             if (data && data.code === 'SESSION_EXPIRED') {
               setUser(null);
+              // Call the logout endpoint to clear the cookie from the browser
+              originalFetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
               setShowMultipleLoginModal(true);
             }
           } catch (e) {
