@@ -1,0 +1,28 @@
+User-agent: *
+Allow: /
+Allow: /colleges
+Allow: /courses
+Allow: /seat-matrix
+Allow: /guide
+Allow: /subscription
+Allow: /about-us
+Allow: /contact
+Allow: /privacy
+Allow: /cookies
+Allow: /terms
+Allow: /refund-policy
+
+# Disallow secure or authenticated pages
+Disallow: /login
+Disallow: /register
+Disallow: /onboarding
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /change-password
+Disallow: /profile
+Disallow: /about
+Disallow: /ai
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: https://diplomasenior.vercel.app/sitemap.xml

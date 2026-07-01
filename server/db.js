@@ -48,6 +48,18 @@ class FirestoreAdapter {
         }
       }
 
+      if (cleanSqlLower.includes('from daily_chat_counts')) {
+        const coll = this.fs.collection('daily_chat_counts');
+        if (cleanSqlLower.includes('where user_id = ? and date = ?')) {
+          const snap = await coll
+            .where('user_id', '==', String(params[0]))
+            .where('date', '==', String(params[1]))
+            .get();
+          if (snap.empty) return null;
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+      }
+
       if (cleanSqlLower.includes('from user_coins')) {
         const coll = this.fs.collection('user_coins');
         if (cleanSqlLower.includes('where user_id = ?')) {
@@ -257,9 +269,35 @@ class FirestoreAdapter {
           });
           return { lastID: ref.id, changes: 1 };
         }
+
+        if (cleanSqlLower.includes('into daily_chat_counts')) {
+          const docId = `${params[0]}_${params[1]}`;
+          const ref = this.fs.collection('daily_chat_counts').doc(docId);
+          await ref.set({
+            user_id: String(params[0]),
+            date: String(params[1]),
+            count: params[2] || 0,
+            updated_at: new Date().toISOString()
+          });
+          return { lastID: docId, changes: 1 };
+        }
       }
 
       if (cleanSqlLower.startsWith('update')) {
+        if (cleanSqlLower.includes('daily_chat_counts')) {
+          if (cleanSqlLower.includes('set count = ?')) {
+            const countVal = params[0];
+            const userId = String(params[1]);
+            const dateVal = String(params[2]);
+            const docId = `${userId}_${dateVal}`;
+            await this.fs.collection('daily_chat_counts').doc(docId).update({
+              count: countVal,
+              updated_at: new Date().toISOString()
+            });
+            return { changes: 1 };
+          }
+        }
+
         if (cleanSqlLower.includes('user_coins')) {
           const userId = String(params[1]);
           const ref = this.fs.collection('user_coins').doc(userId);
@@ -299,6 +337,12 @@ class FirestoreAdapter {
           if (cleanSqlLower.includes('set password_hash = ?')) {
             await this.fs.collection('users').doc(String(params[1])).update({
               password_hash: params[0]
+            });
+            return { changes: 1 };
+          }
+          if (cleanSqlLower.includes('set session_id = ?')) {
+            await this.fs.collection('users').doc(String(params[1])).update({
+              session_id: params[0] || null
             });
             return { changes: 1 };
           }
@@ -606,11 +650,11 @@ export async function getDb() {
       dbInstance = new FirestoreAdapter(firestore);
       
       // Auto seed admin user if not present
-      const adminEmail = 'admin@diplomacutoff.com';
+      const adminEmail = 'landgeshubham1834@gmail.com';
       const snap = await firestore.collection('users').where('email', '==', adminEmail).get();
       if (snap.empty) {
         console.log('Seeding Primary System Admin in Firestore...');
-        const adminPassHash = '$2a$12$XXRxK6IeRNA1q6kofMy9fOJJUmcNMc1bVaz9iNi79Frx9grWaTc4y'; // standard bcrypt output
+        const adminPassHash = '$2a$12$HdGNTp0pOZuFJd3H.Y9N0OzQb9.yReuaUb/ooXKjZXojPMgbAgT9i'; // standard bcrypt output
         await firestore.collection('users').add({
           email: adminEmail,
           password_hash: adminPassHash,
@@ -666,13 +710,16 @@ export async function getDb() {
   if (!names.includes('role')) {
     await sqliteDb.exec("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'");
   }
+  if (!names.includes('session_id')) {
+    await sqliteDb.exec("ALTER TABLE users ADD COLUMN session_id TEXT");
+  }
 
   // Seed Admin User for SQLite
-  const adminEmail = 'admin@diplomacutoff.com';
+  const adminEmail = 'landgeshubham1834@gmail.com';
   const adminUser = await sqliteDb.get('SELECT * FROM users WHERE email = ?', adminEmail);
   if (!adminUser) {
     // Admin@123456 hash
-    const adminPassHash = '$2a$12$XXRxK6IeRNA1q6kofMy9fOJJUmcNMc1bVaz9iNi79Frx9grWaTc4y';
+    const adminPassHash = '$2a$12$HdGNTp0pOZuFJd3H.Y9N0OzQb9.yReuaUb/ooXKjZXojPMgbAgT9i';
     await sqliteDb.run(
       'INSERT INTO users (email, password_hash, full_name, mobile, role) VALUES (?, ?, ?, ?, ?)',
       [adminEmail, adminPassHash, 'System Admin', '0000000000', 'admin']
@@ -764,6 +811,13 @@ export async function getDb() {
     description TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY(user_id) REFERENCES users(id)
+  );`);
+
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS daily_chat_counts (
+    user_id INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, date)
   );`);
 
   dbInstance = sqliteDb;

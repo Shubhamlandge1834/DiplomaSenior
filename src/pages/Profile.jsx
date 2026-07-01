@@ -8,8 +8,7 @@ export default function Profile() {
   const [profile, setProfile] = useState(null);
   const [selectedYear, setSelectedYear] = useState('2024');
   const [refStats, setRefStats] = useState(null);
-
-  const isPremium = user?.isPremium || false;
+  const isPremium = !!user && (user.membershipType === 'silver' || user.membershipType === 'gold');
 
   const renderAvatar = () => {
     const gender = profile?.gender?.toLowerCase();
@@ -79,17 +78,9 @@ export default function Profile() {
         return {
           icon: '👑',
           title: 'Gold Member',
-          desc: 'All premium features unlocked including 1:1 expert counselling!',
+          desc: 'All premium features unlocked including unlimited AI prompts!',
           badgeBg: 'bg-gradient-to-r from-yellow-400 via-amber-500 to-orange-500 text-white',
           showUpgrade: false
-        };
-      case 'platinum':
-        return {
-          icon: '🥈',
-          title: 'Platinum Member',
-          desc: 'AI Option forms, doubts, and end-to-end Form Filling support.',
-          badgeBg: 'bg-gradient-to-r from-slate-400 to-cyan-500 text-white',
-          showUpgrade: true
         };
       case 'silver':
         return {
@@ -104,7 +95,7 @@ export default function Profile() {
         return {
           icon: '🔒',
           title: 'Free Member',
-          desc: 'Upgrade to unlock premium college lists, AI chatbot, and counselling.',
+          desc: 'Upgrade to unlock premium college lists and the AI chatbot.',
           badgeBg: 'bg-gradient-to-r from-gray-400 to-gray-500 text-white',
           showUpgrade: true
         };

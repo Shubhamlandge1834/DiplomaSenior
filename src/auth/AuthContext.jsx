@@ -19,16 +19,50 @@ export function AuthProvider({ children }) {
     }
   }
 
+  useEffect(() => {
+    // Intercept fetch calls globally to handle session expiration (multiple logins)
+    const originalFetch = window.fetch;
+    window.fetch = async (...args) => {
+      try {
+        const response = await originalFetch(...args);
+        if (response.status === 401) {
+          const clone = response.clone();
+          try {
+            const data = await clone.json();
+            if (data && data.code === 'SESSION_EXPIRED') {
+              setUser(null);
+              alert("⚠️ Multiple login detected. You have been logged out.");
+              window.location.href = '/login';
+            }
+          } catch (e) {
+            // Ignore JSON parsing errors for non-JSON responses
+          }
+        }
+        return response;
+      } catch (err) {
+        throw err;
+      }
+    };
+
+    return () => {
+      window.fetch = originalFetch;
+    };
+  }, []);
+
   useEffect(() => { refresh(); }, []);
 
-  async function login(email, password) {
+  async function login(email, password, turnstileToken) {
     const res = await fetch('/api/auth/login', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ email, password })
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ email, password, turnstileToken })
     });
     if (!res.ok) {
       let err = 'Login failed';
       try { const j = await res.json(); if (j?.error) err = j.error; } catch { }
       throw new Error(err);
+    }
+    const data = await res.json().catch(() => ({}));
+    if (data && data.requiresOtp) {
+      return data;
     }
     await refresh();
     // Return the user object (we need to fetch it or get it from state, but state update is async)

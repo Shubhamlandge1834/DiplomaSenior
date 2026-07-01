@@ -46,13 +46,14 @@ const transporter = nodemailer.createTransport({
 });
 
 // Helper to send real emails with elegant HTML templates
-async function sendMail({ to, subject, html, text }) {
+async function sendMail({ to, subject, html, text, replyTo }) {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
     console.log(`\n======================================================`);
     console.log(`[MOCK SMTP FALLBACK] No SMTP credentials provided in .env`);
     console.log(`To:      ${to}`);
     console.log(`Subject: ${subject}`);
     console.log(`Body:    ${text}`);
+    if (replyTo) console.log(`Reply-To: ${replyTo}`);
     console.log(`======================================================\n`);
     return;
   }
@@ -63,7 +64,8 @@ async function sendMail({ to, subject, html, text }) {
       to,
       subject,
       text,
-      html
+      html,
+      replyTo
     });
     console.log(`[SMTP SUCCESS] Sent email to ${to} | Subject: "${subject}"`);
   } catch (error) {
@@ -72,6 +74,104 @@ async function sendMail({ to, subject, html, text }) {
   }
 }
 
+// Cloudflare Turnstile Verification Helper
+async function verifyTurnstileToken(token, ip) {
+  const secretKey = process.env.TURNSTILE_SECRET_KEY;
+  if (!secretKey) {
+    console.warn('[TURNSTILE WARNING] TURNSTILE_SECRET_KEY is missing. Bypassing Turnstile check.');
+    return true;
+  }
+  
+  if (!token) {
+    return false;
+  }
+
+  try {
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: secretKey,
+        response: token,
+        remoteip: ip
+      })
+    });
+
+    const data = await response.json();
+    return !!data.success;
+  } catch (error) {
+    console.error('Turnstile verification error:', error);
+    return false;
+  }
+}
+
+app.get('/api/auth/turnstile-config', (req, res) => {
+  res.json({ siteKey: process.env.TURNSTILE_SITE_KEY || '' });
+});
+
+// In-memory store for forgot password rate limiting
+const forgotPasswordAttempts = new Map();
+
+// Periodically clean up expired rate limiting entries to prevent memory leaks
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, record] of forgotPasswordAttempts.entries()) {
+    const activeAttempts = record.attempts.filter(t => now - t < 2 * 60 * 1000);
+    if (record.lockoutUntil <= now && activeAttempts.length === 0) {
+      forgotPasswordAttempts.delete(key);
+    } else {
+      record.attempts = activeAttempts;
+    }
+  }
+}, 60 * 60 * 1000); // run every hour
+
+function checkForgotPasswordRateLimit(email, ip) {
+  const now = Date.now();
+  const emailKey = `email:${email}`;
+  const ipKey = `ip:${ip}`;
+  
+  const emailRecord = forgotPasswordAttempts.get(emailKey);
+  const ipRecord = forgotPasswordAttempts.get(ipKey);
+  
+  if (emailRecord && emailRecord.lockoutUntil > now) {
+    const minutesLeft = Math.ceil((emailRecord.lockoutUntil - now) / (60 * 1000));
+    return { limited: true, reason: `Too many password reset requests for this email. Please try again after ${minutesLeft} minutes.` };
+  }
+  
+  if (ipRecord && ipRecord.lockoutUntil > now) {
+    const minutesLeft = Math.ceil((ipRecord.lockoutUntil - now) / (60 * 1000));
+    return { limited: true, reason: `Too many requests from this device. Please try again after ${minutesLeft} minutes.` };
+  }
+  
+  return { limited: false };
+}
+
+function recordForgotPasswordAttempt(email, ip) {
+  const now = Date.now();
+  const emailKey = `email:${email}`;
+  const ipKey = `ip:${ip}`;
+  
+  const recordAttempt = (key) => {
+    let record = forgotPasswordAttempts.get(key);
+    if (!record || record.lockoutUntil <= now) {
+      record = { attempts: [], lockoutUntil: 0 };
+    }
+    
+    // Keep only attempts in the last 2 minutes
+    record.attempts = record.attempts.filter(t => now - t < 2 * 60 * 1000);
+    record.attempts.push(now);
+    
+    // If 3 or more attempts within 2 minutes, lock out for 30 minutes
+    if (record.attempts.length >= 3) {
+      record.lockoutUntil = now + 30 * 60 * 1000;
+    }
+    
+    forgotPasswordAttempts.set(key, record);
+  };
+  
+  recordAttempt(emailKey);
+  recordAttempt(ipKey);
+}
 
 // Security: Validate required environment variables
 if (NODE_ENV === 'production') {
@@ -213,7 +313,7 @@ function signToken(payload) {
   });
 }
 
-function authMiddleware(req, res, next) {
+async function authMiddleware(req, res, next) {
   const token = req.cookies[COOKIE_NAME] || (req.headers.authorization || '').replace('Bearer ', '');
   if (!token) return res.status(401).json({ error: 'Unauthorized' });
 
@@ -224,8 +324,14 @@ function authMiddleware(req, res, next) {
     });
 
     // Additional security checks
-    if (!decoded.id || !decoded.email) {
+    if (!decoded.id || !decoded.email || !decoded.sessionId) {
       return res.status(401).json({ error: 'Invalid token payload' });
+    }
+
+    const db = await getDb();
+    const userRow = await db.get('SELECT session_id FROM users WHERE id = ?', decoded.id);
+    if (!userRow || userRow.session_id !== decoded.sessionId) {
+      return res.status(401).json({ error: 'Multiple login detected', code: 'SESSION_EXPIRED' });
     }
 
     req.user = decoded;
@@ -292,7 +398,7 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // 'Authorization': `Bearer ${process.env.API_TOKEN || "12345678"}` // If we enable auth on python side
+        'Authorization': `Bearer ${process.env.API_TOKEN || "12345678"}`
       },
       body: JSON.stringify({
         query: message,
@@ -315,10 +421,95 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
+// Support Contact Form API
+app.post('/api/contact', async (req, res) => {
+  try {
+    const { name, email, subject, message, turnstileToken } = req.body;
+
+    const isHuman = await verifyTurnstileToken(turnstileToken, req.ip);
+    if (!isHuman) {
+      return res.status(400).json({ error: 'Security verification failed. Please solve the captcha.' });
+    }
+
+    if (!name || !email || !subject || !message) {
+      return res.status(400).json({ error: 'All fields are required.' });
+    }
+
+    const sanitizedName = sanitizeInput(name);
+    const sanitizedEmail = sanitizeInput(email).toLowerCase();
+    const sanitizedSubject = sanitizeInput(subject);
+    const sanitizedMessage = sanitizeInput(message);
+
+    if (!validateEmail(sanitizedEmail)) {
+      return res.status(400).json({ error: 'Invalid email address format.' });
+    }
+
+    const emailSubject = `📩 [Support Contact Form] ${sanitizedSubject}`;
+    const text = `Support Request Received from Contact Form:
+Name: ${sanitizedName}
+Email: ${sanitizedEmail}
+Subject: ${sanitizedSubject}
+
+Message:
+${sanitizedMessage}`;
+
+    const html = `
+      <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
+        <div style="background: linear-gradient(135deg, #2563eb, #7c3aed); padding: 20px; text-align: center; border-radius: 8px 8px 0 0; color: white;">
+          <h1 style="margin: 0; font-size: 24px; font-weight: bold; letter-spacing: 0.5px;">DiplomaSenior Support</h1>
+          <p style="margin: 5px 0 0; font-size: 14px; opacity: 0.9;">New Support Contact Request Received</p>
+        </div>
+        <div style="padding: 24px; background-color: #ffffff; color: #333333; line-height: 1.6;">
+          <h3 style="margin-top: 0; color: #111827; border-bottom: 1px solid #eeeeee; padding-bottom: 8px;">Sender Information</h3>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px;">
+            <tr>
+              <td style="padding: 6px 0; font-weight: bold; color: #666666; width: 100px;">Name:</td>
+              <td style="padding: 6px 0; color: #111827;">${sanitizedName}</td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; font-weight: bold; color: #666666;">Email:</td>
+              <td style="padding: 6px 0; color: #111827;"><a href="mailto:${sanitizedEmail}" style="color: #2563eb; text-decoration: none;">${sanitizedEmail}</a></td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; font-weight: bold; color: #666666;">Subject:</td>
+              <td style="padding: 6px 0; color: #111827;">${sanitizedSubject}</td>
+            </tr>
+          </table>
+
+          <h3 style="color: #111827; border-bottom: 1px solid #eeeeee; padding-bottom: 8px;">Message Content</h3>
+          <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; font-size: 14px; color: #374151; white-space: pre-wrap;">${sanitizedMessage}</div>
+          
+          <hr style="border: 0; border-top: 1px solid #eeeeee; margin: 24px 0;" />
+          <p style="font-size: 11px; color: #888888; text-align: center; margin-bottom: 0;">This email was automatically generated by the DiplomaSenior Contact Form system.</p>
+        </div>
+      </div>
+    `;
+
+    await sendMail({
+      to: 'info.diplomasenior@gmail.com',
+      subject: emailSubject,
+      text,
+      html,
+      replyTo: sanitizedEmail
+    });
+
+    res.json({ ok: true, message: 'Message sent successfully.' });
+  } catch (error) {
+    console.error('Contact form submission error:', error);
+    res.status(500).json({ error: error.message || 'Failed to send message. Please try again later.' });
+  }
+});
+
 // Endpoint to generate and send OTP via mail (Mocked to Console + returned in response for easy testing)
 app.post('/api/auth/register-send-otp', authLimiter, async (req, res) => {
   try {
-    const { email } = req.body;
+    const { email, turnstileToken } = req.body;
+
+    const isHuman = await verifyTurnstileToken(turnstileToken, req.ip);
+    if (!isHuman) {
+      return res.status(400).json({ error: 'Security verification failed. Please solve the captcha.' });
+    }
+
     if (!email) {
       return res.status(400).json({ error: 'Email is required' });
     }
@@ -488,11 +679,16 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       }
     }
 
+    const sessionId = crypto.randomUUID();
+    await db.run('UPDATE users SET session_id = ? WHERE id = ?', [sessionId, result.lastID]);
+
     const user = {
       id: result.lastID,
       email: sanitizedEmail,
       fullName: sanitizedFullName,
-      mobile: sanitizedMobile
+      mobile: sanitizedMobile,
+      role: 'user',
+      sessionId: sessionId
     };
 
     const token = signToken(user);
@@ -519,7 +715,12 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 
 app.post('/api/auth/login', authLimiter, async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, turnstileToken } = req.body;
+
+    const isHuman = await verifyTurnstileToken(turnstileToken, req.ip);
+    if (!isHuman) {
+      return res.status(400).json({ error: 'Security verification failed. Please solve the captcha.' });
+    }
 
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password required' });
@@ -546,12 +747,66 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
+    // Check if the user is admin -> Enforce OTP verification
+    if (row.role === 'admin') {
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes expiry
+
+      await db.run(
+        'INSERT OR REPLACE INTO email_otps (email, otp, expires_at) VALUES (?, ?, ?)',
+        [row.email, otp, expiresAt]
+      );
+
+      const subject = '🔒 Admin Login Verification Code - DiplomaSenior';
+      const text = `Your Admin verification code is: ${otp}. This code is valid for 5 minutes.`;
+      const html = `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
+          <div style="background: linear-gradient(135deg, #ef4444, #b91c1c); padding: 20px; text-align: center; border-radius: 8px 8px 0 0; color: white;">
+            <h1 style="margin: 0; font-size: 24px; font-weight: bold; letter-spacing: 0.5px;">DiplomaSenior Admin</h1>
+            <p style="margin: 5px 0 0; font-size: 14px; opacity: 0.9;">Secure Administrator Login</p>
+          </div>
+          <div style="padding: 24px; background-color: #ffffff; color: #333333; line-height: 1.6;">
+            <p style="font-size: 16px; margin-top: 0;">An administrator login attempt was initiated.</p>
+            <p style="font-size: 14px; color: #666666;">Please use the following verification code to complete your login:</p>
+            <div style="margin: 24px 0; text-align: center;">
+              <span style="display: inline-block; font-size: 32px; font-weight: bold; color: #dc2626; letter-spacing: 5px; padding: 12px 24px; background-color: #fef2f2; border-radius: 8px; border: 1px dashed #dc2626; font-family: monospace;">${otp}</span>
+            </div>
+            <p style="font-size: 12px; color: #ef4444; font-weight: bold; margin-bottom: 24px;">⚠️ This code is valid for 5 minutes. If you did not initiate this login, please change your password immediately.</p>
+            <hr style="border: 0; border-top: 1px solid #eeeeee; margin: 20px 0;" />
+            <p style="font-size: 11px; color: #888888; text-align: center; margin-bottom: 0;">DiplomaSenior Security Team</p>
+          </div>
+        </div>
+      `;
+
+      let sandboxOtp = null;
+      try {
+        await sendMail({ to: row.email, subject, text, html });
+      } catch (emailError) {
+        console.warn('[SANDBOX] SMTP failed, using local fallback:', emailError.message);
+        if (NODE_ENV !== 'production') {
+          sandboxOtp = otp;
+        }
+      }
+
+      const tempToken = jwt.sign(
+        { id: row.id, email: row.email, purpose: 'admin_otp' },
+        JWT_SECRET,
+        { expiresIn: '5m', issuer: 'diploma-cutoff-api', audience: 'diploma-cutoff-frontend' }
+      );
+
+      return res.json({ requiresOtp: true, tempToken, email: row.email, otp: sandboxOtp });
+    }
+
+    const sessionId = crypto.randomUUID();
+    await db.run('UPDATE users SET session_id = ? WHERE id = ?', [sessionId, row.id]);
+
     const user = {
       id: row.id,
       email: row.email,
       fullName: row.full_name,
       mobile: row.mobile,
-      role: row.role || 'user'
+      role: row.role || 'user',
+      sessionId: sessionId
     };
 
     const token = signToken(user);
@@ -570,6 +825,88 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ error: 'Server error' });
+  }
+});
+
+app.post('/api/auth/verify-admin-otp', authLimiter, async (req, res) => {
+  try {
+    const { tempToken, otp } = req.body;
+    if (!tempToken || !otp) {
+      return res.status(400).json({ error: 'Verification token and OTP are required' });
+    }
+
+    // Verify temp token
+    let decoded;
+    try {
+      decoded = jwt.verify(tempToken, JWT_SECRET, {
+        issuer: 'diploma-cutoff-api',
+        audience: 'diploma-cutoff-frontend'
+      });
+    } catch (err) {
+      return res.status(401).json({ error: 'Verification code expired or invalid session' });
+    }
+
+    if (decoded.purpose !== 'admin_otp') {
+      return res.status(400).json({ error: 'Invalid token purpose' });
+    }
+
+    const db = await getDb();
+    
+    // Check OTP in database
+    const otpRecord = await db.get(
+      'SELECT otp, expires_at FROM email_otps WHERE email = ?',
+      decoded.email
+    );
+
+    if (!otpRecord) {
+      return res.status(400).json({ error: 'Please request a verification code first' });
+    }
+
+    if (otpRecord.otp !== String(otp).trim() || Date.now() > otpRecord.expires_at) {
+      return res.status(400).json({ error: 'Invalid or expired verification code' });
+    }
+
+    // Delete OTP record after successful consumption
+    await db.run('DELETE FROM email_otps WHERE email = ?', decoded.email);
+
+    // Load full user details
+    const row = await db.get(
+      'SELECT id, email, full_name, mobile, role FROM users WHERE id = ?',
+      decoded.id
+    );
+
+    if (!row || row.role !== 'admin') {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const sessionId = crypto.randomUUID();
+    await db.run('UPDATE users SET session_id = ? WHERE id = ?', [sessionId, row.id]);
+
+    const user = {
+      id: row.id,
+      email: row.email,
+      fullName: row.full_name,
+      mobile: row.mobile,
+      role: row.role || 'user',
+      sessionId: sessionId
+    };
+
+    const token = signToken(user);
+
+    // Secure cookie settings
+    res.cookie(COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: NODE_ENV === 'production',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      path: '/',
+      domain: NODE_ENV === 'production' ? process.env.COOKIE_DOMAIN : undefined
+    });
+
+    res.json({ user });
+  } catch (error) {
+    console.error('Verify admin OTP error:', error);
+    res.status(500).json({ error: 'Server error during OTP verification' });
   }
 });
 
@@ -608,8 +945,6 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
     } else if (row.role === 'premium') {
       if (planName === 'Gold' || planName === 'Pro Counseling' || planName === 'Gold Premium') {
         membershipType = 'gold';
-      } else if (planName === 'Platinum' || planName === 'Pro AI') {
-        membershipType = 'platinum';
       } else {
         membershipType = 'silver';
       }
@@ -746,24 +1081,41 @@ app.post('/api/auth/change-password', authMiddleware, async (req, res) => {
   if (!valid) return res.status(401).json({ error: 'Current password is incorrect' });
   const newHash = await bcrypt.hash(newPassword, 12);
   await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [newHash, req.user.id]);
+  await db.run('UPDATE users SET session_id = ? WHERE id = ?', [null, req.user.id]);
   res.json({ ok: true });
 });
 
 // Secure Direct Password Reset via Mail Reset Link (Forgot Password Flow)
 app.post('/api/auth/forgot-password', async (req, res) => {
   try {
-    const { email } = req.body;
+    const { email, turnstileToken } = req.body;
+
+    const isHuman = await verifyTurnstileToken(turnstileToken, req.ip);
+    if (!isHuman) {
+      return res.status(400).json({ error: 'Security verification failed. Please solve the captcha.' });
+    }
+
     if (!email) {
       return res.status(400).json({ error: 'Email is required' });
     }
 
     const sanitizedEmail = sanitizeInput(email).toLowerCase();
+
+    // Check rate limiting (max 3 requests per 2 mins, lock for 30 mins)
+    const rateCheck = checkForgotPasswordRateLimit(sanitizedEmail, req.ip);
+    if (rateCheck.limited) {
+      return res.status(429).json({ error: rateCheck.reason });
+    }
+
+    // Record the attempt
+    recordForgotPasswordAttempt(sanitizedEmail, req.ip);
+
     const db = await getDb();
 
     // Verify user exists
     const userRow = await db.get('SELECT id FROM users WHERE email = ?', sanitizedEmail);
     if (!userRow) {
-      return res.status(404).json({ error: 'This email is not registered with us.' });
+      return res.json({ ok: true, message: 'If the email exists, we will send a reset link.' });
     }
 
     // Generate unique crypto token
@@ -808,11 +1160,11 @@ app.post('/api/auth/forgot-password', async (req, res) => {
 
     try {
       await sendMail({ to: sanitizedEmail, subject, text, html });
-      res.json({ ok: true, message: 'Password reset link sent successfully to your email.' });
+      res.json({ ok: true, message: 'If the email exists, we will send a reset link.' });
     } catch (emailError) {
       console.warn('[SANDBOX] SMTP forgot password failed, using local fallback:', emailError.message);
       if (NODE_ENV !== 'production') {
-        return res.json({ ok: true, message: 'Password reset link generated (sandbox mode)', resetLink });
+        return res.json({ ok: true, message: 'If the email exists, we will send a reset link. (sandbox mode)', resetLink });
       }
       throw emailError;
     }
@@ -856,6 +1208,7 @@ app.post('/api/auth/reset', async (req, res) => {
     // Hash and update the password
     const passwordHash = await bcrypt.hash(password, 12);
     await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, resetRecord.user_id]);
+    await db.run('UPDATE users SET session_id = ? WHERE id = ?', [null, resetRecord.user_id]);
 
     // Clean up used token
     await db.run('DELETE FROM password_resets WHERE token = ?', token);
@@ -1007,11 +1360,82 @@ app.post('/api/admin/upload', authMiddleware, adminMiddleware, async (req, res) 
   }
 });
 
-app.post('/api/chat', async (req, res) => {
+function getLocalDateString() {
+  try {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  } catch (e) {
+    return new Date().toISOString().split('T')[0];
+  }
+}
+
+async function getUserMembershipType(userId, db) {
+  const row = await db.get('SELECT role FROM users WHERE id = ?', userId);
+  if (!row) return 'free';
+  if (row.role === 'admin') return 'gold';
+  if (row.role === 'premium') {
+    const payments = await db.all("SELECT plan_name, status, created_at FROM payments WHERE user_id = ?", userId);
+    if (payments && payments.length > 0) {
+      const completed = payments.filter(p => p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null);
+      if (completed.length > 0) {
+        completed.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        const planName = completed[0].plan_name || '';
+        if (planName === 'Gold' || planName === 'Pro Counseling' || planName === 'Gold Premium') {
+          return 'gold';
+        }
+      }
+    }
+    return 'silver';
+  }
+  return 'free';
+}
+
+app.get('/api/chat/status', authMiddleware, async (req, res) => {
+  try {
+    const db = await getDb();
+    const membershipType = await getUserMembershipType(req.user.id, db);
+    const today = getLocalDateString();
+    const record = await db.get('SELECT count FROM daily_chat_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
+    const chatsSent = record ? record.count : 0;
+
+    let limit = 0;
+    if (membershipType === 'gold') {
+      limit = 'unlimited';
+    } else if (membershipType === 'silver') {
+      limit = 60;
+    }
+
+    res.json({
+      membershipType,
+      chatsSent,
+      limit,
+      chatsLeft: limit === 'unlimited' ? 'unlimited' : Math.max(0, limit - chatsSent)
+    });
+  } catch (error) {
+    console.error('Error fetching chat status:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+app.post('/api/chat', authMiddleware, async (req, res) => {
   try {
     const { message, history } = req.body;
     if (!message) {
       return res.status(400).json({ error: 'Message is required' });
+    }
+
+    const db = await getDb();
+    const membershipType = await getUserMembershipType(req.user.id, db);
+
+    if (membershipType === 'free') {
+      return res.status(403).json({ error: 'AI Assistant chat is a premium feature. Please upgrade your plan.' });
+    }
+
+    const today = getLocalDateString();
+    const record = await db.get('SELECT count FROM daily_chat_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
+    const chatsSent = record ? record.count : 0;
+
+    if (membershipType === 'silver' && chatsSent >= 60) {
+      return res.status(403).json({ error: 'Daily chat limit reached (60 chats/day). Upgrade to Gold for unlimited chats!' });
     }
 
     const hfBaseUrl = process.env.AI_BACKEND_URL || 'https://puneri-diplomasenior.hf.space';
@@ -1031,6 +1455,18 @@ app.post('/api/chat', async (req, res) => {
       const errorText = await response.text();
       console.error('Hugging Face error response:', errorText);
       throw new Error(`Hugging Face Space returned status ${response.status}`);
+    }
+
+    if (record) {
+      await db.run(
+        'UPDATE daily_chat_counts SET count = ? WHERE user_id = ? AND date = ?',
+        [chatsSent + 1, req.user.id, today]
+      );
+    } else {
+      await db.run(
+        'INSERT INTO daily_chat_counts (user_id, date, count) VALUES (?, ?, ?)',
+        [req.user.id, today, 1]
+      );
     }
 
     const data = await response.json();
@@ -1221,8 +1657,6 @@ app.get('/api/admin/users', authMiddleware, adminMiddleware, async (req, res) =>
       } else if (u.role === 'premium') {
         if (planName === 'Gold' || planName === 'Pro Counseling' || planName === 'Gold Premium') {
           membershipType = 'gold';
-        } else if (planName === 'Platinum' || planName === 'Pro AI') {
-          membershipType = 'platinum';
         } else {
           membershipType = 'silver';
         }
@@ -1330,7 +1764,7 @@ app.post('/api/admin/alert', authMiddleware, adminMiddleware, async (req, res) =
     if (targetGroup === 'normal') {
       const rows = await db.all("SELECT email FROM users WHERE role != 'admin'");
       emails = rows.map(r => r.email);
-    } else if (['subscription', 'silver', 'gold', 'platinum'].includes(targetGroup)) {
+    } else if (['subscription', 'silver', 'gold'].includes(targetGroup)) {
       const users = await db.all("SELECT id, email, role FROM users WHERE role != 'admin'");
       const payments = await db.all("SELECT user_id, plan_name, status, created_at FROM payments");
       
@@ -1352,8 +1786,6 @@ app.post('/api/admin/alert', authMiddleware, adminMiddleware, async (req, res) =
         let plan = 'silver';
         if (planName === 'Gold' || planName === 'Pro Counseling' || planName === 'Gold Premium') {
           plan = 'gold';
-        } else if (planName === 'Platinum' || planName === 'Pro AI') {
-          plan = 'platinum';
         }
 
         if (targetGroup === 'subscription') return true;
@@ -1534,11 +1966,9 @@ app.post('/api/admin/upgrade-student', authMiddleware, adminMiddleware, async (r
     const planPrices = {
       'Free': 0,
       'Starter': 149,
-      'Pro AI': 549,
-      'Pro Counseling': 1049,
+      'Pro Counseling': 549,
       'Silver': 149,
-      'Platinum': 549,
-      'Gold': 1049
+      'Gold': 549
     };
 
     const newPrice = planPrices[planType];
@@ -1643,7 +2073,7 @@ app.post('/api/admin/delete-admin', authMiddleware, adminMiddleware, async (req,
     if (!admin) {
       return res.status(404).json({ error: 'Admin not found' });
     }
-    if (admin.email === 'admin@diplomacutoff.com') {
+    if (admin.email === 'landgeshubham1834@gmail.com') {
       return res.status(400).json({ error: 'Cannot delete the primary system admin' });
     }
     await db.run('DELETE FROM users WHERE id = ?', adminId);
@@ -1658,5 +2088,5 @@ console.log(`Attempting to bind to port ${PORT}...`);
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`API running on http://localhost:${PORT}`);
 });
-
+// Triggered reload after port release
 

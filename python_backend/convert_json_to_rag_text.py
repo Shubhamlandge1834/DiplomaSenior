@@ -7,6 +7,7 @@ def main():
     
     final_json_path = os.path.join(src_data_dir, 'final_json.json')
     seat_matrix_path = os.path.join(src_data_dir, 'seat_matrix.json')
+    college_details_path = os.path.join(src_data_dir, 'college_details.json')
     output_dir = os.path.join(base_dir, 'knowledgebase')
     output_path = os.path.join(output_dir, 'college_data.txt')
 
@@ -27,6 +28,39 @@ def main():
         print(f"Error loading seat_matrix.json: {e}")
         return
 
+    try:
+        with open(college_details_path, 'r', encoding='utf-8') as f:
+            college_details = json.load(f)
+        print(f"Loaded {len(college_details)} college details records.")
+    except Exception as e:
+        print(f"Error loading college_details.json: {e}")
+        college_details = {}
+
+    import re
+
+    def clean_course(name):
+        if not name:
+            return ""
+        name = name.lower()
+        name = name.replace("engg", "engineering")
+        name = name.replace("tech", "technology")
+        name = re.sub(r"\b(science|and|or|of|in|to)\b", "", name)
+        name = re.sub(r"[^a-z0-9]", "", name)
+        return name
+
+    # Build final_map: (college_code, clean_course_name) -> choice_code
+    final_map = {}
+    for item in final_json:
+        name = item.get("college_name", "")
+        cc = item.get("choice_code", "")
+        course = item.get("course_name", "")
+        if name and cc and course:
+            match = re.match(r"^(\d+)", name)
+            if match:
+                code = match.group(1)
+                clean_name = clean_course(course)
+                final_map[(code, clean_name)] = cc
+
     print("Grouping records by choice code...")
     colleges_info = {}
 
@@ -35,16 +69,55 @@ def main():
         cc = item.get("choiceCode") or item.get("choice_code", "")
         if not cc:
             continue
-        colleges_info[cc] = {
-            "college_name": item.get("instituteName") or item.get("college_name") or item.get("institute_name", "Unknown"),
-            "course_name": item.get("courseName") or item.get("course_name", "Unknown"),
-            "status": item.get("status") or item.get("institute_type", "Unknown"),
-            "seats": item.get("seatMatrix") or item.get("categories") or item.get("seats", {}),
-            "ews_seats": item.get("ews", {}).get("total", 0) if isinstance(item.get("ews"), dict) else 0,
-            "pwd_seats": item.get("pwd", {}).get("totalSeats", 0) if isinstance(item.get("pwd"), dict) else 0,
-            "def_seats": item.get("def", {}).get("totalSeats", 0) if isinstance(item.get("def"), dict) else 0,
-            "cutoffs": []
-        }
+        
+        inst_code = item.get("instituteCode", "")
+        course_name = item.get("courseName") or item.get("course_name", "Unknown")
+        
+        # Normalize institute code
+        norm_inst = inst_code
+        if len(inst_code) == 5 and inst_code.startswith("1"):
+            norm_inst = inst_code[1:]
+            
+        clean_sm_course = clean_course(course_name)
+        
+        # Map to final choice code if possible
+        canonical_cc = final_map.get((norm_inst, clean_sm_course))
+        if canonical_cc:
+            cc = canonical_cc
+        else:
+            # Fallback normalization: remove leading 1 if choice code starts with 1 and is 10 digits
+            if len(cc) == 10 and cc.startswith("1"):
+                cc = cc[1:]
+            elif len(cc) == 5 and cc.startswith("1"):
+                cc = cc[1:]
+
+        # If already added, merge seats info
+        if cc in colleges_info:
+            colleges_info[cc]["seats"] = item.get("seatMatrix") or item.get("categories") or item.get("seats", {})
+            colleges_info[cc]["vacant_seats"] = item.get("vacantSeatsWithinSI") or item.get("vacant_seats", 0)
+            colleges_info[cc]["lateral_entry"] = item.get("lateralEntry") or item.get("lateral_entry", 0)
+            colleges_info[cc]["orphan_seats"] = item.get("orphan") or item.get("orphan_seats", 0)
+            colleges_info[cc]["non_minority_seats"] = item.get("nonMinoritySeats") or item.get("non_minority_seats", 0)
+            colleges_info[cc]["minority_seats"] = item.get("minoritySeats") or item.get("minority_seats", 0)
+            colleges_info[cc]["pwd_details"] = item.get("pwd", {})
+            colleges_info[cc]["def_details"] = item.get("def", {})
+            colleges_info[cc]["ews_details"] = item.get("ews", {})
+        else:
+            colleges_info[cc] = {
+                "college_name": item.get("instituteName") or item.get("college_name") or item.get("institute_name", "Unknown"),
+                "course_name": course_name,
+                "status": item.get("status") or item.get("institute_type", "Unknown"),
+                "seats": item.get("seatMatrix") or item.get("categories") or item.get("seats", {}),
+                "vacant_seats": item.get("vacantSeatsWithinSI") or item.get("vacant_seats", 0),
+                "lateral_entry": item.get("lateralEntry") or item.get("lateral_entry", 0),
+                "orphan_seats": item.get("orphan") or item.get("orphan_seats", 0),
+                "non_minority_seats": item.get("nonMinoritySeats") or item.get("non_minority_seats", 0),
+                "minority_seats": item.get("minoritySeats") or item.get("minority_seats", 0),
+                "pwd_details": item.get("pwd", {}),
+                "def_details": item.get("def", {}),
+                "ews_details": item.get("ews", {}),
+                "cutoffs": []
+            }
 
     # Load Cutoffs
     for item in final_json:
@@ -58,9 +131,14 @@ def main():
                 "course_name": item.get("course_name", "Unknown"),
                 "status": "Unknown",
                 "seats": {},
-                "ews_seats": 0,
-                "pwd_seats": 0,
-                "def_seats": 0,
+                "vacant_seats": 0,
+                "lateral_entry": 0,
+                "orphan_seats": 0,
+                "non_minority_seats": 0,
+                "minority_seats": 0,
+                "pwd_details": {},
+                "def_details": {},
+                "ews_details": {},
                 "cutoffs": []
             }
         colleges_info[cc]["cutoffs"].append(item)
@@ -71,27 +149,85 @@ def main():
     
     text_blocks = []
     
+    # 1. Course-specific blocks including cutoff, seat matrix and matching college details
     for cc, info in colleges_info.items():
         block = f"College: {info['college_name']}\nCourse: {info['course_name']}\nChoice Code: {cc}\nStatus: {info['status']}\n"
         
-        # Format seats
+        # Merge college_details if code matches (first 4 digits of choice code)
+        college_code = cc[:4] if len(cc) >= 4 else ""
+        details = college_details.get(college_code, {})
+        if details:
+            if details.get("description"):
+                block += f"Description: {details['description']}\n"
+            if details.get("rating"):
+                block += f"Rating: {details['rating']}/5\n"
+            
+            placement = details.get("placement", {})
+            if placement:
+                block += f"Placement Highest Package: {placement.get('highest_package', 'N/A')}\n"
+                block += f"Placement Average Package: {placement.get('average_package', 'N/A')}\n"
+                block += f"Placement Success Rate: {placement.get('success_rate', 'N/A')}\n"
+                top_rec = placement.get("top_recruiters", [])
+                if top_rec:
+                    block += f"Top Recruiters: {', '.join(top_rec)}\n"
+            
+            fees = details.get("fees", {})
+            if fees:
+                block += f"Average Fee: {fees.get('average', 'N/A')}\n"
+                ranges = fees.get("ranges", [])
+                if ranges:
+                    ranges_str = ", ".join([f"{r.get('course', 'All')}: {r.get('fee', 'N/A')}" for r in ranges])
+                    block += f"Fee Structure Category/Course Ranges: {ranges_str}\n"
+
+            websites = details.get("websites", [])
+            if websites:
+                links = []
+                for web in websites:
+                    links.append(f"{web.get('label', 'Link')}: {web.get('url', '')}")
+                block += f"College Websites/Resources: {', '.join(links)}\n"
+        
+        # Format general seat details
+        block += f"Vacant Seats Within SI: {info.get('vacant_seats', 0)}\n"
+        block += f"Lateral Entry Seats: {info.get('lateral_entry', 0)}\n"
+        block += f"Orphan Seats: {info.get('orphan_seats', 0)}\n"
+        block += f"Non-Minority Seats: {info.get('non_minority_seats', 0)}\n"
+        block += f"Minority Seats: {info.get('minority_seats', 0)}\n"
+
+        # Format seats category split
         seats = info['seats']
         if seats:
             seat_parts = []
-            for cat, details in seats.items():
-                if isinstance(details, dict):
-                    seat_parts.append(f"{cat} (G:{details.get('G',0)}, L:{details.get('L',0)})")
+            for cat, details_val in seats.items():
+                if isinstance(details_val, dict):
+                    seat_parts.append(f"{cat} (G:{details_val.get('G',0)}, L:{details_val.get('L',0)})")
                 else:
-                    seat_parts.append(f"{cat}: {details}")
+                    seat_parts.append(f"{cat}: {details_val}")
             block += f"Seat Matrix: {', '.join(seat_parts)}\n"
             
-        # Format EWS, PWD, DEF seats if present
-        if info.get("ews_seats"):
-            block += f"EWS Seats: {info['ews_seats']}\n"
-        if info.get("pwd_seats"):
-            block += f"PWD Seats: {info['pwd_seats']}\n"
-        if info.get("def_seats"):
-            block += f"DEF Seats: {info['def_seats']}\n"
+        # PWD detailed formatting
+        pwd_det = info.get("pwd_details", {})
+        if pwd_det and pwd_det.get("totalSeats"):
+            pwd_parts = []
+            for pwd_cat, pwd_val in pwd_det.get("categoryData", {}).items():
+                if pwd_val:
+                    pwd_parts.append(f"{pwd_cat}: {pwd_val}")
+            pwd_str = f" (Categories -> {', '.join(pwd_parts)})" if pwd_parts else ""
+            block += f"PWD Seats: {pwd_det.get('totalSeats', 0)}{pwd_str}\n"
+            
+        # DEF detailed formatting
+        def_det = info.get("def_details", {})
+        if def_det and def_det.get("totalSeats"):
+            def_parts = []
+            for def_cat, def_val in def_det.get("categoryData", {}).items():
+                if def_val:
+                    def_parts.append(f"{def_cat}: {def_val}")
+            def_str = f" (Categories -> {', '.join(def_parts)})" if def_parts else ""
+            block += f"DEF Seats: {def_det.get('totalSeats', 0)}{def_str}\n"
+            
+        # EWS detailed formatting
+        ews_det = info.get("ews_details", {})
+        if ews_det and ews_det.get("total"):
+            block += f"EWS Total Seats: {ews_det.get('total', 0)} (Calculated: {ews_det.get('calculatedEWS', 0)}, Carry Forward: {ews_det.get('carryForward', 0)})\n"
             
         # Format cutoffs
         cutoffs = info['cutoffs']
@@ -115,6 +251,87 @@ def main():
                 block += f"Cutoffs ({sy_key}): {', '.join(details_list)}\n"
                 
         text_blocks.append(block)
+
+    # 2. General college-level blocks
+    print("Generating general college info blocks...")
+    for code, details in college_details.items():
+        name = ""
+        # Find college name from colleges_info if possible
+        for cc, info in colleges_info.items():
+            if cc.startswith(code):
+                name = info["college_name"]
+                break
+        if not name:
+            name = f"College Code {code}"
+            
+        gen_block = f"College: {name}\nCollege Code: {code}\n"
+        if details.get("description"):
+            gen_block += f"Description: {details['description']}\n"
+        if details.get("rating"):
+            gen_block += f"Rating: {details['rating']}/5\n"
+        
+        placement = details.get("placement", {})
+        if placement:
+            gen_block += f"Placement Highest Package: {placement.get('highest_package', 'N/A')}\n"
+            gen_block += f"Placement Average Package: {placement.get('average_package', 'N/A')}\n"
+            gen_block += f"Placement Success Rate: {placement.get('success_rate', 'N/A')}\n"
+            top_rec = placement.get("top_recruiters", [])
+            if top_rec:
+                gen_block += f"Top Recruiters: {', '.join(top_rec)}\n"
+        
+        fees = details.get("fees", {})
+        if fees:
+            gen_block += f"Average Fee: {fees.get('average', 'N/A')}\n"
+            ranges = fees.get("ranges", [])
+            if ranges:
+                ranges_str = ", ".join([f"{r.get('course', 'All')}: {r.get('fee', 'N/A')}" for r in ranges])
+                gen_block += f"Fee Structure Category/Course Ranges: {ranges_str}\n"
+
+        websites = details.get("websites", [])
+        if websites:
+            links = []
+            for web in websites:
+                links.append(f"{web.get('label', 'Link')}: {web.get('url', '')}")
+            gen_block += f"College Websites/Resources: {', '.join(links)}\n"
+            
+        # Collect all branches/courses for this college to build a summary
+        college_courses = []
+        for cc, info in colleges_info.items():
+            if cc.startswith(code):
+                # Format seats category summary
+                seats = info.get('seats', {})
+                seat_summary = []
+                if seats:
+                    for cat, details_val in seats.items():
+                        if isinstance(details_val, dict):
+                            g_val = details_val.get('G', 0)
+                            l_val = details_val.get('L', 0)
+                            seat_summary.append(f"{cat}: G{g_val} L{l_val}")
+                        else:
+                            seat_summary.append(f"{cat}: {details_val}")
+                seat_str = ", ".join(seat_summary)
+                
+                # Format cutoffs summary
+                cutoffs = info.get('cutoffs', [])
+                cutoff_summary = []
+                if cutoffs:
+                    for c in cutoffs:
+                        if c.get('year') == '2023-24' and c.get('stage') == 'Stage-I':
+                            cutoff_summary.append(f"{c.get('category')}: {c.get('percent')}%")
+                cutoff_str = ", ".join(cutoff_summary)
+                
+                course_info = f"- {info['course_name']} (Choice Code: {cc}): Vacant: {info.get('vacant_seats', 0)}, Lateral: {info.get('lateral_entry', 0)}"
+                if seat_str:
+                    course_info += f", Seat Matrix -> {seat_str}"
+                if cutoff_str:
+                    course_info += f", Cutoffs -> {cutoff_str}"
+                
+                college_courses.append(course_info)
+                
+        if college_courses:
+            gen_block += "Departments Offered (including Choice Codes, Seats, Category Seat Matrix, and Cutoffs):\n" + "\n".join(college_courses) + "\n"
+            
+        text_blocks.append(gen_block)
 
     print("Writing to text file...")
     with open(output_path, 'w', encoding='utf-8') as f:

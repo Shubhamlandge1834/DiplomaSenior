@@ -89,9 +89,11 @@ export default function CollegeOptionsGenerator() {
   const [availableCities, setAvailableCities] = useState([]);
   const [availableCourses, setAvailableCourses] = useState([]);
 
-  const isPremium = user?.isPremium || profile?.is_premium;
+  const isPremium = !!user && (user.membershipType === 'silver' || user.membershipType === 'gold');
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
+  const [showMobileTip, setShowMobileTip] = useState(true);
+  const [desktopActiveTab, setDesktopActiveTab] = useState(3);
 
   useEffect(() => {
     const init = async () => {
@@ -535,111 +537,111 @@ export default function CollegeOptionsGenerator() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-extrabold text-gray-900 mb-2">Generate Your Option Form</h1>
-          <p className="text-gray-600">Get personalized college recommendations based on your marks and preferences (2024-25 dataset)</p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Panel - Controls */}
-          <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
-            <h2 className="text-xl font-bold mb-4 text-gray-900">Your Profile</h2>
-
-            {/* Read-only profile info */}
-            <div className="space-y-3 mb-6">
-              <div>
-                <div className="text-xs text-gray-500 mb-1">Category</div>
-                <div className="px-3 py-2 bg-gray-50 rounded-lg border border-gray-200 text-gray-800 font-medium">
-                  {loading ? 'Loading...' : (profile?.category || 'Login to set')}
-                </div>
+        {/* ========================================================================= */}
+        {/* MOBILE VIEW (Visible on mobile, hidden on desktop/tablet) */}
+        {/* ========================================================================= */}
+        <div className="block md:hidden">
+          {showMobileTip && (
+            <div className="mb-6 bg-gradient-to-r from-amber-50 to-amber-100 border border-amber-200 rounded-xl p-4 flex items-center justify-between gap-3 shadow-sm">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">💡</span>
+                <p className="text-sm font-semibold text-amber-800">
+                  Use Desktop or Desktop mode for better selection.
+                </p>
               </div>
-              <div>
-                <div className="text-xs text-gray-500 mb-1">Marks</div>
-                <div className="px-3 py-2 bg-gray-50 rounded-lg border border-gray-200 text-gray-800 font-medium">
-                  {loading ? 'Loading...' : (profile?.percentage ? `${profile.percentage}%` : (profile ? `${profile?.obtained_marks}/${profile?.total_marks}` : 'Login to set'))}
-                </div>
-              </div>
-            </div>
-
-            <h2 className="text-xl font-bold mb-4 text-gray-900">Preferences</h2>
-
-            {/* City/District Selection */}
-            <div className="mb-6">
-              <div className="text-sm font-semibold text-gray-900 mb-2">Preferred Districts (Rank by priority)</div>
-              <PrioritySelector
-                options={availableCities}
-                selected={selectedCities}
-                onChange={setSelectedCities}
-                placeholder="Search and add districts..."
-                disabled={loading}
-                maxItems={10}
-              />
-            </div>
-
-            {/* Course/Department Selection */}
-            <div className="mb-6">
-              <div className="text-sm font-semibold text-gray-900 mb-2">Preferred Departments (Rank by priority)</div>
-              <PrioritySelector
-                options={availableCourses}
-                selected={selectedCourses}
-                onChange={setSelectedCourses}
-                placeholder="Search and add departments..."
-                disabled={loading}
-                maxItems={10}
-              />
-            </div>
-
-            {/* Priority Mode Selector */}
-            <div className="mb-6">
-              <div className="text-sm font-semibold text-gray-900 mb-2">Sort Priority Mode</div>
-              <select
-                value={priorityMode}
-                onChange={(e) => setPriorityMode(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white"
+              <button 
+                type="button" 
+                onClick={() => setShowMobileTip(false)}
+                className="text-amber-600 hover:text-amber-850 font-bold text-xl px-2 focus:outline-none"
               >
-                <option value="district">District-wise Priority (District first, then Department)</option>
-                <option value="course">Department-wise Priority (Department first, then District)</option>
-                <option value="mix">Mix Priority (Sorted by Marks Descending)</option>
-              </select>
-              <p className="text-[11px] text-gray-500 mt-1">
-                Choose whether you want to prioritize your preferred districts, preferred departments, or simply sort by last year's cutoff marks (descending).
-              </p>
+                &times;
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-6">
+            {/* Mobile Controls */}
+            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
+              <h2 className="text-xl font-bold mb-4 text-gray-900">Your Profile</h2>
+              <div className="space-y-3 mb-6">
+                <div>
+                  <div className="text-xs text-gray-500 mb-1">Category</div>
+                  <div className="px-3 py-2 bg-gray-50 rounded-lg border border-gray-200 text-gray-800 font-medium">
+                    {loading ? 'Loading...' : (profile?.category || 'Login to set')}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-gray-500 mb-1">Marks</div>
+                  <div className="px-3 py-2 bg-gray-50 rounded-lg border border-gray-200 text-gray-800 font-medium">
+                    {loading ? 'Loading...' : (profile?.percentage ? `${profile.percentage}%` : (profile ? `${profile?.obtained_marks}/${profile?.total_marks}` : 'Login to set'))}
+                  </div>
+                </div>
+              </div>
+
+              <h2 className="text-xl font-bold mb-4 text-gray-900">Preferences</h2>
+              <div className="mb-6">
+                <div className="text-sm font-semibold text-gray-900 mb-2">Preferred Districts (Rank by priority)</div>
+                <PrioritySelector
+                  options={availableCities}
+                  selected={selectedCities}
+                  onChange={setSelectedCities}
+                  placeholder="Search and add districts..."
+                  disabled={loading}
+                  maxItems={10}
+                />
+              </div>
+
+              <div className="mb-6">
+                <div className="text-sm font-semibold text-gray-900 mb-2">Preferred Departments (Rank by priority)</div>
+                <PrioritySelector
+                  options={availableCourses}
+                  selected={selectedCourses}
+                  onChange={setSelectedCourses}
+                  placeholder="Search and add departments..."
+                  disabled={loading}
+                  maxItems={10}
+                />
+              </div>
+
+              <div className="mb-6">
+                <div className="text-sm font-semibold text-gray-900 mb-2">Sort Priority Mode</div>
+                <select
+                  value={priorityMode}
+                  onChange={(e) => setPriorityMode(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white"
+                >
+                  <option value="district">District-wise Priority (District first, then Department)</option>
+                  <option value="course">Department-wise Priority (Department first, then District)</option>
+                  <option value="mix">Mix Priority (Sorted by Marks Descending)</option>
+                </select>
+              </div>
+
+              <button
+                onClick={generateOptions}
+                disabled={isGenerating}
+                className={`w-full px-4 py-3 rounded-xl text-white font-bold transition-all shadow-md hover:shadow-lg ${isGenerating
+                  ? 'bg-gray-400 cursor-not-allowed'
+                  : 'bg-blue-600 hover:bg-blue-700 active:scale-95'
+                  }`}
+              >
+                {isGenerating ? 'Generating...' : 'Generate Option Form'}
+              </button>
             </div>
 
-            <button
-              onClick={generateOptions}
-              disabled={isGenerating}
-              className={`w-full px-4 py-3 rounded-xl text-white font-bold transition-all shadow-md hover:shadow-lg ${isGenerating
-                ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-blue-600 hover:bg-blue-700 active:scale-95'
-                }`}
-            >
-              {isGenerating ? 'Generating...' : 'Generate Option Form'}
-            </button>
-          </div>
-
-          {/* Right Panel - Results */}
-          <div className="lg:col-span-2">
+            {/* Mobile Results */}
             <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
               <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <h2 className="text-xl font-bold text-gray-900">Your Option Form</h2>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {hasGenerated && options.length > 0 && (
-                    <button
-                      onClick={downloadPdf}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 active:scale-95"
-                    >
-                      📥 Download Option List
-                    </button>
-                  )}
-                  {hasGenerated && (
-                    <span className="text-xs px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium">
-                      Sorted by: {
-                        priorityMode === 'district' ? 'District Priority' :
-                        priorityMode === 'course' ? 'Department Priority' :
-                        'Mix Priority'
-                      }
-                    </span>
-                  )}
-                </div>
+                {hasGenerated && options.length > 0 && (
+                  <button
+                    onClick={downloadPdf}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 active:scale-95"
+                  >
+                    📥 Download Option List
+                  </button>
+                )}
               </div>
 
               {!hasGenerated ? (
@@ -652,7 +654,7 @@ export default function CollegeOptionsGenerator() {
                 </div>
               ) : (
                 <div className="relative">
-                  <div className="overflow-hidden rounded-xl border border-gray-100">
+                  <div className="overflow-x-auto rounded-xl border border-gray-100">
                     <table className="w-full text-sm">
                       <thead className="bg-gray-50">
                         <tr>
@@ -664,62 +666,39 @@ export default function CollegeOptionsGenerator() {
                         </tr>
                       </thead>
                       <tbody>
-                        {(() => {
-                          const currentOptions = isPremium
-                            ? options.slice((currentPage - 1) * 10, currentPage * 10)
-                            : options.slice(0, 3);
-
-                          return currentOptions.map((option, idx) => {
-                            const serialNo = isPremium
-                              ? ((currentPage - 1) * 10 + idx + 1)
-                              : (idx + 1);
-
-                            return (
-                              <tr key={idx} className={`border-t border-gray-100 ${!isPremium && idx >= 3 ? 'blur-sm' : ''}`}>
-                                <td className="px-4 py-3 text-gray-500 font-semibold">{serialNo}</td>
-                                <td className="px-4 py-3 text-gray-900 font-mono">{option.choice_code}</td>
-                                <td className="px-4 py-3 text-gray-900">{option.college_name}</td>
-                                <td className="px-4 py-3 text-gray-700">{option.department_name}</td>
-                                <td className="px-4 py-3 text-gray-700">{option.city}</td>
-                              </tr>
-                            );
-                          });
-                        })()}
+                        {(isPremium ? options.slice((currentPage - 1) * 10, currentPage * 10) : options.slice(0, 3)).map((option, idx) => (
+                          <tr key={idx} className="border-t border-gray-100">
+                            <td className="px-4 py-3 text-gray-500 font-semibold">{isPremium ? ((currentPage - 1) * 10 + idx + 1) : (idx + 1)}</td>
+                            <td className="px-4 py-3 text-gray-900 font-mono">{option.choice_code}</td>
+                            <td className="px-4 py-3 text-gray-900">{option.college_name}</td>
+                            <td className="px-4 py-3 text-gray-700">{option.department_name}</td>
+                            <td className="px-4 py-3 text-gray-700">{option.city}</td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
 
-                  {/* Pagination Controls */}
                   {isPremium && options.length > 10 && (
                     <div className="flex items-center justify-between mt-4 px-1 py-3 border-t border-gray-150 flex-wrap gap-2">
                       <div className="text-xs text-gray-500">
-                        Showing <span className="font-semibold">{(currentPage - 1) * 10 + 1}</span> to{' '}
-                        <span className="font-semibold">{Math.min(currentPage * 10, options.length)}</span> of{' '}
-                        <span className="font-semibold">{options.length}</span> results
+                        Showing <strong>{(currentPage - 1) * 10 + 1}</strong> to{' '}
+                        <strong>{Math.min(currentPage * 10, options.length)}</strong> of{' '}
+                        <strong>{options.length}</strong> results
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                           disabled={currentPage === 1}
-                          className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
-                            currentPage === 1
-                              ? 'bg-gray-50 text-gray-400 border-gray-200 cursor-not-allowed'
-                              : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:scale-95'
-                          }`}
+                          className="px-3 py-1.5 text-xs font-semibold rounded-lg border bg-white text-gray-700 border-gray-300"
                         >
                           Previous
                         </button>
-                        <span className="text-xs text-gray-600 font-medium">
-                          Page {currentPage} of {Math.ceil(options.length / 10)}
-                        </span>
+                        <span className="text-xs text-gray-600 font-medium">Page {currentPage} of {Math.ceil(options.length / 10)}</span>
                         <button
                           onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(options.length / 10)))}
                           disabled={currentPage === Math.ceil(options.length / 10)}
-                          className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
-                            currentPage === Math.ceil(options.length / 10)
-                              ? 'bg-gray-50 text-gray-400 border-gray-200 cursor-not-allowed'
-                              : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:scale-95'
-                          }`}
+                          className="px-3 py-1.5 text-xs font-semibold rounded-lg border bg-white text-gray-700 border-gray-300"
                         >
                           Next
                         </button>
@@ -730,11 +709,7 @@ export default function CollegeOptionsGenerator() {
                   {!isPremium && options.length > 3 && (
                     <div className="mt-6 p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-center">
                       <div className="font-semibold mb-2">🔒 Unlock Full Results</div>
-                      <div className="text-sm mb-3">Upgrade to Premium to view all {options.length} options</div>
-                      <button
-                        onClick={() => navigate('/subscription')}
-                        className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold transition-all shadow-md hover:shadow-lg animate-pulse"
-                      >
+                      <button onClick={() => navigate('/subscription')} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold transition-all shadow-md">
                         Get Premium Access
                       </button>
                     </div>
@@ -744,35 +719,530 @@ export default function CollegeOptionsGenerator() {
             </div>
           </div>
         </div>
+
+        {/* ========================================================================= */}
+        {/* DESKTOP VIEW (Visible on desktop/tablet, hidden on mobile) */}
+        {/* ========================================================================= */}
+        <div className="hidden md:block">
+          {/* Top Row with 5 numbered boxes */}
+          <div className="grid grid-cols-5 gap-4 mb-8">
+            {/* Step 1: Category (Frozen) */}
+            <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
+              <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">1. Category</div>
+              <div className="text-sm font-semibold text-gray-500 truncate">
+                {loading ? 'Loading...' : (profile?.category || 'Not logged in')}
+              </div>
+              <div className="w-7 h-7 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-xs font-extrabold mx-auto mt-2">
+                1
+              </div>
+            </div>
+
+            {/* Step 2: Marks (Frozen) */}
+            <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
+              <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">2. Marks</div>
+              <div className="text-sm font-semibold text-gray-500 truncate">
+                {loading ? 'Loading...' : (profile?.percentage ? `${profile.percentage}%` : (profile ? `${profile?.obtained_marks}/${profile?.total_marks}` : 'Not logged in'))}
+              </div>
+              <div className="w-7 h-7 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-xs font-extrabold mx-auto mt-2">
+                2
+              </div>
+            </div>
+
+            {/* Step 3: Preferred Districts */}
+            <button
+              onClick={() => setDesktopActiveTab(3)}
+              className={`border rounded-xl p-4 text-center transition-all ${
+                desktopActiveTab === 3
+                  ? 'border-blue-500 bg-blue-50/30 ring-2 ring-blue-100'
+                  : 'border-gray-200 bg-white hover:border-blue-300'
+              }`}
+            >
+              <div className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">3. Districts</div>
+              <div className="text-sm font-semibold text-blue-600">
+                {selectedCities.length > 0 ? `${selectedCities.length} Selected` : 'Select Districts'}
+              </div>
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold mx-auto mt-2 transition-all ${
+                desktopActiveTab === 3
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-white border-2 border-blue-600 text-blue-600'
+              }`}>
+                3
+              </div>
+            </button>
+
+            {/* Step 4: Preferred Departments */}
+            <button
+              onClick={() => setDesktopActiveTab(4)}
+              className={`border rounded-xl p-4 text-center transition-all ${
+                desktopActiveTab === 4
+                  ? 'border-blue-500 bg-blue-50/30 ring-2 ring-blue-100'
+                  : 'border-gray-200 bg-white hover:border-blue-300'
+              }`}
+            >
+              <div className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">4. Departments</div>
+              <div className="text-sm font-semibold text-blue-600">
+                {selectedCourses.length > 0 ? `${selectedCourses.length} Selected` : 'Select Courses'}
+              </div>
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold mx-auto mt-2 transition-all ${
+                desktopActiveTab === 4
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-white border-2 border-blue-600 text-blue-600'
+              }`}>
+                4
+              </div>
+            </button>
+
+            {/* Step 5: Priority Mode */}
+            <button
+              onClick={() => setDesktopActiveTab(5)}
+              className={`border rounded-xl p-4 text-center transition-all ${
+                desktopActiveTab === 5
+                  ? 'border-blue-500 bg-blue-50/30 ring-2 ring-blue-100'
+                  : 'border-gray-200 bg-white hover:border-blue-300'
+              }`}
+            >
+              <div className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">5. Sort Priority</div>
+              <div className="text-sm font-semibold text-blue-600">
+                {priorityMode === 'district' ? 'District-wise' : priorityMode === 'course' ? 'Department-wise' : 'Mix Priority'}
+              </div>
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold mx-auto mt-2 transition-all ${
+                desktopActiveTab === 5
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-white border-2 border-blue-600 text-blue-600'
+              }`}>
+                5
+              </div>
+            </button>
+          </div>
+
+          {/* Configuration Grid */}
+          <div className="grid grid-cols-3 gap-6">
+            {/* Active Control Panel (Columns 1 & 2) */}
+            <div className="col-span-2 bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
+              {desktopActiveTab === 3 && (
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h2 className="text-xl font-bold text-gray-900">Select Districts</h2>
+                      <p className="text-xs text-gray-500 mt-0.5">Click on districts to select them and set priority ranks.</p>
+                    </div>
+                    {selectedCities.length > 0 && (
+                      <button
+                        onClick={() => setSelectedCities([])}
+                        className="px-3 py-1 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-all"
+                      >
+                        Clear Selections
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-1">
+                    {availableCities.map((city, idx) => {
+                      const rankIndex = selectedCities.indexOf(city);
+                      const isSelected = rankIndex !== -1;
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            if (isSelected) {
+                              setSelectedCities(selectedCities.filter(c => c !== city));
+                            } else {
+                              setSelectedCities([...selectedCities, city]);
+                            }
+                          }}
+                          className={`flex items-center px-4 py-3 rounded-xl border text-sm font-semibold transition-all active:scale-95 text-left ${
+                            isSelected
+                              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-transparent shadow-sm'
+                              : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                          }`}
+                        >
+                          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-extrabold mr-2.5 transition-all ${
+                            isSelected ? 'bg-white text-blue-600 shadow-sm' : 'bg-gray-200 text-gray-500'
+                          }`}>
+                            {isSelected ? rankIndex + 1 : '+'}
+                          </span>
+                          <span className="truncate">{city}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {desktopActiveTab === 4 && (
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h2 className="text-xl font-bold text-gray-900">Select Departments</h2>
+                      <p className="text-xs text-gray-500 mt-0.5">Click on departments to select them and set priority ranks.</p>
+                    </div>
+                    {selectedCourses.length > 0 && (
+                      <button
+                        onClick={() => setSelectedCourses([])}
+                        className="px-3 py-1 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-all"
+                      >
+                        Clear Selections
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-1">
+                    {availableCourses.map((course, idx) => {
+                      const rankIndex = selectedCourses.indexOf(course);
+                      const isSelected = rankIndex !== -1;
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            if (isSelected) {
+                              setSelectedCourses(selectedCourses.filter(c => c !== course));
+                            } else {
+                              setSelectedCourses([...selectedCourses, course]);
+                            }
+                          }}
+                          className={`flex items-center px-4 py-3 rounded-xl border text-sm font-semibold transition-all active:scale-95 text-left ${
+                            isSelected
+                              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-transparent shadow-sm'
+                              : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                          }`}
+                        >
+                          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-extrabold mr-2.5 transition-all ${
+                            isSelected ? 'bg-white text-blue-600 shadow-sm' : 'bg-gray-200 text-gray-500'
+                          }`}>
+                            {isSelected ? rankIndex + 1 : '+'}
+                          </span>
+                          <span className="truncate" title={course}>{course}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {desktopActiveTab === 5 && (
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900 mb-1">Choose Sort Priority</h2>
+                  <p className="text-xs text-gray-500 mb-6">Select how you want to prioritize and sort your recommended colleges list.</p>
+
+                  <div className="grid grid-cols-3 gap-4">
+                    {/* Mode 1 */}
+                    <button
+                      onClick={() => setPriorityMode('district')}
+                      className={`flex flex-col items-center p-5 rounded-2xl border text-center transition-all active:scale-95 ${
+                        priorityMode === 'district'
+                          ? 'border-blue-500 bg-blue-50/40 ring-4 ring-blue-50 shadow-sm'
+                          : 'border-gray-200 hover:bg-gray-50 bg-white'
+                      }`}
+                    >
+                      <span className="text-3xl mb-3">📍</span>
+                      <span className="font-bold text-gray-900 text-sm">District Priority</span>
+                      <span className="text-xs text-gray-500 mt-1 leading-relaxed">
+                        Prioritize your preferred districts first, then your preferred departments.
+                      </span>
+                    </button>
+
+                    {/* Mode 2 */}
+                    <button
+                      onClick={() => setPriorityMode('course')}
+                      className={`flex flex-col items-center p-5 rounded-2xl border text-center transition-all active:scale-95 ${
+                        priorityMode === 'course'
+                          ? 'border-blue-500 bg-blue-50/40 ring-4 ring-blue-50 shadow-sm'
+                          : 'border-gray-200 hover:bg-gray-50 bg-white'
+                      }`}
+                    >
+                      <span className="text-3xl mb-3">💻</span>
+                      <span className="font-bold text-gray-900 text-sm">Department Priority</span>
+                      <span className="text-xs text-gray-500 mt-1 leading-relaxed">
+                        Prioritize your preferred departments first, then your preferred districts.
+                      </span>
+                    </button>
+
+                    {/* Mode 3 */}
+                    <button
+                      onClick={() => setPriorityMode('mix')}
+                      className={`flex flex-col items-center p-5 rounded-2xl border text-center transition-all active:scale-95 ${
+                        priorityMode === 'mix'
+                          ? 'border-blue-500 bg-blue-50/40 ring-4 ring-blue-50 shadow-sm'
+                          : 'border-gray-200 hover:bg-gray-50 bg-white'
+                      }`}
+                    >
+                      <span className="text-3xl mb-3">🔀</span>
+                      <span className="font-bold text-gray-900 text-sm">Mix Priority</span>
+                      <span className="text-xs text-gray-500 mt-1 leading-relaxed">
+                        Sort recommended options purely by cutoff percentage descending.
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Sidebar Summary (Column 3) */}
+            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 flex flex-col justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900 border-b border-gray-100 pb-2 mb-4">Selection Summary</h2>
+                
+                <div className="space-y-4">
+                  <div>
+                    <div className="text-xs font-semibold text-gray-400 uppercase">Profile Details</div>
+                    <div className="flex gap-2 mt-1">
+                      <span className="px-2 py-1 bg-gray-100 border border-gray-200 rounded text-xs text-gray-700 font-medium">
+                        Category: {loading ? '...' : (profile?.category || 'Not set')}
+                      </span>
+                      <span className="px-2 py-1 bg-gray-100 border border-gray-200 rounded text-xs text-gray-700 font-medium">
+                        Marks: {loading ? '...' : (profile?.percentage ? `${profile.percentage}%` : 'Not set')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-xs font-semibold text-gray-400 uppercase">Districts ({selectedCities.length})</div>
+                    {selectedCities.length === 0 ? (
+                      <div className="text-xs text-gray-500 italic mt-1">None selected (will match all districts)</div>
+                    ) : (
+                      <div className="space-y-1.5 mt-1.5 max-h-36 overflow-y-auto pr-1">
+                        {selectedCities.map((city, idx) => (
+                          <div key={idx} className="flex items-center justify-between px-2.5 py-1.5 bg-blue-50 text-blue-800 border border-blue-150 rounded-lg text-xs font-medium">
+                            <span className="truncate mr-2">{idx + 1}. {city}</span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (idx === 0) return;
+                                  const newCities = [...selectedCities];
+                                  const temp = newCities[idx];
+                                  newCities[idx] = newCities[idx - 1];
+                                  newCities[idx - 1] = temp;
+                                  setSelectedCities(newCities);
+                                }}
+                                disabled={idx === 0}
+                                className="p-0.5 hover:bg-blue-150 rounded text-[10px] text-blue-600 disabled:opacity-30"
+                                title="Move Up"
+                              >
+                                ▲
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (idx === selectedCities.length - 1) return;
+                                  const newCities = [...selectedCities];
+                                  const temp = newCities[idx];
+                                  newCities[idx] = newCities[idx + 1];
+                                  newCities[idx + 1] = temp;
+                                  setSelectedCities(newCities);
+                                }}
+                                disabled={idx === selectedCities.length - 1}
+                                className="p-0.5 hover:bg-blue-150 rounded text-[10px] text-blue-600 disabled:opacity-30"
+                                title="Move Down"
+                              >
+                                ▼
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedCities(selectedCities.filter(c => c !== city))}
+                                className="p-0.5 hover:bg-red-100 text-red-500 hover:text-red-700 rounded text-[10px]"
+                                title="Remove"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="text-xs font-semibold text-gray-400 uppercase">Departments ({selectedCourses.length})</div>
+                    {selectedCourses.length === 0 ? (
+                      <div className="text-xs text-gray-500 italic mt-1">None selected (will match all departments)</div>
+                    ) : (
+                      <div className="space-y-1.5 mt-1.5 max-h-36 overflow-y-auto pr-1">
+                        {selectedCourses.map((course, idx) => (
+                          <div key={idx} className="flex items-center justify-between px-2.5 py-1.5 bg-indigo-50 text-indigo-800 border border-indigo-150 rounded-lg text-xs font-medium">
+                            <span className="truncate mr-2" title={course}>{idx + 1}. {course}</span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (idx === 0) return;
+                                  const newCourses = [...selectedCourses];
+                                  const temp = newCourses[idx];
+                                  newCourses[idx] = newCourses[idx - 1];
+                                  newCourses[idx - 1] = temp;
+                                  setSelectedCourses(newCourses);
+                                }}
+                                disabled={idx === 0}
+                                className="p-0.5 hover:bg-indigo-150 rounded text-[10px] text-indigo-600 disabled:opacity-30"
+                                title="Move Up"
+                              >
+                                ▲
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (idx === selectedCourses.length - 1) return;
+                                  const newCourses = [...selectedCourses];
+                                  const temp = newCourses[idx];
+                                  newCourses[idx] = newCourses[idx + 1];
+                                  newCourses[idx + 1] = temp;
+                                  setSelectedCourses(newCourses);
+                                }}
+                                disabled={idx === selectedCourses.length - 1}
+                                className="p-0.5 hover:bg-indigo-150 rounded text-[10px] text-indigo-600 disabled:opacity-30"
+                                title="Move Down"
+                              >
+                                ▼
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedCourses(selectedCourses.filter(c => c !== course))}
+                                className="p-0.5 hover:bg-red-100 text-red-500 hover:text-red-700 rounded text-[10px]"
+                                title="Remove"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="text-xs font-semibold text-gray-400 uppercase">Priority Sort</div>
+                    <div className="text-xs text-gray-800 font-medium mt-1">
+                      {priorityMode === 'district' ? 'District-wise' : priorityMode === 'course' ? 'Department-wise' : 'Cutoff Marks Descending'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={generateOptions}
+                disabled={isGenerating}
+                className={`w-full mt-6 px-4 py-3.5 rounded-xl text-white font-bold transition-all shadow-md hover:shadow-lg ${isGenerating
+                  ? 'bg-gray-400 cursor-not-allowed'
+                  : 'bg-blue-600 hover:bg-blue-700 active:scale-95'
+                }`}
+              >
+                {isGenerating ? 'Generating Option Form...' : 'Generate Option Form'}
+              </button>
+            </div>
+          </div>
+
+          {/* Results Table (Full width below configuration grids) */}
+          <div className="mt-8 bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-gray-900">Your Option Form</h2>
+              <div className="flex items-center gap-2">
+                {hasGenerated && options.length > 0 && (
+                  <button
+                    onClick={downloadPdf}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 active:scale-95"
+                  >
+                    📥 Download Option List
+                  </button>
+                )}
+                {hasGenerated && (
+                  <span className="text-xs px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium">
+                    Sorted by: {
+                      priorityMode === 'district' ? 'District Priority' :
+                      priorityMode === 'course' ? 'Department Priority' :
+                      'Mix Priority'
+                    }
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {!hasGenerated ? (
+              <div className="h-64 flex items-center justify-center text-gray-500">
+                Select your preferences above and click Generate to see your options.
+              </div>
+            ) : options.length === 0 ? (
+              <div className="h-64 flex items-center justify-center text-gray-500">
+                No options found for your current preferences. Try adjusting your selections.
+              </div>
+            ) : (
+              <div className="relative">
+                <div className="overflow-x-auto rounded-xl border border-gray-100">
+                  <table className="w-full text-sm">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="text-left px-4 py-3 text-gray-700 font-semibold">S.No.</th>
+                        <th className="text-left px-4 py-3 text-gray-700 font-semibold">Choice Code</th>
+                        <th className="text-left px-4 py-3 text-gray-700 font-semibold">College Name</th>
+                        <th className="text-left px-4 py-3 text-gray-700 font-semibold">Department</th>
+                        <th className="text-left px-4 py-3 text-gray-700 font-semibold">District</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(isPremium ? options.slice((currentPage - 1) * 10, currentPage * 10) : options.slice(0, 3)).map((option, idx) => (
+                        <tr key={idx} className="border-t border-gray-100">
+                          <td className="px-4 py-3 text-gray-500 font-semibold">{isPremium ? ((currentPage - 1) * 10 + idx + 1) : (idx + 1)}</td>
+                          <td className="px-4 py-3 text-gray-900 font-mono">{option.choice_code}</td>
+                          <td className="px-4 py-3 text-gray-900">{option.college_name}</td>
+                          <td className="px-4 py-3 text-gray-700">{option.department_name}</td>
+                          <td className="px-4 py-3 text-gray-700">{option.city}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {isPremium && options.length > 10 && (
+                  <div className="flex items-center justify-between mt-4 px-1 py-3 border-t border-gray-150">
+                    <div className="text-xs text-gray-500">
+                      Showing <strong>{(currentPage - 1) * 10 + 1}</strong> to{' '}
+                      <strong>{Math.min(currentPage * 10, options.length)}</strong> of{' '}
+                      <strong>{options.length}</strong> results
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                        disabled={currentPage === 1}
+                        className="px-3 py-1.5 text-xs font-semibold rounded-lg border bg-white text-gray-700 border-gray-300"
+                      >
+                        Previous
+                      </button>
+                      <span className="text-xs text-gray-600 font-medium">Page {currentPage} of {Math.ceil(options.length / 10)}</span>
+                      <button
+                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(options.length / 10)))}
+                        disabled={currentPage === Math.ceil(options.length / 10)}
+                        className="px-3 py-1.5 text-xs font-semibold rounded-lg border bg-white text-gray-700 border-gray-300"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!isPremium && options.length > 3 && (
+                  <div className="mt-6 p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-center">
+                    <div className="font-semibold mb-2">🔒 Unlock Full Results</div>
+                    <button onClick={() => navigate('/subscription')} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold transition-all shadow-md">
+                      Get Premium Access
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Login Prompt Modal */}
       {showLoginModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-gray-100 text-center space-y-6 transform scale-100 transition-all duration-300">
-            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-inner animate-pulse">
-              🔒
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-gray-900">Login Required</h2>
-              <p className="text-gray-500 text-sm leading-relaxed">
-                Please log in to customize and generate your official AI-based college Option Form.
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 pt-2">
-              <button
-                onClick={() => navigate('/login')}
-                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-md active:scale-95 transform hover:scale-[1.02]"
-              >
-                Login to Continue
-              </button>
-              <button
-                onClick={() => setShowLoginModal(false)}
-                className="w-full py-3 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl font-semibold transition-all"
-              >
-                Cancel
-              </button>
-            </div>
+          <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center space-y-6">
+            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-3xl">🔒</div>
+            <h2 className="text-2xl font-bold text-gray-900">Login Required</h2>
+            <p className="text-gray-500 text-sm leading-relaxed">
+              Please log in to customize and generate your official AI-based college Option Form.
+            </p>
+            <button onClick={() => navigate('/login')} className="w-full py-3 bg-blue-600 text-white rounded-xl font-bold">Login to Continue</button>
+            <button onClick={() => setShowLoginModal(false)} className="w-full py-3 bg-gray-50 text-gray-600 rounded-xl font-semibold">Cancel</button>
           </div>
         </div>
       )}
@@ -780,30 +1250,14 @@ export default function CollegeOptionsGenerator() {
       {/* Premium Prompt Modal */}
       {showPremiumModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-gray-100 text-center space-y-6 transform scale-100 transition-all duration-300">
-            <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-inner animate-pulse">
-              🔒
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-gray-900">Premium Access Required</h2>
-              <p className="text-gray-500 text-sm leading-relaxed">
-                Upgrade to Premium to download your personalized AI-based college Option Form PDF report.
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 pt-2">
-              <button
-                onClick={() => navigate('/subscription')}
-                className="w-full py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-xl font-bold transition-all shadow-md active:scale-95 transform hover:scale-[1.02]"
-              >
-                Upgrade to Premium
-              </button>
-              <button
-                onClick={() => setShowPremiumModal(false)}
-                className="w-full py-3 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl font-semibold transition-all"
-              >
-                Cancel
-              </button>
-            </div>
+          <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center space-y-6">
+            <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto text-3xl">🔒</div>
+            <h2 className="text-2xl font-bold text-gray-900">Premium Access Required</h2>
+            <p className="text-gray-500 text-sm leading-relaxed">
+              Upgrade to Premium to download your personalized AI-based college Option Form PDF report.
+            </p>
+            <button onClick={() => navigate('/subscription')} className="w-full py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-bold">Upgrade to Premium</button>
+            <button onClick={() => setShowPremiumModal(false)} className="w-full py-3 bg-gray-50 text-gray-600 rounded-xl font-semibold">Cancel</button>
           </div>
         </div>
       )}

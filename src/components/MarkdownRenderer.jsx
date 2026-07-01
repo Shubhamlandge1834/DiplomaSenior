@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 
 /**
  * A lightweight, pure React Markdown parser and renderer.
@@ -12,6 +13,7 @@ import React from 'react';
  */
 export default function MarkdownRenderer({ text }) {
   if (!text) return null;
+  const navigate = useNavigate();
 
   // Split text into lines
   const lines = text.split('\n');
@@ -131,17 +133,37 @@ export default function MarkdownRenderer({ text }) {
             for (let l = 0; l < linkParts.length; l += 3) {
               content.push(linkParts[l]);
               if (l + 1 < linkParts.length) {
-                content.push(
-                  <a
-                    key={`link-${l}`}
-                    href={linkParts[l + 2]}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-600 hover:text-blue-800 hover:underline font-semibold inline-flex items-center gap-0.5"
-                  >
-                    {linkParts[l + 1]}
-                  </a>
-                );
+                const url = linkParts[l + 2];
+                const anchorText = linkParts[l + 1];
+                if (url.startsWith('/')) {
+                  content.push(
+                    <button
+                      key={`link-${l}`}
+                      onClick={() => navigate(url)}
+                      className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition-all duration-150 text-xs inline-flex items-center gap-1 mx-1.5 my-1"
+                    >
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                      </svg>
+                      {anchorText}
+                    </button>
+                  );
+                } else {
+                  content.push(
+                    <a
+                      key={`link-${l}`}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-sm transition-all duration-150 text-xs inline-flex items-center gap-1 mx-1.5 my-1 no-underline inline-flex hover:no-underline"
+                    >
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                      </svg>
+                      {anchorText}
+                    </a>
+                  );
+                }
               }
             }
             return content;

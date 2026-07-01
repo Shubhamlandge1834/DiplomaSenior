@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import seatMatrixData from '../data/seat_matrix.json';
+import cutoffData from '../data/final_json.json';
 import SearchableDropdown from '../components/ui/SearchableDropdown';
 
 // Predefined list of Maharashtra cities exactly matching Cutoffs.jsx
@@ -45,18 +46,44 @@ const MAHARASHTRA_CITIES = [
   "Yavatmal"
 ];
 
-function toTitleCase(str) {
-  if (!str) return "";
-  return str.replace(
-    /\w\S*/g,
-    text => text.charAt(0).toUpperCase() + text.substring(1).toLowerCase()
-  );
+const collegeNameMap = (() => {
+  const map = new Map();
+  cutoffData.forEach(entry => {
+    const raw = entry.college_name || "";
+    const cleanName = raw.replace(/^\d+\s+/, '').trim();
+    const codeMatch = raw.match(/^\d+/);
+    if (codeMatch) {
+      const code = codeMatch[0];
+      if (!map.has(code)) {
+        map.set(code, cleanName);
+      }
+    }
+  });
+  return map;
+})();
+
+function getCorrectCode(instituteCode) {
+  if (!instituteCode) return "";
+  if (instituteCode.length === 5 && (instituteCode.startsWith("1") || instituteCode.startsWith("2") || instituteCode.startsWith("3"))) {
+    const candidate = instituteCode.slice(1);
+    if (collegeNameMap.has(candidate)) {
+      return candidate;
+    }
+  }
+  return instituteCode;
 }
 
 function cleanCollegeName(collegeName) {
   if (!collegeName) return "";
-  const cleaned = collegeName.replace(/^\d+\s+/, '').replace(/\s+/g, ' ').trim();
-  return toTitleCase(cleaned);
+  return collegeName.replace(/^\d+\s+/, '').replace(/\s+/g, ' ').trim();
+}
+
+function getCollegeName(instituteCode, instituteName) {
+  const correctedCode = getCorrectCode(instituteCode);
+  if (correctedCode && collegeNameMap.has(correctedCode)) {
+    return collegeNameMap.get(correctedCode);
+  }
+  return cleanCollegeName(instituteName);
 }
 
 export default function SeatMatrix() {
@@ -66,10 +93,12 @@ export default function SeatMatrix() {
   const [seatMatrixPage, setSeatMatrixPage] = useState(1);
   const perPage = 5; // DTE styled cards are large, showing 5 per page is perfect for readability
 
-  const [selectedColleges, setSelectedColleges] = useState([]);
-  const [selectedCourses, setSelectedCourses] = useState([]);
-  const [selectedCities, setSelectedCities] = useState([]);
-  const [selectedCategories, setSelectedCategories] = useState([]);
+  const [filters, setFilters] = useState({
+    college: "",
+    course: "",
+    city: "",
+    category: ""
+  });
   const [showFullResults, setShowFullResults] = useState(false);
 
   useEffect(() => {
@@ -80,6 +109,9 @@ export default function SeatMatrix() {
         if (res.ok) {
           const data = await res.json();
           setProfile(data.profile);
+          if (data.profile?.category) {
+            setFilters(prev => ({ ...prev, category: data.profile.category }));
+          }
         }
       } catch (error) {
         console.error('Error loading profile:', error);
@@ -99,8 +131,8 @@ export default function SeatMatrix() {
     const categories = new Set();
 
     cleanSeatMatrixData.forEach(item => {
-      const code = item.instituteCode;
-      const name = cleanCollegeName(item.instituteName);
+      const code = getCorrectCode(item.instituteCode);
+      const name = getCollegeName(item.instituteCode, item.instituteName);
       if (code) {
         collegesMap.set(code, name);
       } else {
@@ -109,10 +141,11 @@ export default function SeatMatrix() {
       if (item.courseName) {
         courses.add(item.courseName);
       }
-      if (item.seatMatrix) {
-        Object.keys(item.seatMatrix).forEach(cat => {
-          categories.add(cat);
-        });
+    });
+
+    cutoffData.forEach(item => {
+      if (item.category) {
+        categories.add(item.category);
       }
     });
 
@@ -130,29 +163,27 @@ export default function SeatMatrix() {
 
   const filteredSeatMatrix = useMemo(() => {
     return cleanSeatMatrixData.filter(item => {
-      if (selectedColleges.length > 0) {
-        const itemCode = item.instituteCode;
-        const isSelected = selectedColleges.some(selected => {
-          const selectedCode = selected.split(' - ')[0];
-          return itemCode === selectedCode;
-        });
-        if (!isSelected) return false;
+      if (filters.college) {
+        const selectedCollegeCode = filters.college.split(' - ')[0];
+        const itemCorrectCode = getCorrectCode(item.instituteCode);
+        if (itemCorrectCode !== selectedCollegeCode) return false;
       }
-      if (selectedCourses.length > 0 && !selectedCourses.includes(item.courseName)) {
+      if (filters.course && item.courseName !== filters.course) {
         return false;
       }
-      if (selectedCities.length > 0) {
-        const isMatched = selectedCities.some(city => {
-          const sCity = city.toLowerCase();
-          const isAurangabadGroup = (name) => {
-            return name.includes("aurangabad") || name.includes("sambhajinagar");
-          };
-          const isOsmanabadGroup = (name) => {
-            return name.includes("osmanabad") || name.includes("dharashiv");
-          };
+      if (filters.city) {
+        const city = filters.city;
+        const sCity = city.toLowerCase();
+        const isAurangabadGroup = (name) => {
+          return name.includes("aurangabad") || name.includes("sambhajinagar");
+        };
+        const isOsmanabadGroup = (name) => {
+          return name.includes("osmanabad") || name.includes("dharashiv");
+        };
 
-          const collegeNameLower = (item.instituteName || "").toLowerCase();
+        const collegeNameLower = (item.instituteName || "").toLowerCase();
 
+        const isMatched = (() => {
           if (isAurangabadGroup(sCity)) {
             return isAurangabadGroup(collegeNameLower);
           }
@@ -163,20 +194,74 @@ export default function SeatMatrix() {
           const cleanCity = city.replace(/\(.*\)/, '').trim().toLowerCase();
           const baseCity = cleanCity.replace("city", "").replace("suburban", "").trim();
           return collegeNameLower.includes(baseCity);
-        });
+        })();
+
         if (!isMatched) return false;
       }
-      if (selectedCategories.length > 0) {
-        const hasCategory = selectedCategories.some(cat => {
-          if (!item.seatMatrix || !item.seatMatrix[cat]) return false;
-          const catData = item.seatMatrix[cat];
-          return (catData.G > 0 || catData.L > 0);
-        });
-        if (!hasCategory) return false;
+      if (filters.category) {
+        const cat = filters.category.toUpperCase();
+        
+        // Handle EWS
+        if (cat === 'EWS') {
+          return item.ews && item.ews.total > 0;
+        }
+        
+        // Handle ORPHAN
+        if (cat === 'ORPHAN') {
+          return item.orphan && item.orphan > 0;
+        }
+
+        // Handle PWD
+        if (cat.startsWith('PWD')) {
+          return item.pwd && item.pwd.totalSeats > 0;
+        }
+
+        // Handle DEF
+        if (cat.startsWith('DEF')) {
+          return item.def && item.def.totalSeats > 0;
+        }
+
+        // Handle TFWS
+        if (cat === 'TFWS') {
+          return item.vacantSeatsWithinSI > 0;
+        }
+
+        let isLadies = false;
+        let baseCat = cat;
+
+        if (cat.startsWith('G')) {
+          isLadies = false;
+          baseCat = cat.slice(1);
+        } else if (cat.startsWith('L')) {
+          isLadies = true;
+          baseCat = cat.slice(1);
+        }
+
+        // Standardise nomenclature
+        if (baseCat === 'NTA' || baseCat === 'NT-A' || baseCat === 'VJDT' || baseCat === 'VJ/DT' || baseCat === 'VJ') {
+          baseCat = 'VJDT';
+        }
+        if (baseCat === 'NTB' || baseCat === 'NT-B') {
+          baseCat = 'NTB';
+        }
+        if (baseCat === 'NTC' || baseCat === 'NT-C') {
+          baseCat = 'NTC';
+        }
+        if (baseCat === 'NTD' || baseCat === 'NT-D') {
+          baseCat = 'NTD';
+        }
+
+        if (!item.seatMatrix || !item.seatMatrix[baseCat]) return false;
+        const catData = item.seatMatrix[baseCat];
+        if (isLadies) {
+          return catData.L > 0;
+        } else {
+          return catData.G > 0 || catData.L > 0;
+        }
       }
       return true;
     });
-  }, [cleanSeatMatrixData, selectedColleges, selectedCourses, selectedCities, selectedCategories]);
+  }, [cleanSeatMatrixData, filters]);
 
   const displaySeatMatrix = useMemo(() => {
     return filteredSeatMatrix;
@@ -196,6 +281,19 @@ export default function SeatMatrix() {
       return;
     }
     setShowFullResults(true);
+  };
+
+  const handleFilterChange = (key, value) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      college: "",
+      course: "",
+      city: "",
+      category: ""
+    });
   };
 
   return (
@@ -220,10 +318,9 @@ export default function SeatMatrix() {
               <label className="block text-sm font-medium text-gray-700 mb-2">College Name</label>
               <SearchableDropdown
                 options={filterOptions.colleges}
-                selected={selectedColleges}
-                onChange={setSelectedColleges}
-                placeholder="Select colleges..."
-                multiple={true}
+                value={filters.college}
+                onChange={(value) => handleFilterChange("college", value)}
+                placeholder="Select college..."
               />
               <p className="text-xs text-gray-500 mt-1">Search by Code or Name</p>
             </div>
@@ -232,10 +329,9 @@ export default function SeatMatrix() {
               <label className="block text-sm font-medium text-gray-700 mb-2">Course Name</label>
               <SearchableDropdown
                 options={filterOptions.courses}
-                selected={selectedCourses}
-                onChange={setSelectedCourses}
-                placeholder="Select courses..."
-                multiple={true}
+                value={filters.course}
+                onChange={(value) => handleFilterChange("course", value)}
+                placeholder="Select course..."
               />
             </div>
 
@@ -243,10 +339,9 @@ export default function SeatMatrix() {
               <label className="block text-sm font-medium text-gray-700 mb-2">City</label>
               <SearchableDropdown
                 options={filterOptions.cities}
-                selected={selectedCities}
-                onChange={setSelectedCities}
-                placeholder="Select cities..."
-                multiple={true}
+                value={filters.city}
+                onChange={(value) => handleFilterChange("city", value)}
+                placeholder="Select city..."
               />
             </div>
 
@@ -254,23 +349,17 @@ export default function SeatMatrix() {
               <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
               <SearchableDropdown
                 options={filterOptions.categories}
-                selected={selectedCategories}
-                onChange={setSelectedCategories}
-                placeholder="Select categories..."
-                multiple={true}
+                value={filters.category}
+                onChange={(value) => handleFilterChange("category", value)}
+                placeholder="Select category..."
               />
             </div>
           </div>
 
           <div className="mt-4 flex justify-between items-center pt-2">
             <button
-              onClick={() => {
-                setSelectedColleges([]);
-                setSelectedCourses([]);
-                setSelectedCities([]);
-                setSelectedCategories([]);
-              }}
-              className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+              onClick={clearFilters}
+              className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors font-bold"
             >
               Clear All Filters
             </button>
@@ -289,7 +378,8 @@ export default function SeatMatrix() {
             </div>
           ) : (
             currentSeatMatrix.map((item) => {
-              const collegeName = cleanCollegeName(item.instituteName);
+              const collegeName = getCollegeName(item.instituteCode, item.instituteName);
+              const correctedCode = getCorrectCode(item.instituteCode);
               return (
                 <div 
                   key={item.choiceCode} 
@@ -302,7 +392,7 @@ export default function SeatMatrix() {
                     <div className="flex border-b border-gray-300">
                       <div className="w-24 bg-gray-100 p-2.5 font-bold border-r border-gray-300 text-center">Sr No : {item.srNo}</div>
                       <div className="flex-1 p-2.5 font-bold text-gray-900">
-                        Institute Code & Name : <span className="bg-amber-100 px-1 py-0.5 rounded border border-amber-300 text-amber-950 font-bold">{item.instituteCode}</span> - {collegeName}
+                        Institute Code & Name : <span className="bg-amber-100 px-1 py-0.5 rounded border border-amber-300 text-amber-950 font-bold">{correctedCode}</span> - {collegeName}
                       </div>
                     </div>
                     {/* Row 2 */}

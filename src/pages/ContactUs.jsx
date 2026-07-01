@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import TurnstileWidget from '../components/TurnstileWidget';
 
 export default function ContactUs() {
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -11,6 +15,26 @@ export default function ContactUs() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+
+  useEffect(() => {
+    if (user) {
+      setFormData(prev => ({
+        ...prev,
+        name: prev.name || user.fullName || '',
+        email: prev.email || user.email || ''
+      }));
+    }
+  }, [user]);
+
+  if (authLoading) {
+    return (
+      <div className="pt-20 min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -20,8 +44,12 @@ export default function ContactUs() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!user) {
+      setShowLoginModal(true);
+      return;
+    }
     if (!formData.name || !formData.email || !formData.subject || !formData.message) {
       setError('Please fill in all fields.');
       return;
@@ -30,12 +58,27 @@ export default function ContactUs() {
     setLoading(true);
     setError('');
 
-    // Mock API submission
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ ...formData, turnstileToken })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || 'Failed to send message.');
+      }
+
       setSubmitted(true);
       setFormData({ name: '', email: '', subject: '', message: '' });
-    }, 1200);
+    } catch (err) {
+      setError(err.message || 'Something went wrong. Please try again later.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -206,6 +249,7 @@ export default function ContactUs() {
                     />
                   </div>
 
+                  <TurnstileWidget onVerify={setTurnstileToken} />
                   <button
                     type="submit"
                     disabled={loading}
@@ -238,6 +282,37 @@ export default function ContactUs() {
         </div>
 
       </div>
+
+      {/* Login Required Modal Popup */}
+      {showLoginModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-all duration-300">
+          <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-gray-150 p-8 text-center space-y-6 transform scale-100 transition-all animate-fadeIn">
+            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-sm">
+              🔒
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-2xl font-extrabold text-gray-900">Login Required</h3>
+              <p className="text-gray-500 text-sm leading-relaxed">
+                Please log in to your account to send a message to our support team.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <button
+                onClick={() => navigate('/login', { state: { from: '/contact' } })}
+                className="w-full py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-bold shadow-md hover:shadow-lg transition-all active:scale-95"
+              >
+                Sign In to Continue
+              </button>
+              <button
+                onClick={() => setShowLoginModal(false)}
+                className="block w-full py-3 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl font-semibold text-sm transition-all border border-gray-200"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

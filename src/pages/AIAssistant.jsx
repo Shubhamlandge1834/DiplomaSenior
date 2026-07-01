@@ -19,7 +19,42 @@ export default function AIAssistant() {
   const [loading, setLoading] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
+  const [chatStatus, setChatStatus] = useState({
+    membershipType: 'free',
+    chatsSent: 0,
+    limit: 0,
+    chatsLeft: 0
+  });
+
+  const fetchChatStatus = async () => {
+    if (!user) return;
+    try {
+      const res = await fetch('/api/chat/status', {
+        credentials: 'include'
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setChatStatus(data);
+      }
+    } catch (err) {
+      console.error('Error fetching chat status:', err);
+    }
+  };
+
+  React.useEffect(() => {
+    if (user) {
+      fetchChatStatus();
+    }
+  }, [user]);
+
+  const isLimitReached = useMemo(() => {
+    if (!user) return false;
+    if (chatStatus.limit === 'unlimited') return false;
+    return chatStatus.chatsLeft <= 0;
+  }, [user, chatStatus]);
+
   const scrollRef = React.useRef(null);
+  const typingIntervalRef = React.useRef(null);
 
   // Auto-scroll to bottom
   React.useEffect(() => {
@@ -27,6 +62,15 @@ export default function AIAssistant() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  // Clean up typing interval on unmount
+  React.useEffect(() => {
+    return () => {
+      if (typingIntervalRef.current) {
+        clearInterval(typingIntervalRef.current);
+      }
+    };
+  }, []);
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -49,16 +93,22 @@ export default function AIAssistant() {
       }, 300);
       return;
     }
+    if (isLimitReached) {
+      alert("You have reached your daily chat limit of 60 messages. Please upgrade to Gold for unlimited chats.");
+      return;
+    }
 
     const userMessage = { role: 'user', content: input };
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setLoading(true);
 
-    try {
-      // Prepare history for backend (excluding current message as it sends separately if needed, 
-      // but typically we send history + current query. The proxy expects 'message' and 'history' array)
+    if (typingIntervalRef.current) {
+      clearInterval(typingIntervalRef.current);
+    }
 
+    try {
+      // Prepare history for backend
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -74,15 +124,49 @@ export default function AIAssistant() {
       if (!res.ok) throw new Error('Failed to fetch response');
 
       const data = await res.json();
+      const fullAnswer = data.answer;
+      
+      // Update limit status from DB immediately
+      fetchChatStatus();
 
-      // The backend returns { answer: "...", language: "..." }
-      setMessages(prev => [...prev, { role: 'assistant', content: data.answer }]);
+      // Add empty assistant message that we will progressively type out
+      setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
+
+      let currentLength = 0;
+      const speed = 20; // tick rate in ms
+      const chunkSize = 4; // characters typed per tick for smooth but snappy response
+
+      typingIntervalRef.current = setInterval(() => {
+        currentLength += chunkSize;
+        if (currentLength >= fullAnswer.length) {
+          setMessages(prev => {
+            const next = [...prev];
+            if (next.length > 0 && next[next.length - 1].role === 'assistant') {
+              next[next.length - 1].content = fullAnswer;
+            }
+            return next;
+          });
+          clearInterval(typingIntervalRef.current);
+          typingIntervalRef.current = null;
+          setLoading(false);
+          // Sync chatStatus once typing finishes
+          fetchChatStatus();
+        } else {
+          setMessages(prev => {
+            const next = [...prev];
+            if (next.length > 0 && next[next.length - 1].role === 'assistant') {
+              next[next.length - 1].content = fullAnswer.substring(0, currentLength);
+            }
+            return next;
+          });
+        }
+      }, speed);
 
     } catch (error) {
       console.error('Chat error:', error);
       setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I'm having trouble connecting to the server. Please try again later." }]);
-    } finally {
       setLoading(false);
+      fetchChatStatus();
     }
   };
 
@@ -106,7 +190,7 @@ export default function AIAssistant() {
           Diploma Senior AI Mentor
           <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold uppercase tracking-wider">Beta</span>
         </h1>
-        <p className="text-sm text-gray-500 mt-1 text-center max-w-md px-4">Your AI assistant for college cutoffs and admissions.</p>
+        <p className="text-sm text-gray-500 mt-1 text-center max-w-md px-4">Your AI assistant for college and admissions Guidence.</p>
       </div>
 
       {/* Chat Area */}
@@ -152,19 +236,49 @@ export default function AIAssistant() {
       {/* Input Area */}
       <div className="flex-none bg-gray-50 p-4 pb-8">
         <div className="max-w-4xl mx-auto">
+          {user && (
+            <div className="flex items-center justify-between px-4 py-2.5 mb-3 bg-white rounded-xl border border-gray-200 shadow-sm text-xs font-semibold">
+              <div className="flex items-center gap-2">
+                <span className="flex h-2 w-2 relative">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                </span>
+                <span className="text-gray-600">
+                  Plan: <span className="text-blue-600 font-bold capitalize">{chatStatus.membershipType}</span>
+                </span>
+              </div>
+              <div className="text-gray-500">
+                {chatStatus.limit === 'unlimited' ? (
+                  <span className="text-emerald-600 font-bold">✓ Unlimited chats today</span>
+                ) : (
+                  <span>
+                    Chats used: <span className="font-bold text-gray-800">{chatStatus.chatsSent}</span> / <span className="font-bold text-gray-800">{chatStatus.limit}</span> today 
+                    {chatStatus.limit > 0 && (
+                      <span className="ml-1.5 text-blue-600 font-bold">({chatStatus.chatsLeft} left)</span>
+                    )}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="bg-white shadow-lg border border-gray-200 rounded-2xl p-2 flex gap-2 transition-shadow focus-within:shadow-xl focus-within:border-blue-300">
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
               className="flex-1 px-4 py-3 bg-transparent outline-none text-gray-700 placeholder-gray-400"
-              placeholder="Ask about cutoffs or colleges..."
-              disabled={loading}
+              placeholder={
+                isLimitReached
+                  ? "Daily chat limit reached. Upgrade plan to continue."
+                  : "Ask about cutoffs or colleges..."
+              }
+              disabled={loading || isLimitReached}
             />
             <button
               onClick={handleSend}
-              disabled={loading || !input.trim()}
-              className={`p-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors flex items-center justify-center ${(loading || !input.trim()) ? 'opacity-50 cursor-not-allowed' : ''
+              disabled={loading || !input.trim() || isLimitReached}
+              className={`p-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors flex items-center justify-center ${(loading || !input.trim() || isLimitReached) ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

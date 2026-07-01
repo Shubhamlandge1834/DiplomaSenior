@@ -366,15 +366,7 @@ export default function Cutoffs() {
         {/* Filters Card */}
         <Card className="p-6 mb-8 bg-white shadow-md border-gray-150 rounded-2xl">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Search Input */}
-            <div className="lg:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Search College Name, Code, or Course</label>
-              <Input
-                placeholder="Type to search..."
-                value={filters.search}
-                onChange={(e) => handleFilterChange("search", e.target.value)}
-              />
-            </div>
+
 
             {/* City/District Select */}
             <div>

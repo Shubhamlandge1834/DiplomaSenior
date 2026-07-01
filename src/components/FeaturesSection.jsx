@@ -52,15 +52,6 @@ export default function FeaturesSection() {
       link: "/ai",
       buttonText: "Chat with AI",
       // premium: true
-    },
-    {
-      icon: "🧑‍🏫",
-      title: "1:1 Counselling",
-      description: "One specialized mentor will be allocated for your personalized guidance and queries.",
-      color: "from-rose-500 to-red-500",
-      link: "/Subscription",
-      buttonText: "Book Session",
-      
     }
   ];
 
@@ -78,7 +69,7 @@ export default function FeaturesSection() {
         </div>
 
         {/* Features Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {features.map((feature, index) => (
             <div
               key={index}

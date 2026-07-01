@@ -13,3 +13,5 @@ faiss-cpu
 cohere
 python-multipart
 langchain-text-splitters
+boto3
+langchain-aws

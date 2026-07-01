@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import TurnstileWidget from '../components/TurnstileWidget';
 
 export default function Register() {
   const [fullName, setFullName] = useState('');
@@ -14,6 +15,7 @@ export default function Register() {
   const [sandboxOtp, setSandboxOtp] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
   
   const navigate = useNavigate();
   const location = useLocation();
@@ -70,7 +72,7 @@ export default function Register() {
       const res = await fetch('/api/auth/register-send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email, turnstileToken })
       });
 
       const data = await res.json().catch(() => ({}));
@@ -146,6 +148,9 @@ export default function Register() {
         
         <form onSubmit={submit} className="space-y-3">
           <input 
+            id="fullName"
+            name="fullName"
+            autoComplete="name"
             className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" 
             placeholder="Full name" 
             type="text" 
@@ -154,6 +159,9 @@ export default function Register() {
             disabled={submitting}
           />
           <input 
+            id="mobile"
+            name="mobile"
+            autoComplete="tel"
             className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" 
             placeholder="Mobile number" 
             type="tel" 
@@ -164,6 +172,9 @@ export default function Register() {
           
           <div className="flex gap-2">
             <input 
+              id="email"
+              name="email"
+              autoComplete="email"
               className="flex-1 border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" 
               placeholder="Email address" 
               type="email" 
@@ -180,11 +191,15 @@ export default function Register() {
               {otpLoading ? 'Sending...' : otpSent ? 'Resend' : 'Send OTP'}
             </button>
           </div>
+          {!otpSent && <TurnstileWidget onVerify={setTurnstileToken} />}
 
           {otpSent && (
             <div className="space-y-1 bg-blue-50 border border-blue-100 p-3 rounded-lg">
               <label className="text-xs font-bold text-blue-800 uppercase tracking-wider block block mb-1">Enter verification OTP</label>
               <input 
+                id="otp"
+                name="otp"
+                autoComplete="one-time-code"
                 className="w-full border rounded-lg px-3 py-2 font-mono text-center tracking-widest text-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" 
                 placeholder="6-digit code" 
                 type="text" 
@@ -197,6 +212,9 @@ export default function Register() {
           )}
 
           <input 
+            id="password"
+            name="password"
+            autoComplete="new-password"
             className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" 
             placeholder="Password (min. 6 chars)" 
             type="password" 
@@ -205,6 +223,8 @@ export default function Register() {
             disabled={submitting}
           />
           <input 
+            id="referralCode"
+            name="referralCode"
             className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" 
             placeholder="Referral code (optional)" 
             type="text" 

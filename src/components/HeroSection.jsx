@@ -8,7 +8,6 @@ const CAROUSEL_OPTIONS = [
   { icon: "📚", title: "Admission Guide", description: "Step-by-step guidance for CAP rounds and DTE process", link: "/guide" },
   { icon: "📝", title: "Option Form Generator", description: "Intelligently generate preference form based on merit score", link: "/about" },
   { icon: "🤖", title: "Smart AI Assistant", description: "Chat with our intelligent AI admission mentor instantly", link: "/ai" },
-  { icon: "🧑‍🏫", title: "1:1 Counselling", description: "Get personalized guidance sessions with dedicated experts", link: "/profile" },
 ];
 
 function OptionsCarousel() {

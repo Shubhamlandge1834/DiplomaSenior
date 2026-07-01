@@ -36,30 +36,17 @@ export default function Subscription() {
       price: 149,
       features: [
         'Customized AI-based Option Form',
-        'AI Interaction for doubts'
+        'AI Interaction for doubts (limited prompts)'
       ],
       offer: 'Get up to ₹50 off by referring friends',
       color: 'from-sky-400 to-blue-500'
     },
     {
-      name: 'Platinum',
+      name: 'Gold',
       price: 549,
       features: [
         'Customized AI-based Option Form',
-        'AI Interaction for doubts',
-        'Diploma Form Filling till 1st round'
-      ],
-      offer: 'Get up to ₹50 off by referring friends',
-      color: 'from-blue-500 to-indigo-500'
-    },
-    {
-      name: 'Gold',
-      price: 1049,
-      features: [
-        'Customized AI-based Option Form',
-        'AI Interaction for doubts',
-        'Diploma Form Filling till last round',
-        '1:1 counseling till the end of CAP rounds'
+        'AI Interaction for doubts (Unlimited Prompts)'
       ],
       offer: 'Get up to ₹50 off by referring friends',
       color: 'from-blue-600 to-blue-800'
@@ -99,7 +86,7 @@ export default function Subscription() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
           {plans.map((p) => (
             <div key={p.name} className="bg-white rounded-2xl shadow-md border border-blue-100 p-6 hover-lift flex flex-col justify-between transition-transform duration-300">
               <div>

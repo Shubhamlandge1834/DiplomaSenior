@@ -14,6 +14,24 @@ def get_loader(file_path):
     else:
         return None
 
+from langchain_core.documents import Document
+
+def split_docs(docs, file_name):
+    if file_name == "college_data.txt":
+        print(f"Using custom block splitter for {file_name}...")
+        chunked_docs = []
+        for doc in docs:
+            # Split by the exact block delimiter
+            parts = doc.page_content.split("\n\n---\n\n")
+            for part in parts:
+                part = part.strip()
+                if part:
+                    chunked_docs.append(Document(page_content=part, metadata=doc.metadata.copy()))
+        return chunked_docs
+    else:
+        text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+        return text_splitter.split_documents(docs)
+
 async def vectorize_file(file_path, vector_store, embedder):
     """Adds a single file to existing vector store (append mode)"""
     loader = get_loader(file_path)
@@ -22,15 +40,15 @@ async def vectorize_file(file_path, vector_store, embedder):
         return
 
     documents = loader.load()
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
-    chunked_docs = text_splitter.split_documents(documents)
-    
-    # Add metadata
     file_name = os.path.basename(file_path)
-    for doc in chunked_docs:
+    
+    # Add metadata first
+    for doc in documents:
         doc.metadata["source"] = file_name
         doc.metadata["file_id"] = file_name
 
+    chunked_docs = split_docs(documents, file_name)
+    
     if chunked_docs:
         vector_store.add_documents(chunked_docs)
         vector_store.save_local("knowledgebase")
@@ -40,10 +58,8 @@ async def rebuild_index(source_dir, embedder):
     """Rebuilds the entire index from scratch based on files in source_dir"""
     print(f"Rebuilding index from {source_dir}...")
     
-    documents = []
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
-
-    # Walk through all files
+    # Walk through all files and load them
+    all_chunks = []
     for root, dirs, files in os.walk(source_dir):
         for file in files:
             file_path = os.path.join(root, file)
@@ -57,20 +73,34 @@ async def rebuild_index(source_dir, embedder):
                     docs = loader.load()
                     for doc in docs:
                         doc.metadata["source"] = file
-                    documents.extend(docs)
-                    print(f"Loaded {file}")
+                    
+                    # Split this file's documents specifically
+                    chunks = split_docs(docs, file)
+                    all_chunks.extend(chunks)
+                    print(f"Loaded and split {file} into {len(chunks)} chunks.")
                 except Exception as e:
-                    print(f"Failed to load {file}: {e}")
+                    print(f"Failed to load/split {file}: {e}")
 
-    if not documents:
+    if not all_chunks:
         print("No documents found to index.")
         return None
 
-    chunked_docs = text_splitter.split_documents(documents)
-    print(f"Total chunks to index: {len(chunked_docs)}")
+    print(f"Total chunks to index: {len(all_chunks)}")
 
-    if chunked_docs:
-        vector_store = FAISS.from_documents(chunked_docs, embedder)
+    if all_chunks:
+        print(f"Creating vector store in batches...")
+        batch_size = 100
+        vector_store = None
+        for i in range(0, len(all_chunks), batch_size):
+            batch = all_chunks[i:i + batch_size]
+            if i == 0:
+                vector_store = FAISS.from_documents(batch, embedder)
+            else:
+                vector_store.add_documents(batch)
+            print(f"Indexed batch {i//batch_size + 1} / {(len(all_chunks)-1)//batch_size + 1}")
+            import time
+            time.sleep(0.5)  # Safe delay to prevent AWS Bedrock throttling
+
         vector_store.save_local("knowledgebase")
         print("Index saved successfully.")
         return vector_store

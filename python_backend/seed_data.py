@@ -36,10 +36,23 @@ async def main():
     
     print("Initializing Embeddings...")
     try:
-        new_embedder = FixedCohereEmbeddings(model="embed-multilingual-v3.0")
+        print("Attempting to initialize AWS Bedrock Titan Multilingual Embeddings...")
+        from langchain_aws import BedrockEmbeddings
+        new_embedder = BedrockEmbeddings(
+            model_id="amazon.titan-embed-text-v2:0",
+            region_name=os.getenv("AWS_REGION", "us-east-1")
+        )
+        new_embedder.embed_query("test")
+        print("[OK] AWS Bedrock Titan Embeddings initialized successfully!")
     except Exception as e:
-        print(f"Failed to initialize embeddings: {e}")
-        return
+        print(f"AWS Bedrock Titan Embeddings failed to initialize: {e}")
+        print("Falling back to standard Cohere API embeddings...")
+        try:
+            new_embedder = FixedCohereEmbeddings(model="embed-multilingual-v3.0")
+            print("[OK] Standard Cohere embeddings initialized successfully!")
+        except Exception as cohere_e:
+            print(f"[ERROR] Standard Cohere embeddings initialization failed: {cohere_e}")
+            return
 
     # Prepare Documents
     docs = []
@@ -135,9 +148,12 @@ async def main():
                 return
                 
             vector_store.save_local(persist_dir)
-            if i + batch_size < total_chunks:
+            if i + batch_size < total_chunks and "cohere" in getattr(new_embedder, "model_id", "").lower():
                 print("Sleeping for 60 seconds to reset rate limit...")
                 time.sleep(60)
+            elif i + batch_size < total_chunks:
+                print("Sleeping for 1 second...")
+                time.sleep(1)
         
         print(f"Success! Knowledgebase safely built and saved to {persist_dir}")
     else:

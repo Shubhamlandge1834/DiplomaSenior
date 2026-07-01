@@ -712,10 +712,6 @@ export default function AdminDashboard() {
                                                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200 shadow-sm">
                                                             Gold
                                                         </span>
-                                                    ) : u.membershipType === 'platinum' ? (
-                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-sm">
-                                                            Platinum
-                                                        </span>
                                                     ) : u.membershipType === 'silver' ? (
                                                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 shadow-sm">
                                                             Silver
@@ -841,7 +837,6 @@ export default function AdminDashboard() {
                                         <option value="subscription">All Premium/Subscribed Users</option>
                                         <option value="silver">Silver Subscribed Users Only</option>
                                         <option value="gold">Gold Subscribed Users Only</option>
-                                        <option value="platinum">Platinum Subscribed Users Only</option>
                                         <option value="passing_year">Sorted by Passing Year (Recent)</option>
                                         <option value="pursuing">Students Pursuing Diploma</option>
                                     </select>
@@ -1263,7 +1258,7 @@ export default function AdminDashboard() {
                         <form onSubmit={handleUpgradeStudent} className="space-y-4">
                             <div>
                                 <label className="block text-sm font-semibold text-gray-700 mb-2">Select Subscription Plan</label>
-                                <div className="grid grid-cols-3 gap-2">
+                                <div className="grid grid-cols-2 gap-2">
                                     <label className={`border-2 rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedUpgradePlan === 'Silver' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`}>
                                         <input
                                             type="radio"
@@ -1276,18 +1271,6 @@ export default function AdminDashboard() {
                                         <span className="font-bold text-xs text-gray-900">Silver</span>
                                         <span className="text-xs text-gray-500 mt-1">₹149</span>
                                     </label>
-                                    <label className={`border-2 rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedUpgradePlan === 'Platinum' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`}>
-                                        <input
-                                            type="radio"
-                                            name="planType"
-                                            value="Platinum"
-                                            checked={selectedUpgradePlan === 'Platinum'}
-                                            onChange={() => setSelectedUpgradePlan('Platinum')}
-                                            className="sr-only"
-                                        />
-                                        <span className="font-bold text-xs text-blue-700">Platinum</span>
-                                        <span className="text-xs text-gray-500 mt-1">₹549</span>
-                                    </label>
                                     <label className={`border-2 rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedUpgradePlan === 'Gold' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`}>
                                         <input
                                             type="radio"
@@ -1298,7 +1281,7 @@ export default function AdminDashboard() {
                                             className="sr-only"
                                         />
                                         <span className="font-bold text-xs text-indigo-700">Gold</span>
-                                        <span className="text-xs text-gray-500 mt-1">₹1049</span>
+                                        <span className="text-xs text-gray-500 mt-1">₹549</span>
                                     </label>
                                 </div>
                             </div>
