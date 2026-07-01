@@ -5,6 +5,7 @@ const AuthContext = createContext({ user: null, loading: true, login: async () =
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showMultipleLoginModal, setShowMultipleLoginModal] = useState(false);
 
   async function refresh() {
     try {
@@ -31,8 +32,7 @@ export function AuthProvider({ children }) {
             const data = await clone.json();
             if (data && data.code === 'SESSION_EXPIRED') {
               setUser(null);
-              alert("⚠️ Multiple login detected. You have been logged out.");
-              window.location.href = '/login';
+              setShowMultipleLoginModal(true);
             }
           } catch (e) {
             // Ignore JSON parsing errors for non-JSON responses
@@ -92,6 +92,30 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{ user, loading, login, register, logout, refresh }}>
       {children}
+      {showMultipleLoginModal && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-gray-100 transform scale-100 transition-all">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="text-3xl">⚠️</span>
+              <h2 className="text-xl font-bold text-gray-900">Multiple login detected</h2>
+            </div>
+            <p className="text-gray-600 mb-6 leading-relaxed">
+              You have been logged out because this account is now being used on another device.
+            </p>
+            <div className="flex justify-end">
+              <button 
+                onClick={() => {
+                  setShowMultipleLoginModal(false);
+                  window.location.href = '/login';
+                }}
+                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all"
+              >
+                Okay
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AuthContext.Provider>
   );
 }

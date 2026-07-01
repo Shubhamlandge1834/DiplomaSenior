@@ -715,10 +715,10 @@ export async function getDb() {
   }
 
   // Seed Admin User for SQLite
-  const adminEmail = 'landgeshubham1834@gmail.com';
+  const adminEmail = 'shubham1834landge@gmail.com';
   const adminUser = await sqliteDb.get('SELECT * FROM users WHERE email = ?', adminEmail);
   if (!adminUser) {
-    // Admin@123456 hash
+    // Shu1834bham@ hash
     const adminPassHash = '$2a$12$HdGNTp0pOZuFJd3H.Y9N0OzQb9.yReuaUb/ooXKjZXojPMgbAgT9i';
     await sqliteDb.run(
       'INSERT INTO users (email, password_hash, full_name, mobile, role) VALUES (?, ?, ?, ?, ?)',
