@@ -15,7 +15,7 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { getDb } from './db.js';
+import { getDb, getSetting, setSetting } from './db.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
@@ -27,7 +27,7 @@ import nodemailer from 'nodemailer';
 
 const app = express();
 app.set('trust proxy', 1);
-const PORT = process.env.PORT || 4000;
+const PORT = process.env.SERVER_PORT || process.env.PORT || 4002;
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(64).toString('hex');
 const COOKIE_NAME = 'auth_token';
 const NODE_ENV = process.env.NODE_ENV || 'development';
@@ -60,7 +60,7 @@ async function sendMail({ to, subject, html, text, replyTo }) {
 
   try {
     await transporter.sendMail({
-      from: `"DiplomaSenior Support" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`,
+      from: `"DiplomaSenior Support" <${process.env.SMTP_FROM || process.env.EMAIL_FROM || process.env.SMTP_USER}>`,
       to,
       subject,
       text,
@@ -385,39 +385,6 @@ async function deductCoins(userId, amount, type, description, db) {
   return newBalance;
 }
 
-// Proxy to Python Chatbot Service
-app.post('/api/chat', authMiddleware, async (req, res) => {
-  try {
-    const { message, history } = req.body;
-
-    // Construct user's chat history format expected by Python service
-    // Python expects: [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}]
-    const chatHistory = history || [];
-
-    const response = await fetch('http://localhost:8000/main', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.API_TOKEN || "12345678"}`
-      },
-      body: JSON.stringify({
-        query: message,
-        chat_history: chatHistory
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error(`Python service error: ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    res.json(data);
-
-  } catch (error) {
-    console.error('Chat proxy error:', error);
-    res.status(500).json({ error: 'Failed to communicate with AI service' });
-  }
-});
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
@@ -912,8 +879,29 @@ app.post('/api/auth/verify-admin-otp', authLimiter, async (req, res) => {
   }
 });
 
-app.post('/api/auth/logout', (req, res) => {
+app.post('/api/auth/logout', async (req, res) => {
+  try {
+    const token = req.cookies[COOKIE_NAME] || (req.headers.authorization || '').replace('Bearer ', '');
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, JWT_SECRET, {
+          issuer: 'diploma-cutoff-api',
+          audience: 'diploma-cutoff-frontend'
+        });
+        if (decoded && decoded.id) {
+          const db = await getDb();
+          await db.run('UPDATE users SET session_id = ? WHERE id = ?', [crypto.randomUUID(), decoded.id]);
+        }
+      } catch (e) {
+        // Token may already be expired
+      }
+    }
+  } catch (err) {
+    console.error('Logout session invalidation error:', err);
+  }
+
   res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
     sameSite: 'strict',
     secure: NODE_ENV === 'production',
     path: '/',
@@ -929,6 +917,15 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
     if (!row) {
       return res.status(401).json({ error: 'User not found' });
     }
+
+    // Enforce validity expiration check dynamically
+    const validityDateStr = await getSetting('premium_validity_date', getDefaultValidityDate(), db);
+    const currentDateStr = getLocalDateString();
+    if (currentDateStr > validityDateStr && row.role === 'premium') {
+      await db.run("UPDATE users SET role = ? WHERE id = ?", ['user', row.id]);
+      row.role = 'user';
+    }
+
     const profile = await db.get('SELECT user_id FROM profiles WHERE user_id = ?', req.user.id);
 
     const payments = await db.all("SELECT plan_name, status, created_at FROM payments WHERE user_id = ?", req.user.id);
@@ -1370,9 +1367,54 @@ function getLocalDateString() {
   }
 }
 
+function getDefaultValidityDate() {
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const sep30 = new Date(`${currentYear}-09-30T23:59:59`);
+  if (now > sep30) {
+    return `${currentYear + 1}-09-30`;
+  }
+  return `${currentYear}-09-30`;
+}
+
+async function downgradeAllPremiumUsers(db) {
+  if (db.fs) {
+    const snap = await db.fs.collection('users').where('role', '==', 'premium').get();
+    const batch = db.fs.batch();
+    snap.docs.forEach(doc => {
+      batch.update(doc.ref, { role: 'user' });
+    });
+    await batch.commit();
+  } else {
+    await db.run("UPDATE users SET role = 'user' WHERE role = 'premium'");
+  }
+}
+
+async function checkAndDowngradeAllPremiumUsers(db) {
+  try {
+    const validityDateStr = await getSetting('premium_validity_date', getDefaultValidityDate(), db);
+    const currentDateStr = getLocalDateString();
+    if (currentDateStr > validityDateStr) {
+      await downgradeAllPremiumUsers(db);
+      console.log(`[PREMIUM CLEANUP] All premium users downgraded to free because current date (${currentDateStr}) > validity date (${validityDateStr})`);
+    }
+  } catch (error) {
+    console.error('Error in checkAndDowngradeAllPremiumUsers:', error);
+  }
+}
+
 async function getUserMembershipType(userId, db) {
   const row = await db.get('SELECT role FROM users WHERE id = ?', userId);
   if (!row) return 'free';
+
+  // Enforce validity expiration check dynamically
+  const validityDateStr = await getSetting('premium_validity_date', getDefaultValidityDate(), db);
+  const currentDateStr = getLocalDateString();
+  if (currentDateStr > validityDateStr && row.role === 'premium') {
+    await db.run("UPDATE users SET role = ? WHERE id = ?", ['user', userId]);
+    return 'free';
+  }
+
   if (row.role === 'admin') return 'gold';
   if (row.role === 'premium') {
     const payments = await db.all("SELECT plan_name, status, created_at FROM payments WHERE user_id = ?", userId);
@@ -1432,16 +1474,33 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'AI Assistant chat is a premium feature. Please upgrade your plan.' });
     }
 
+    // Check daily chat limits before calling AI API
     const today = getLocalDateString();
     const record = await db.get('SELECT count FROM daily_chat_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
     const chatsSent = record ? record.count : 0;
 
     if (membershipType === 'silver' && chatsSent >= 60) {
-      return res.status(403).json({ error: 'Daily chat limit reached (60 chats/day). Upgrade to Gold for unlimited chats!' });
+      return res.status(403).json({ error: 'Daily chat limit reached (60 chats/day). Upgrade to Gold for higher limits!' });
     }
 
-    const hfBaseUrl = process.env.AI_BACKEND_URL || 'https://puneri-diplomasenior.hf.space';
-    const response = await fetch(`${hfBaseUrl}/main`, {
+    if (membershipType === 'gold' && chatsSent >= 300) {
+      return res.status(403).json({ error: 'Daily chat limit reached (300 chats/day) for Gold plan. Please try again tomorrow!' });
+    }
+
+    // 1. Check for basic greetings to respond immediately without consuming RAG limits
+    const cleanMsg = message.trim().toLowerCase();
+    const isBasicGreeting = /^(hi\b|hello\b|hey\b|greetings\b|good morning\b|good afternoon\b|good evening\b|namaste\b|hallo\b|heyy\b|heya\b|hola\b|what'?s up\b)/i.test(cleanMsg) || /^(hi|hello|hey)\s/i.test(cleanMsg);
+
+    if (isBasicGreeting) {
+      return res.json({
+        type: 'basic',
+        answer: 'Hello! 👋 Welcome to Diploma Senior AI Mentor! How can I assist you today? You can ask me about college cutoffs, fee structures, seat matrix, or college comparisons!'
+      });
+    }
+
+    // 2. Call Python AI RAG backend service
+    const aiBaseUrl = process.env.AI_BACKEND_URL || 'https://puneri-diplomasenior.hf.space';
+    const response = await fetch(`${aiBaseUrl}/main`, {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',
@@ -1455,27 +1514,32 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('Hugging Face error response:', errorText);
-      throw new Error(`Hugging Face Space returned status ${response.status}`);
-    }
-
-    if (record) {
-      await db.run(
-        'UPDATE daily_chat_counts SET count = ? WHERE user_id = ? AND date = ?',
-        [chatsSent + 1, req.user.id, today]
-      );
-    } else {
-      await db.run(
-        'INSERT INTO daily_chat_counts (user_id, date, count) VALUES (?, ?, ?)',
-        [req.user.id, today, 1]
-      );
+      console.error('AI RAG service error response:', errorText);
+      throw new Error(`AI RAG service returned status ${response.status}`);
     }
 
     const data = await response.json();
+
+    // 3. Only increment count if query is classified as RAG
+    if (data.type === 'rag') {
+      // Increment count in DB
+      if (record) {
+        await db.run(
+          'UPDATE daily_chat_counts SET count = ? WHERE user_id = ? AND date = ?',
+          [chatsSent + 1, req.user.id, today]
+        );
+      } else {
+        await db.run(
+          'INSERT INTO daily_chat_counts (user_id, date, count) VALUES (?, ?, ?)',
+          [req.user.id, today, 1]
+        );
+      }
+    }
+
     res.json(data);
   } catch (error) {
     console.error('Chatbot proxy error:', error);
-    res.status(500).json({ error: 'Failed to connect to AI Chatbot service' });
+    res.status(500).json({ error: 'Failed to connect to AI Chatbot RAG service' });
   }
 });
 
@@ -1490,32 +1554,50 @@ app.post('/api/payments/create-order', authMiddleware, async (req, res) => {
     }
 
     const db = await getDb();
-    let finalAmount = amount;
-    let coinDiscount = 0;
+    
+    // Map plans to their base prices in Rupees
+    const planPrices = {
+      'Starter': 149,
+      'Silver': 149,
+      'Pro Counseling': 549,
+      'Gold': 549,
+      'Gold Premium': 549
+    };
 
-    // If user wants to use coins, calculate discount: 1 coin = 1 rupee
-    if (useCoins) {
-      const coinRecord = await db.get('SELECT coins FROM user_coins WHERE user_id = ?', req.user.id);
-      const availableCoins = coinRecord?.coins || 0;
+    const coinRecord = await db.get('SELECT coins FROM user_coins WHERE user_id = ?', req.user.id);
+    const availableCoins = coinRecord?.coins || 0;
 
-      coinDiscount = Math.min(amount, availableCoins);
-      finalAmount = Math.max(0, amount - coinDiscount);
+    let basePriceInRupees = planPrices[planName];
+    if (basePriceInRupees === undefined) {
+      // Fallback: derive base price from frontend amount (in paise) and coin eligibility
+      const frontendAmountInRupees = Math.round(amount / 100);
+      basePriceInRupees = frontendAmountInRupees + (useCoins ? Math.min(50, availableCoins) : 0);
     }
 
+    let coinDiscountInRupees = 0;
+    if (useCoins) {
+      // 1 coin = 1 rupee, max 50 coins allowed
+      coinDiscountInRupees = Math.min(50, availableCoins, basePriceInRupees);
+    }
+
+    const finalAmountInRupees = basePriceInRupees - coinDiscountInRupees;
+    const finalAmountInPaise = finalAmountInRupees * 100;
+
     const options = {
-      amount: finalAmount,
+      amount: finalAmountInPaise,
       currency: currency,
       receipt: `rcpt_${crypto.randomBytes(12).toString('hex')}`,
       notes: {
         planName: planName,
         userId: req.user.id,
         useCoins: useCoins || false,
-        coinDiscount: coinDiscount
+        coinDiscount: coinDiscountInRupees
       }
     };
 
     const order = await razorpay.orders.create(options);
-    res.json({ ...order, coinDiscount, finalAmount });
+    // Return finalAmount and coinDiscount in rupees so the frontend receives the expected values in rupees
+    res.json({ ...order, coinDiscount: coinDiscountInRupees, finalAmount: finalAmountInRupees });
   } catch (error) {
     console.error('Error creating order:', error);
     res.status(500).json({ 
@@ -1611,6 +1693,7 @@ app.get('/api/admin/users', authMiddleware, adminMiddleware, async (req, res) =>
   try {
     const { sortBy, order = 'DESC' } = req.query;
     const db = await getDb();
+    await checkAndDowngradeAllPremiumUsers(db);
 
     let query = `
       SELECT u.id, u.email, u.full_name, u.mobile, u.role, u.created_at,
@@ -1829,6 +1912,36 @@ app.post('/api/admin/alert', authMiddleware, adminMiddleware, async (req, res) =
   } catch (error) {
     console.error('Admin alert error:', error);
     res.status(500).json({ error: 'Failed to send alerts' });
+  }
+});
+
+app.get('/api/admin/premium-validity', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const db = await getDb();
+    const validityDate = await getSetting('premium_validity_date', getDefaultValidityDate(), db);
+    res.json({ validityDate });
+  } catch (error) {
+    console.error('Get premium validity error:', error);
+    res.status(500).json({ error: 'Failed to fetch premium validity date' });
+  }
+});
+
+app.post('/api/admin/premium-validity', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { validityDate } = req.body;
+    if (!validityDate || !/^\d{4}-\d{2}-\d{2}$/.test(validityDate)) {
+      return res.status(400).json({ error: 'Invalid date format. Expected YYYY-MM-DD' });
+    }
+    const db = await getDb();
+    await setSetting('premium_validity_date', validityDate, db);
+    
+    // Run the downgrade check immediately in case the new date is already in the past
+    await checkAndDowngradeAllPremiumUsers(db);
+    
+    res.json({ success: true, validityDate });
+  } catch (error) {
+    console.error('Set premium validity error:', error);
+    res.status(500).json({ error: 'Failed to update premium validity date' });
   }
 });
 
@@ -2086,9 +2199,112 @@ app.post('/api/admin/delete-admin', authMiddleware, adminMiddleware, async (req,
   }
 });
 
+// ==================== ANNOUNCEMENTS API ====================
+app.get('/api/announcements', async (req, res) => {
+  try {
+    const db = await getDb();
+    const announcements = await db.all('SELECT * FROM announcements WHERE is_active = 1 ORDER BY created_at DESC');
+    res.json({ success: true, announcements });
+  } catch (error) {
+    console.error('Error fetching public announcements:', error);
+    res.status(500).json({ error: 'Failed to fetch announcements' });
+  }
+});
+
+app.get('/api/admin/announcements', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const db = await getDb();
+    const announcements = await db.all('SELECT * FROM announcements ORDER BY created_at DESC');
+    res.json({ success: true, announcements });
+  } catch (error) {
+    console.error('Error fetching admin announcements:', error);
+    res.status(500).json({ error: 'Failed to fetch announcements' });
+  }
+});
+
+app.post('/api/admin/announcements', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { title, message, linkUrl, linkLabel, badgeText, isActive } = req.body;
+    if (!title || !message) {
+      return res.status(400).json({ error: 'Title and Message are required' });
+    }
+    const db = await getDb();
+    const activeVal = isActive !== false && isActive !== 0 ? 1 : 0;
+    const result = await db.run(
+      'INSERT INTO announcements (title, message, link_url, link_label, badge_text, is_active) VALUES (?, ?, ?, ?, ?, ?)',
+      [title, message, linkUrl || '', linkLabel || '', badgeText || 'IMPORTANT', activeVal]
+    );
+    res.json({ success: true, id: result.lastID, message: 'Announcement created successfully' });
+  } catch (error) {
+    console.error('Error creating announcement:', error);
+    res.status(500).json({ error: 'Failed to create announcement' });
+  }
+});
+
+app.put('/api/admin/announcements/:id', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, message, linkUrl, linkLabel, badgeText, isActive } = req.body;
+    const db = await getDb();
+    const activeVal = isActive ? 1 : 0;
+    
+    if (title !== undefined && message !== undefined) {
+      await db.run(
+        'UPDATE announcements SET title = ?, message = ?, link_url = ?, link_label = ?, badge_text = ?, is_active = ? WHERE id = ?',
+        [title, message, linkUrl || '', linkLabel || '', badgeText || 'IMPORTANT', activeVal, id]
+      );
+    } else if (isActive !== undefined) {
+      await db.run(
+        'UPDATE announcements SET is_active = ? WHERE id = ?',
+        [activeVal, id]
+      );
+    }
+    res.json({ success: true, message: 'Announcement updated successfully' });
+  } catch (error) {
+    console.error('Error updating announcement:', error);
+    res.status(500).json({ error: 'Failed to update announcement' });
+  }
+});
+
+app.delete('/api/admin/announcements/:id', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const db = await getDb();
+    await db.run('DELETE FROM announcements WHERE id = ?', id);
+    res.json({ success: true, message: 'Announcement deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting announcement:', error);
+    res.status(500).json({ error: 'Failed to delete announcement' });
+  }
+});
+
 console.log(`Attempting to bind to port ${PORT}...`);
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`API running on http://localhost:${PORT}`);
 });
+
+// Run initial premium validity check and admin seed on startup
+(async () => {
+  try {
+    const db = await getDb();
+    await checkAndDowngradeAllPremiumUsers(db);
+
+    // Seed temporary admin user if not already present
+    const adminEmail = 'admin@diplomasenior.com';
+    const existingAdmin = await db.get("SELECT id FROM users WHERE email = ?", adminEmail);
+    const passwordHash = await bcrypt.hash('Admin@123456', 12);
+    if (!existingAdmin) {
+      await db.run(
+        "INSERT INTO users (email, password_hash, full_name, mobile, role) VALUES (?, ?, ?, ?, ?)",
+        [adminEmail, passwordHash, 'System Admin', '9999999999', 'admin']
+      );
+      console.log('✅ Temporary Admin Seeded: admin@diplomasenior.com / Admin@123456');
+    } else {
+      await db.run("UPDATE users SET password_hash = ?, role = 'admin' WHERE email = ?", [passwordHash, adminEmail]);
+    }
+  } catch (err) {
+    console.error('Failed to run initial startup check:', err);
+  }
+})();
 // Triggered reload after port release
 

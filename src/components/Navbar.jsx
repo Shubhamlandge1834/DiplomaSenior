@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import AnnouncementBar from './AnnouncementBar';
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -35,7 +36,9 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md shadow-lg border-b border-gray-200">
+    <>
+      <div className="fixed top-0 left-0 right-0 z-50">
+      <nav className="relative z-50 bg-white/95 backdrop-blur-md shadow-lg border-b border-gray-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
@@ -74,7 +77,7 @@ export default function Navbar() {
           </div>
  
           {/* CTA Button */}
-          <div className="hidden md:flex items-center space-x-4 relative">
+          <div className="hidden md:flex items-center space-x-4 relative z-50">
             {!user ? (
               <>
                 <button onClick={() => navigate('/login')} className="px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors duration-200">
@@ -85,11 +88,11 @@ export default function Navbar() {
                 </button>
               </>
             ) : (
-              <div className="relative">
+              <div className="relative z-50">
                 <button onClick={() => setIsMobileMenuOpen(prev => !prev)} className="px-3 py-2 rounded-md border text-gray-700 border-gray-300">
                   {user.fullName || user.email}
                 </button>
-                <div className={`absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 ${isMobileMenuOpen ? '' : 'hidden'}`}>
+                <div className={`absolute right-0 mt-2 w-48 bg-white rounded-md shadow-2xl border border-gray-200 z-50 ${isMobileMenuOpen ? '' : 'hidden'}`}>
                   {!hasNoProfile && (
                     <button onClick={() => { setIsMobileMenuOpen(false); navigate('/profile'); }} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50">Profile</button>
                   )}
@@ -178,5 +181,9 @@ export default function Navbar() {
         </div>
       </div>
     </nav>
+    {location.pathname === '/' && <AnnouncementBar />}
+    </div>
+    {/* No additional spacer div under header */}
+    </>
   );
 }

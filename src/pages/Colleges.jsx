@@ -86,13 +86,13 @@ export default function Colleges() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-2">Colleges</h1>
-          <p className="text-gray-600">Explore participating colleges</p>
+          {/* <p className="text-gray-600">Explore participating colleges</p> */}
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
             <div className="flex flex-col items-center justify-center mb-10 text-center">
               <h2 className="text-3xl font-bold text-gray-900 mb-3">Know more about colleges</h2>
-              <p className="text-gray-600 mb-8 max-w-2xl mx-auto">Browse through our comprehensive list of participating colleges. Use the search bar below to quickly find your desired institution by name or code.</p>
+              <p className="text-gray-600 mb-8 max-w-2xl mx-auto">Browse through our comprehensive list of participating colleges. Find your desired institution by name or code.</p>
               
               <div className="w-full max-w-3xl relative group">
                 <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">

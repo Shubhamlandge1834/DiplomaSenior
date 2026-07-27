@@ -33,7 +33,7 @@ function OptionsCarousel() {
 
   const startAutoplay = () => {
     stopAutoplay();
-    autoplayRef.current = setInterval(nextSlide, 4000);
+    autoplayRef.current = setInterval(nextSlide, 2000);
   };
 
   const stopAutoplay = () => {

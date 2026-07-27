@@ -1,0 +1,10 @@
+{
+  "watch": ["index.js", "db.js"],
+  "ignore": [
+    "data.sqlite",
+    "data.sqlite-journal",
+    "data.sqlite-wal",
+    "data.sqlite-shm"
+  ],
+  "ext": "js,json"
+}

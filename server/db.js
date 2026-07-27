@@ -281,6 +281,20 @@ class FirestoreAdapter {
           });
           return { lastID: docId, changes: 1 };
         }
+
+        if (cleanSqlLower.includes('into announcements')) {
+          const ref = this.fs.collection('announcements').doc();
+          await ref.set({
+            title: params[0] || '',
+            message: params[1] || '',
+            link_url: params[2] || '',
+            link_label: params[3] || '',
+            badge_text: params[4] || 'IMPORTANT',
+            is_active: params[5] !== undefined ? Number(params[5]) : 1,
+            created_at: new Date().toISOString()
+          });
+          return { lastID: ref.id, changes: 1 };
+        }
       }
 
       if (cleanSqlLower.startsWith('update')) {
@@ -292,6 +306,27 @@ class FirestoreAdapter {
             const docId = `${userId}_${dateVal}`;
             await this.fs.collection('daily_chat_counts').doc(docId).update({
               count: countVal,
+              updated_at: new Date().toISOString()
+            });
+            return { changes: 1 };
+          }
+        }
+
+        if (cleanSqlLower.includes('announcements')) {
+          const id = String(params[params.length - 1]);
+          if (cleanSqlLower.includes('set is_active = ?')) {
+            await this.fs.collection('announcements').doc(id).update({
+              is_active: Number(params[0])
+            });
+            return { changes: 1 };
+          } else {
+            await this.fs.collection('announcements').doc(id).update({
+              title: params[0],
+              message: params[1],
+              link_url: params[2],
+              link_label: params[3],
+              badge_text: params[4],
+              is_active: Number(params[5]),
               updated_at: new Date().toISOString()
             });
             return { changes: 1 };
@@ -438,6 +473,10 @@ class FirestoreAdapter {
         }
         if (cleanSqlLower.includes('users')) {
           await this.fs.collection('users').doc(String(params[0])).delete();
+          return { changes: 1 };
+        }
+        if (cleanSqlLower.includes('announcements')) {
+          await this.fs.collection('announcements').doc(String(params[0])).delete();
           return { changes: 1 };
         }
       }
@@ -604,6 +643,18 @@ class FirestoreAdapter {
       if (cleanSqlLower.includes('from users') && cleanSqlLower.includes("role = 'admin'")) {
         const snap = await this.fs.collection('users').where('role', '==', 'admin').get();
         return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      }
+
+      if (cleanSqlLower.includes('from announcements')) {
+        let snap;
+        if (cleanSqlLower.includes('where is_active = 1')) {
+          snap = await this.fs.collection('announcements').where('is_active', '==', 1).get();
+        } else {
+          snap = await this.fs.collection('announcements').get();
+        }
+        const results = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        results.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        return results;
       }
 
       throw new Error(`Unsupported SQL SELECT query in all(): ${sql}`);
@@ -820,6 +871,157 @@ export async function getDb() {
     PRIMARY KEY (user_id, date)
   );`);
 
-  dbInstance = sqliteDb;
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS announcements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    link_url TEXT,
+    link_label TEXT,
+    badge_text TEXT DEFAULT 'IMPORTANT',
+    is_active INTEGER DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );`);
+
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );`);
+
+  dbInstance = new CachedDbWrapper(sqliteDb);
   return dbInstance;
+}
+
+class CachedDbWrapper {
+  constructor(db) {
+    this.db = db;
+    this.cache = new Map();
+  }
+
+  // Allow accessing properties of original db (like db.fs)
+  get fs() {
+    return this.db.fs;
+  }
+
+  // Clear cache for a specific user ID
+  invalidate(userId) {
+    if (!userId) return;
+    const strUserId = String(userId);
+    for (const key of this.cache.keys()) {
+      if (key.includes(`:${strUserId}`) || key.endsWith(`:${strUserId}`)) {
+        this.cache.delete(key);
+      }
+    }
+  }
+
+  async get(sql, params = []) {
+    const cleanSql = sql.replace(/\s+/g, ' ').trim();
+    const cleanSqlLower = cleanSql.toLowerCase();
+
+    // Check if query is cacheable (user or profile by ID)
+    const isUserQuery = cleanSqlLower.includes('from users') && cleanSqlLower.includes('where id = ?');
+    const isProfileQuery = cleanSqlLower.includes('from profiles') && cleanSqlLower.includes('where user_id = ?');
+
+    if (isUserQuery || isProfileQuery) {
+      const userId = params[0];
+      if (userId) {
+        const cacheKey = `${cleanSqlLower}:${userId}`;
+        const cached = this.cache.get(cacheKey);
+        if (cached && (Date.now() - cached.timestamp < 120000)) { // 2 min TTL
+          return cached.data;
+        }
+        const data = await this.db.get(sql, params);
+        this.cache.set(cacheKey, { data, timestamp: Date.now() });
+        return data;
+      }
+    }
+
+    return this.db.get(sql, params);
+  }
+
+  async all(sql, params = []) {
+    const cleanSql = sql.replace(/\s+/g, ' ').trim();
+    const cleanSqlLower = cleanSql.toLowerCase();
+
+    // Check if query is cacheable (payments by user ID)
+    const isPaymentsQuery = cleanSqlLower.includes('from payments') && cleanSqlLower.includes('where user_id = ?');
+
+    if (isPaymentsQuery) {
+      const userId = params[0];
+      if (userId) {
+        const cacheKey = `${cleanSqlLower}:${userId}`;
+        const cached = this.cache.get(cacheKey);
+        if (cached && (Date.now() - cached.timestamp < 120000)) { // 2 min TTL
+          return cached.data;
+        }
+        const data = await this.db.all(sql, params);
+        this.cache.set(cacheKey, { data, timestamp: Date.now() });
+        return data;
+      }
+    }
+
+    return this.db.all(sql, params);
+  }
+
+  async run(sql, params = []) {
+    const cleanSql = sql.replace(/\s+/g, ' ').trim();
+    const cleanSqlLower = cleanSql.toLowerCase();
+
+    let targetUserId = null;
+
+    if (cleanSqlLower.includes('users') || cleanSqlLower.includes('profiles') || cleanSqlLower.includes('payments')) {
+      if (cleanSqlLower.includes('where id = ?') || cleanSqlLower.includes('where user_id = ?')) {
+        targetUserId = params[params.length - 1]; // last parameter in update
+      } else if (cleanSqlLower.includes('into profiles') || cleanSqlLower.includes('into payments')) {
+        targetUserId = params[0]; // first parameter in insert
+      }
+    }
+
+    const result = await this.db.run(sql, params);
+
+    if (cleanSqlLower.includes('into users') && result && result.lastID) {
+      targetUserId = result.lastID;
+    }
+
+    if (targetUserId) {
+      this.invalidate(targetUserId);
+    } else {
+      this.cache.clear();
+    }
+
+    return result;
+  }
+
+  async exec(sql) {
+    this.cache.clear();
+    return this.db.exec(sql);
+  }
+}
+
+export async function getSetting(key, defaultValue, db) {
+  // Extract underlying db if wrapped
+  const actualDb = db.db || db;
+  if (actualDb.fs) {
+    const doc = await actualDb.fs.collection('settings').doc(key).get();
+    if (doc.exists) {
+      return doc.data().value;
+    }
+    return defaultValue;
+  } else {
+    const row = await actualDb.get('SELECT value FROM settings WHERE key = ?', key);
+    return row ? row.value : defaultValue;
+  }
+}
+
+export async function setSetting(key, value, db) {
+  const actualDb = db.db || db;
+  if (actualDb.fs) {
+    await actualDb.fs.collection('settings').doc(key).set({
+      key,
+      value,
+      updated_at: new Date().toISOString()
+    });
+  } else {
+    await actualDb.run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, value]);
+  }
 }

@@ -72,9 +72,16 @@ export default function PrivacyPolicy() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-xl font-bold text-gray-900">6. Contact Us</h2>
+            <h2 className="text-xl font-bold text-gray-900">6. External Links & Media Disclaimer</h2>
             <p className="text-sm text-gray-600 leading-relaxed">
-              If you have any questions about this Privacy Policy or want to request deletion of your account data, please contact our support team at <span className="text-blue-600 font-medium">info.diplomasenior@gmail.com</span>.
+              Our website displays links to external college portals and public educational images for informational reference. We do not control or endorse the privacy practices or content of third-party institutional websites. All images, logos, and links are used under non-commercial educational Fair Use.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-gray-900">7. Contact Us</h2>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              If you have any questions about this Privacy Policy or want to request deletion of your account data or media takedowns, please contact our support team at <span className="text-blue-600 font-medium">info.diplomasenior@gmail.com</span>.
             </p>
           </section>
         </div>

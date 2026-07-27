@@ -876,8 +876,8 @@
   "2008": {
     "description": "Government College of Engineering, Aurangabad (Government Autonomous) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://static.wixstatic.com/media/6519cf_0bc3419371624d3f8d788f2e07a4432b~mv2.png/v1/fill/w_733,h_551,al_c,lg_1,q_90/6519cf_0bc3419371624d3f8d788f2e07a4432b~mv2.png",
+      "https://static.wixstatic.com/media/6519cf_0bc3419371624d3f8d788f2e07a4432b~mv2.png/v1/fill/w_733,h_551,al_c,lg_1,q_90/6519cf_0bc3419371624d3f8d788f2e07a4432b~mv2.png"
     ],
     "rating": "4.1",
     "placement": {
@@ -886,10 +886,12 @@
       "success_rate": "Strong track record",
       "top_recruiters": [
         "TCS",
-        "Infosys",
-        "Wipro",
         "Cognizant",
-        "Capgemini"
+        "Capgemini",
+        "Yardi",
+        "Tech Mahindra",
+        "L&T",
+        "Siemens"
       ]
     },
     "fees": {
@@ -899,15 +901,15 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": "https://gcoea.ac.in/"
+        "url": "https://geca.ac.in/default.aspx"
       },
       {
         "label": "View Placement Records",
-        "url": "https://gcoea.ac.in/placement"
+        "url": "http://tpo.geca.ac.in/placement%20and%20records/Company%20wise%20records/P2024-25.pdf"
       },
       {
         "label": "View Fee Structure",
-        "url": "https://gcoea.ac.in/fee-structure"
+        "url": "https://geca.ac.in/downloads/031220255724final%20fees%20structure%202025-26.pdf"
       }
     ]
   },
@@ -1895,7 +1897,7 @@
       },
       {
         "label": "View Fee Structure",
-        "url": "https://csmssengg.org/admission.html"
+        "url": "https://csmssengg.org/fees.html"
       }
     ]
   },
@@ -8095,10 +8097,10 @@
     ]
   },
   "6006": {
-    "description": "COEP Technological University (University Autonomous) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
+    "description": "COEP Technological University, Pune (University Autonomous) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://www.coeptech.ac.in/wp-content/uploads/elementor/thumbs/COEP-Website-Pic-1-r4qfk1ygvn7y9y1tf4vppvonlurjzsbf6jrltou9w8.jpg",
+      "https://www.coeptech.ac.in/wp-content/uploads/elementor/thumbs/COEP-Website-Pic-1-r4qfk1ygvn7y9y1tf4vppvonlurjzsbf6jrltou9w8.jpg"
     ],
     "rating": "4.1",
     "placement": {
@@ -8106,10 +8108,10 @@
       "average_package": "Competitive",
       "success_rate": "Strong track record",
       "top_recruiters": [
-        "TCS",
+        "Deshaw",
         "Infosys",
-        "Wipro",
-        "Cognizant",
+        "Meesho",
+        "ACCENTURE",
         "Capgemini"
       ]
     },
@@ -8120,15 +8122,15 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.coeptech.ac.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.coeptech.ac.in/wp-content/uploads/2026/07/Placement-Data-2025-26-B-.-Tech-2.pdf"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.coeptech.ac.in/useful-links/university-sections/ac-section/fees-structure-1/"
       }
     ]
   },
@@ -8401,8 +8403,8 @@
   "6144": {
     "description": "Genba Sopanrao Moze College of Engineering, Baner-Balewadi, Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://dfhe5ze0n4pxu.cloudfront.net/College/Image/Image-1767610232563.jpeg",
+      "https://dfhe5ze0n4pxu.cloudfront.net/College/Image/Image-1767610232563.jpeg"
     ],
     "rating": "4.1",
     "placement": {
@@ -9680,8 +9682,8 @@
   "6273": {
     "description": "Bansilal Ramnath Agarawal Charitable Trusts Vishwakarma Institute of Technology, Bibwewadi, Pune (Un-Aided Autonomous) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://www.vit.edu/CS-Software-Engineering/wp-content/uploads/2025/06/WhatsApp-Image-2025-06-24-at-11.33.21-AM-1024x768.webp",
+      "https://www.vit.edu/CS-Software-Engineering/wp-content/uploads/2025/06/WhatsApp-Image-2025-06-24-at-11.33.21-AM-1024x768.webp"
     ],
     "rating": "4.1",
     "placement": {
@@ -9689,11 +9691,13 @@
       "average_package": "Competitive",
       "success_rate": "Strong track record",
       "top_recruiters": [
-        "TCS",
-        "Infosys",
+        "NVDIA",
+        "PhonePay",
+        "Morgan Stanley",
+        "Citi",
         "Wipro",
-        "Cognizant",
-        "Capgemini"
+        "Barclays",
+        "Mastercard"
       ]
     },
     "fees": {
@@ -9814,15 +9818,15 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.pvgcoet.ac.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.pvgcoet.ac.in/industry-institute-cell-training-placement/"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.pvgcoet.ac.in/wp-content/uploads/2026/06/DSE-BTech.pdf"
       }
     ]
   },
@@ -9867,8 +9871,8 @@
   "6276": {
     "description": "MKSSSs Cummins College of Engineering for Women, Karvenagar,Pune (Un-Aided Autonomous) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://careerpaathshala.com/wp-content/uploads/2024/02/3-56.jpg",
+      "https://careerpaathshala.com/wp-content/uploads/2024/02/3-56.jpg"
     ],
     "rating": "4.1",
     "placement": {
@@ -9876,11 +9880,14 @@
       "average_package": "Competitive",
       "success_rate": "Strong track record",
       "top_recruiters": [
-        "TCS",
-        "Infosys",
-        "Wipro",
-        "Cognizant",
-        "Capgemini"
+        "Adobe",
+        "VISA",
+        "SAP",
+        "BNY",
+        "ORACLE",
+        "Citi",
+        "MSCI",
+        "HSBC"
       ]
     },
     "fees": {
@@ -9890,15 +9897,15 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://cumminscollege.org/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://cumminscollege.org/wp-content/uploads/2026/06/Placement-data-2025-26.pdf"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://cumminscollege.org/admission/fra-fee-structure/"
       }
     ]
   },
@@ -9943,8 +9950,8 @@
   "6278": {
     "description": "All India Shri Shivaji Memorial Societys College of Engineering, Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://aissmscoe.com/wp-content/uploads/2016/05/college-banner.jpg",
+      "https://aissmscoe.com/wp-content/uploads/2016/05/college-banner.jpg"
     ],
     "rating": "4.1",
     "placement": {
@@ -9952,11 +9959,12 @@
       "average_package": "Competitive",
       "success_rate": "Strong track record",
       "top_recruiters": [
-        "TCS",
-        "Infosys",
-        "Wipro",
+        "Reliance Industries",
+        "Mahindra & Mahindra",
+        "Alas Copco",
         "Cognizant",
-        "Capgemini"
+        "Vanderlande",
+        "LTIMindtree"
       ]
     },
     "fees": {
@@ -9966,15 +9974,15 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://aissmscoe.com/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://aissmscoe.com/placement/students-selected/students-selected-2025-26/"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://aissmscoe.com/wp-content/uploads/2025/07/Dir.-Second-Year-Admission-Fees-Notice-2025-26.pdf"
       }
     ]
   },
@@ -10019,8 +10027,8 @@
   "6282": {
     "description": "All India Shri Shivaji Memorial Societys Institute of Information Technology,Pune (Un-Aided Autonomous) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZTb1cqi5ul3r8JXIElMVwy1xOiwHLx2fx67Lov_i-0rpvO3JQCThWEMs&s=10",
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZTb1cqi5ul3r8JXIElMVwy1xOiwHLx2fx67Lov_i-0rpvO3JQCThWEMs&s=10"
     ],
     "rating": "4.1",
     "placement": {
@@ -10028,11 +10036,11 @@
       "average_package": "Competitive",
       "success_rate": "Strong track record",
       "top_recruiters": [
-        "TCS",
         "Infosys",
-        "Wipro",
+        "Thynk Technologies India",
+        "Qspider",
         "Cognizant",
-        "Capgemini"
+        "LTIMindtree"
       ]
     },
     "fees": {
@@ -10042,15 +10050,15 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://aissmsioit.org/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://aissmsioit.org/t-p-cell/placement-report-2025-26/#1776400851133-af31736c-b0a2"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://aissmsioit.org/wp-content/uploads/2025/08/Direct-SY-B.Tech-Fees-Structure-2025-26.pdf"
       }
     ]
   },
@@ -10170,44 +10178,6 @@
   },
   "6288": {
     "description": "Bharati Vidyapeeths College of Engineering, Kolhapur (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
-    "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
-    ],
-    "rating": "4.1",
-    "placement": {
-      "highest_package": "Varies by department",
-      "average_package": "Competitive",
-      "success_rate": "Strong track record",
-      "top_recruiters": [
-        "TCS",
-        "Infosys",
-        "Wipro",
-        "Cognizant",
-        "Capgemini"
-      ]
-    },
-    "fees": {
-      "average": "As per Govt. Norms",
-      "ranges": []
-    },
-    "websites": [
-      {
-        "label": "Visit Official Website",
-        "url": ""
-      },
-      {
-        "label": "View Placement Records",
-        "url": ""
-      },
-      {
-        "label": "View Fee Structure",
-        "url": ""
-      }
-    ]
-  },
-  "6289": {
-    "description": "B.R.A.C.Ts Vishwakarma Institute of Information Technology, Kondhwa (Bk.), Pune (Un-Aided Autonomous) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
       "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
       "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
@@ -11273,8 +11243,8 @@
   "6625": {
     "description": "Universal College of Engineering & Research, Sasewadi (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://assets.allegiance-educare.com/colleges/14159430392.webp",
+      "https://assets.allegiance-educare.com/colleges/14159430392.webp"
     ],
     "rating": "4.1",
     "placement": {
@@ -11296,23 +11266,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.ucoer.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.ucoer.edu.in/index.php/school/placementcell"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.ucoer.edu.in/assets/downloads/fra/FRA-Fee%20Structure%20A.Y.%202025-26.pdf"
       }
     ]
   },
   "6628": {
     "description": "Dattakala Group Of Institutions, Swami - Chincholi Tal. Daund Dist. Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTD8TOgW_3-9-EYXlYQR67bjFpFjQAw5pF4tOv6eBIvINXr5GtpSl9rbzRg&s=10",
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTD8TOgW_3-9-EYXlYQR67bjFpFjQAw5pF4tOv6eBIvINXr5GtpSl9rbzRg&s=10"
     ],
     "rating": "4.1",
     "placement": {
@@ -11334,15 +11304,15 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://dgoi.dattakala.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://dgoi.dattakala.edu.in/placements-records"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.dgoi.dattakala.edu.in/fee-structure"
       }
     ]
   },
@@ -11372,7 +11342,7 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://navsahyadri.edu.in/"
       },
       {
         "label": "View Placement Records",
@@ -11380,15 +11350,15 @@
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://navsahyadri.edu.in/fee-structure"
       }
     ]
   },
   "6634": {
     "description": "KJEIs Trinity Academy of Engineering, Yewalewadi, Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAGoHVsxTzF4-LqNKg7aOxhQMWipHUdYXu-BsTknrKjcm0KtZLIqLP3ST-LTkUEpSbOn1jMtB8L8UHoYxkj_O4ap6k4JrHdiEgMQe0h4HUx3MztQX05eXiWDR7j7Gfzqpr8hQ1KD=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAGoHVsxTzF4-LqNKg7aOxhQMWipHUdYXu-BsTknrKjcm0KtZLIqLP3ST-LTkUEpSbOn1jMtB8L8UHoYxkj_O4ap6k4JrHdiEgMQe0h4HUx3MztQX05eXiWDR7j7Gfzqpr8hQ1KD=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11425,8 +11395,8 @@
   "6635": {
     "description": "Samarth Group of Institutions, Bangarwadi, Post Belhe Tal. Junnar Dist. Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://samarthinstitute.edu.in/engg/web-assets/img/engg9.jpeg",
+      "https://samarthinstitute.edu.in/engg/web-assets/img/engg9.jpeg"
     ],
     "rating": "4.1",
     "placement": {
@@ -11448,23 +11418,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://samarthinstitute.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://samarthinstitute.edu.in/page/292/placements"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://samarthinstitute.edu.in/engg/page/384/intake-and-fees--structure"
       }
     ]
   },
   "6640": {
     "description": "N. B. Navale Sinhgad College of Engineering, Kegaon, solapur (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAH90U6UjlS1sOveUhSzuPLrTx48kzdfTbGfxLdg1jilYmopY_v2ZfIrifcVYF2tnm80am-Uf4nvB51qIz6_gATNqNpuFHew-sQMak_QtL3WS8iEVzBMOOm06vb2FSMRNIEKkoLATg=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAH90U6UjlS1sOveUhSzuPLrTx48kzdfTbGfxLdg1jilYmopY_v2ZfIrifcVYF2tnm80am-Uf4nvB51qIz6_gATNqNpuFHew-sQMak_QtL3WS8iEVzBMOOm06vb2FSMRNIEKkoLATg=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11486,23 +11456,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.sinhgadsolapur.org/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.sinhgadsolapur.org/placement.php"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.sinhgadsolapur.org/admission.php"
       }
     ]
   },
   "6643": {
     "description": "S K N Sinhgad College of Engineering, Korti Tal. Pandharpur Dist Solapur (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAGRgF8D2o-Cah5IaDO4TXHElchKF5Ez-LLHibb0gpFOcK8L684rxk_esk7WL2ZEdWxs2fyu_VJa1S8LoRSGR4kD38i5u2Qg9LehvtM_QArbHRR9shtMOt3QvvXPfgG8qp-iL3_B7Q=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAGRgF8D2o-Cah5IaDO4TXHElchKF5Ez-LLHibb0gpFOcK8L684rxk_esk7WL2ZEdWxs2fyu_VJa1S8LoRSGR4kD38i5u2Qg9LehvtM_QArbHRR9shtMOt3QvvXPfgG8qp-iL3_B7Q=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11524,23 +11494,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.sknscoe.ac.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.sknscoe.ac.in/downloads/placement/Sinhgad%202026%20placement.pdf"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.sknscoe.ac.in/fee.php"
       }
     ]
   },
   "6644": {
     "description": "Shri. Ambabai Talim Sansthas Sanjay Bhokare Group of Institutes, Miraj (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://sbgimiraj.org/upload/images/slider_1.jpg",
+      "https://sbgimiraj.org/upload/images/slider_1.jpg"
     ],
     "rating": "4.1",
     "placement": {
@@ -11562,23 +11532,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.sbgimiraj.org/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.sbgimiraj.org/Placement_Details_TPC"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.sbgimiraj.org/Fee_Structure"
       }
     ]
   },
   "6649": {
     "description": "TSSMs Bhivarabai Sawant College of Engineering and Research, Narhe, Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFBB-z0GT821MyAK5PGLlGKadgBcrS6qjsP9UxpiTJJiog3QvHWy71C-n8qAHXhiQ_40JSNBXNAB4kHC1cC4MYttOBSbByw6XsEUZ7ZrEWUd35EzHleGI_RE3oWy4TT_dK2ZWHnCmSPFX3X=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFBB-z0GT821MyAK5PGLlGKadgBcrS6qjsP9UxpiTJJiog3QvHWy71C-n8qAHXhiQ_40JSNBXNAB4kHC1cC4MYttOBSbByw6XsEUZ7ZrEWUd35EzHleGI_RE3oWy4TT_dK2ZWHnCmSPFX3X=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11600,23 +11570,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://tssm.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://tssm.edu.in/IQAC/172"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://tssm.edu.in/Details/81"
       }
     ]
   },
   "6732": {
     "description": "Ajeenkya DY Patil School of Engineering, Lohegaon, Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAETb2qLIRgE0xZ_2x54XowniJV1OQHu1hxBcRtd-TWzzj_U2yNZTFxNVF82z0rIm8Dr2Y2zPKKuOfegJ-UMEz1YNjcH_Ttq1jW8TzjuafFIT1OInTTHdwXdHNcuV_MvjiwuNn9t7A=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAETb2qLIRgE0xZ_2x54XowniJV1OQHu1hxBcRtd-TWzzj_U2yNZTFxNVF82z0rIm8Dr2Y2zPKKuOfegJ-UMEz1YNjcH_Ttq1jW8TzjuafFIT1OInTTHdwXdHNcuV_MvjiwuNn9t7A=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11638,23 +11608,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://adypsoe.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://adypsoe.in/placement-cell"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://adypsoe.in/fee-structure"
       }
     ]
   },
   "6754": {
     "description": "International Institute of Information Technology (I\u00b2IT), Pune. (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTtJzrlBYI9Yn6kEK89r58z2i9FEnUe7JBQYVbQH8qq3V9a4XEc7a6aYv4&s=10",
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTtJzrlBYI9Yn6kEK89r58z2i9FEnUe7JBQYVbQH8qq3V9a4XEc7a6aYv4&s=10"
     ],
     "rating": "4.1",
     "placement": {
@@ -11676,23 +11646,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.isquareit.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.isquareit.edu.in/student-selected/"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.isquareit.edu.in/wp-content/uploads/2026/07/DSE-B.-Tech.-Fee-Sctucture-2026-27.pdf"
       }
     ]
   },
   "6755": {
     "description": "JSPM Narhe Technical Campus, Pune. (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAG9FyCE5vc44t5k7I2C0sQB1iLAst1gITHrT51LkcsHxho2KRDnksowo0EHQkfhP4KAEL2IVmc5eKjGsTMLqNNuoEaw-vMbn5Rxcyi3WkOuVug6OVBaHOn16A5bHF-8CjhiCM8F=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAG9FyCE5vc44t5k7I2C0sQB1iLAst1gITHrT51LkcsHxho2KRDnksowo0EHQkfhP4KAEL2IVmc5eKjGsTMLqNNuoEaw-vMbn5Rxcyi3WkOuVug6OVBaHOn16A5bHF-8CjhiCM8F=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11714,23 +11684,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://jspmntc.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://jspmntc.edu.in/GalleryCategory/33"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://jspmntc.edu.in/IQAC/218#"
       }
     ]
   },
   "6756": {
     "description": "Fabtech Technical Campus College of Engineering and Research, Sangola (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFtSX2bBLpV3Io-a4zCfbfk7gqSJIVoZ1C60ddF6ueO886MkzIIOmdI-PxDkyS4h7JTybuWfm_2dqhSqIpYA3pdbnxwz1nEXbQGIaiy7zNw-7dWPN8eC1huR2alyFSgkrjBKw2YZQ=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFtSX2bBLpV3Io-a4zCfbfk7gqSJIVoZ1C60ddF6ueO886MkzIIOmdI-PxDkyS4h7JTybuWfm_2dqhSqIpYA3pdbnxwz1nEXbQGIaiy7zNw-7dWPN8eC1huR2alyFSgkrjBKw2YZQ=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11752,23 +11722,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.ftccoe.ac.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.ftccoe.ac.in/student-placed-records"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.ftccoe.ac.in/files/fee-structure/Fee-Structure-FE-DSE-030726.pdf"
       }
     ]
   },
   "6757": {
     "description": "Yashoda Technical Campus, Wadhe, Satara. (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAHOP7Tr9tNN9RezJ4l9PPU2elqs9_tGZqc0t6SczNaxJUY_cRClDTC7bdaLWErg0CCfdJFoeIeBweZKorvHs6xGonUZVyeR6mASgVHT4J8iXO7bBiNCiLTTslHYAJIDv-SCvjIzOg=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAHOP7Tr9tNN9RezJ4l9PPU2elqs9_tGZqc0t6SczNaxJUY_cRClDTC7bdaLWErg0CCfdJFoeIeBweZKorvHs6xGonUZVyeR6mASgVHT4J8iXO7bBiNCiLTTslHYAJIDv-SCvjIzOg=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11790,23 +11760,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://engg.yes.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://engg.yes.edu.in/engg-placement-statistics"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://engg.yes.edu.in/engineering-fee-structures"
       }
     ]
   },
   "6758": {
     "description": "Sahyadri Valley College of Engineering & Technology, Rajuri, Pune. (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAHLuefFGIuDa3aYY8ivR99HLxeTRM-8xayUbfxepgaBVhAJco6yZC3VK9DMoah2X9RmfVCgceAYuHdTWOedtPQKaCuEgYm1u2G_n0IDkrTT76Erd-2tJpbEo-DYLX7JKQmxu0rG0g=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAHLuefFGIuDa3aYY8ivR99HLxeTRM-8xayUbfxepgaBVhAJco6yZC3VK9DMoah2X9RmfVCgceAYuHdTWOedtPQKaCuEgYm1u2G_n0IDkrTT76Erd-2tJpbEo-DYLX7JKQmxu0rG0g=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11828,23 +11798,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.sahyadrivalleycollege.com/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.sahyadrivalleycollege.com/downloads/placement-data.pdf"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.sahyadrivalleycollege.com/downloads/fee-structure.pdf"
       }
     ]
   },
   "6759": {
     "description": "Shree Ramchandra College of Engineering, Lonikand,Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAF0kMBwS_MVeYYmuKN2kuVNnd1J5Gj0t_yFmEyzljCw_riZc91Ac8Fbf-J6Gn8aq9bhIi2rDsHz8aqGkrEUUFP8rYpyUugq62NrlVh8pGImztGzzTQp5nB5mcHnBJs9bgmvkx6YqRPuA_IW=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAF0kMBwS_MVeYYmuKN2kuVNnd1J5Gj0t_yFmEyzljCw_riZc91Ac8Fbf-J6Gn8aq9bhIi2rDsHz8aqGkrEUUFP8rYpyUugq62NrlVh8pGImztGzzTQp5nB5mcHnBJs9bgmvkx6YqRPuA_IW=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11866,23 +11836,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.srespune.org/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.srespune.org/index.php/Welcome/Placements_record"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.srespune.org/index.php/Welcome/Fees_Structure"
       }
     ]
   },
   "6762": {
     "description": "Nanasaheb Mahadik College of Engineering,Walwa, Sangli. (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFs18_9fLO-eINbNqcKp_w9_BobSZZPBfJ7Us3mLR1vlsLiqHEBv95VY0XNvMENyjZyn_MdWY7nLI6ijQbpbZcyb6Nvg7W5zOcnbdEf57-17RAuAxXM4oOaKvUpzL1pRvrpknBZ=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFs18_9fLO-eINbNqcKp_w9_BobSZZPBfJ7Us3mLR1vlsLiqHEBv95VY0XNvMENyjZyn_MdWY7nLI6ijQbpbZcyb6Nvg7W5zOcnbdEf57-17RAuAxXM4oOaKvUpzL1pRvrpknBZ=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11904,23 +11874,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.nmcoe.org.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.nmcoe.org.in/placements-nmce.php"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.nmcoe.org.in/2025-26%20FRA%20Fee%20Structure.pdf"
       }
     ]
   },
   "6766": {
     "description": "Phaltan Education Societys College of Engineering Thakurki Tal- Phaltan Dist-Satara (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFBv8JYF8MgTND-W7xiQ4UQTUPOVvw9xnAtCjOuRUMPgJyXffqsnYosAEl5rybrytgVOb3NxPaIGOCzjuj6kfwoW4KL4ne67WNjm8AP7rNupTqhhzykPjcG_SUAn3ImXpS37x-w_-PPEJ0I=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFBv8JYF8MgTND-W7xiQ4UQTUPOVvw9xnAtCjOuRUMPgJyXffqsnYosAEl5rybrytgVOb3NxPaIGOCzjuj6kfwoW4KL4ne67WNjm8AP7rNupTqhhzykPjcG_SUAn3ImXpS37x-w_-PPEJ0I=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11942,23 +11912,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://coephaltan.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://coephaltan.edu.in/Placement.htm"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://coephaltan.edu.in/download/clg/Fee%20Structure25-26.pdf"
       }
     ]
   },
   "6767": {
     "description": "Suman Ramesh Tulsiani Technical Campus: Faculty of Engineering, Kamshet,Pune. (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAG5Xm47t7_URvGt4Nv5iZNPuJ6nHtx--9xKrB28Jshaet2-Y0ZFh3JXCc0RuQFC5K-vIH_OPp4ovL04YOCfDqODe0Xf1-FEJBLeX82ZVm5U9RZPXJIYtDhdmKF-3WPVDq4lFmBz4Xv09THX=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAG5Xm47t7_URvGt4Nv5iZNPuJ6nHtx--9xKrB28Jshaet2-Y0ZFh3JXCc0RuQFC5K-vIH_OPp4ovL04YOCfDqODe0Xf1-FEJBLeX82ZVm5U9RZPXJIYtDhdmKF-3WPVDq4lFmBz4Xv09THX=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -11980,23 +11950,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.srttc.ac.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.srttc.ac.in/placements.php#pl-students"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.srttc.ac.in/uploads/admission/admission_fees_pdf_1783155706.pdf"
       }
     ]
   },
   "6768": {
     "description": "P.K. Technical Campus, Pune. (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAHp9ZfzFmo_xjRxsp9orrCBnQgJ-_z81o1JXS4WbJAgLxs4dJJGKUr4mz0LrCcTzjixZPlB_FldCzElJh4ckkNf6aUooD2H_oEohcJulT8rYnVSyi0ZprYhSpSqp9tTX9lHo4YbcQ=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAHp9ZfzFmo_xjRxsp9orrCBnQgJ-_z81o1JXS4WbJAgLxs4dJJGKUr4mz0LrCcTzjixZPlB_FldCzElJh4ckkNf6aUooD2H_oEohcJulT8rYnVSyi0ZprYhSpSqp9tTX9lHo4YbcQ=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12018,23 +11988,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.pkinstitute.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.pkinstitute.edu.in/tandp.php#our_placed_students"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.pkinstitute.edu.in/fees_structure.php#eng"
       }
     ]
   },
   "6769": {
     "description": "Rasiklal M. Dhariwal Sinhgad Technical Institutes Campus, Warje, Pune. (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAGY4Z00_f1LQHyriO42-39JPU37CsOeEyedWQ2h_he1_NmnmCheoUu7bWsAO0gar2wDfUBZuE7bCooJoTvpJvuA2lQG2ok4Pk7N-IXsXvkPGeVlJwmeQAeYBaurbLhFnngkEOZ4Xg=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAGY4Z00_f1LQHyriO42-39JPU37CsOeEyedWQ2h_he1_NmnmCheoUu7bWsAO0gar2wDfUBZuE7bCooJoTvpJvuA2lQG2ok4Pk7N-IXsXvkPGeVlJwmeQAeYBaurbLhFnngkEOZ4Xg=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12056,23 +12026,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "http://rmdstic.sinhgad.edu/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "http://rmdstic.sinhgad.edu/wp-content/uploads/2025/06/Copy-of-Toppers-A.Y.-2024-25.pdf"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "http://rmdstic.sinhgad.edu/wp-content/uploads/2025/12/FRA-FEE-STRUCTURE-New.pdf"
       }
     ]
   },
   "6770": {
     "description": "SKN Sinhgad Institute of Technology & Science, Kusgaon(BK),Pune. (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAEwvzuP9JVMNg9odVcT0kutR_fdfAONKh2teZH_1_ZsP5QDLiUlaPLEWDkyg2CQ4hxAybGiSAEUlRgnw84Q_i61Gekv4pekmPZQmq5dXJDX1z040TT_u3cb01OH2eAwyJVqrUkw=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAEwvzuP9JVMNg9odVcT0kutR_fdfAONKh2teZH_1_ZsP5QDLiUlaPLEWDkyg2CQ4hxAybGiSAEUlRgnw84Q_i61Gekv4pekmPZQmq5dXJDX1z040TT_u3cb01OH2eAwyJVqrUkw=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12094,23 +12064,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "http://sknsits.sinhgad.edu/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "http://sknsits.sinhgad.edu/placement.aspx"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "http://sknsits.sinhgad.edu/fee-structure.aspx"
       }
     ]
   },
   "6772": {
     "description": "NBN Sinhgad Technical Institutes Campus, Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFWQjWNxDGk3C527zI3_Oxaw99tuRLIbif-vFj_1AfUZrycLyw3K8lVURw3h8v670MajgFDnwaI3Z-ZCi0jlLQWkXZvSJkyCJevYYmuh6JNVlEHf6jSSWcKOcANS5-FmVOsBwua=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFWQjWNxDGk3C527zI3_Oxaw99tuRLIbif-vFj_1AfUZrycLyw3K8lVURw3h8v670MajgFDnwaI3Z-ZCi0jlLQWkXZvSJkyCJevYYmuh6JNVlEHf6jSSWcKOcANS5-FmVOsBwua=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12132,23 +12102,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "http://nbnstic.sinhgad.edu/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "http://nbnstic.sinhgad.edu/placements-nbnstic/"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "http://nbnstic.sinhgad.edu/academics-fee-structure/"
       }
     ]
   },
   "6780": {
     "description": "D.Y.Patil Education Societys,D.Y.Patil Technical Campus, Faculty of Engineering & Faculty of Management,Talsande,Kolhapur. (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://i.ytimg.com/vi/wEE0wPU3S9k/maxresdefault.jpg",
+      "https://i.ytimg.com/vi/wEE0wPU3S9k/maxresdefault.jpg"
     ],
     "rating": "4.1",
     "placement": {
@@ -12170,23 +12140,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://foet.dypgroup.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://foet.dypgroup.edu.in/training-placement/placed-students/"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://foet.dypgroup.edu.in/admissions/fee-structure/"
       }
     ]
   },
   "6781": {
     "description": "Bhagwant Institute of Technology, Barshi (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFL-cCjpH-xo5ALx8UjbMefN94fUO-2_oEztPGMHU5yJ0B3CCCjHF9_QzRiWmauU80qCwLDZzvKLkR8bOwQRrHqtVsEinBeQTJM1eVyl7BnmOg-Vz1-Jqw10pTU162Dwmtk6Y2t=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFL-cCjpH-xo5ALx8UjbMefN94fUO-2_oEztPGMHU5yJ0B3CCCjHF9_QzRiWmauU80qCwLDZzvKLkR8bOwQRrHqtVsEinBeQTJM1eVyl7BnmOg-Vz1-Jqw10pTU162Dwmtk6Y2t=s1360-w1360-h1020-rws"
     ],
     "rating": "4.1",
     "placement": {
@@ -12208,23 +12178,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://bitbarshi.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://bitbarshi.edu.in/training-placement/plced.pdf"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://bitbarshi.edu.in/wp-content/uploads/2025/fee_structure.jpeg"
       }
     ]
   },
   "6782": {
     "description": "Sahakar Maharshee Shankarrao Mohite Patil Institute of Technology & Research, Akluj (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAF2lBTU62UNgzgPWKnY20V_qp0yqCktHc3oZ1F034mjKKmFoLI30WA7VXDeLl53NBK5Pos1cO8cGd0cI8vRRVgg7yXtKAGE8AixIam9E4h5ArglluKrykpv28OGjRipVyGVRYQP3g=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAF2lBTU62UNgzgPWKnY20V_qp0yqCktHc3oZ1F034mjKKmFoLI30WA7VXDeLl53NBK5Pos1cO8cGd0cI8vRRVgg7yXtKAGE8AixIam9E4h5ArglluKrykpv28OGjRipVyGVRYQP3g=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12246,23 +12216,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.smsmpitr.edu.in/index.html"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.smsmpitr.edu.in/pdf/Placement-Record-2022-23.pdf"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.smsmpitr.edu.in/pdf/Direct-Second-Year-Degree-Fee-Structure.pdf"
       }
     ]
   },
   "6794": {
     "description": "Anantrao Pawar College of Engineering & Research, Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAHcfe6IsRMsO_vb7CbEZz0G_-OYV_OJW0jBHaK-Yd85vdjKK7NpGdgT4kL7Sa5I8hGFNsB9TtP-kWhQNvlpgVV4vzNg7Fc33YaU1ZeaI3auu0tN-vtMsi0edu3gNNOMYBvmI5JzIdQ50NTj=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAHcfe6IsRMsO_vb7CbEZz0G_-OYV_OJW0jBHaK-Yd85vdjKK7NpGdgT4kL7Sa5I8hGFNsB9TtP-kWhQNvlpgVV4vzNg7Fc33YaU1ZeaI3auu0tN-vtMsi0edu3gNNOMYBvmI5JzIdQ50NTj=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12284,23 +12254,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://abmspcoerpune.org/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://abmspcoerpune.org/wp-content/uploads/2025/08/Training-Placement-Report-2024-2025.docx.pdf"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://abmspcoerpune.org/wp-content/uploads/2026/01/FRA-Fees-Structure.pdf"
       }
     ]
   },
   "6795": {
     "description": "Shri.Someshwar Shikshan Prasarak Mandal, Sharadchandra Pawar College of Engineering & Technology, Someshwar Nagar (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://www.secsomeshwar.ac.in/images/slider/slider-1.jpg",
+      "https://www.secsomeshwar.ac.in/images/slider/slider-1.jpg"
     ],
     "rating": "4.1",
     "placement": {
@@ -12322,23 +12292,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.secsomeshwar.ac.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.secsomeshwar.ac.in/placements"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.secsomeshwar.ac.in/fee-structure"
       }
     ]
   },
   "6796": {
     "description": "Bharati Vidyapeeths College of Engineering,Lavale, Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAGvxYd1ZVj0GqRbgKMQaYpLq-oI5RoaOHDfg1JBU8jBJsv-IVq8voz8AfTdBA5cuZ9mQgWN7C3wCT46fvHIzmvUM-y56N-Ct8KCbVl7riLtUsep8JU7kqtNzTV-oQ1L-I52AMXc3A=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAGvxYd1ZVj0GqRbgKMQaYpLq-oI5RoaOHDfg1JBU8jBJsv-IVq8voz8AfTdBA5cuZ9mQgWN7C3wCT46fvHIzmvUM-y56N-Ct8KCbVl7riLtUsep8JU7kqtNzTV-oQ1L-I52AMXc3A=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12346,9 +12316,9 @@
       "average_package": "Competitive",
       "success_rate": "Strong track record",
       "top_recruiters": [
-        "TCS",
+        "Deloitte",
         "Infosys",
-        "Wipro",
+        "HCL Tech ",
         "Cognizant",
         "Capgemini"
       ]
@@ -12360,23 +12330,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://bvcoe.bharatividyapeeth.edu/home"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://bvcoe.bharatividyapeeth.edu/site/training-and-placements#placement-summary"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://bvcoe.bharatividyapeeth.edu/site/admissions#fees-structure-2025-26"
       }
     ]
   },
   "6797": {
     "description": "Dnyanshree Institute Engineering and Technology, Satara (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYnAKyLWPCe0Kdlv6HNeNcNKvWelz-qyBkn005Anql6Q&s=10",
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYnAKyLWPCe0Kdlv6HNeNcNKvWelz-qyBkn005Anql6Q&s=10"
     ],
     "rating": "4.1",
     "placement": {
@@ -12398,23 +12368,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.dnyanshree.edu.in/index.html"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.dnyanshree.edu.in/TCP/tpo/placement2024-25.pdf"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.dnyanshree.edu.in/degree-program.html"
       }
     ]
   },
   "6799": {
     "description": "Shivganga Charitable Trust, Sangli Vishveshwarya Technical Campus, Faculty of Diploma Engineering, Patgaon, Miraj (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAE9VKVEMyE3z7lVOQZwHlqsXIgFZQ5w0qA8vUg7wzUES4JPEGJDIuccELB15U8ik7JBr192J1hUA4BFgxS0LnaKPt6zxDZ-2wOFj66x7yZbKocVFrQ572P5kN6AF1hb3XMD2A4=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAE9VKVEMyE3z7lVOQZwHlqsXIgFZQ5w0qA8vUg7wzUES4JPEGJDIuccELB15U8ik7JBr192J1hUA4BFgxS0LnaKPt6zxDZ-2wOFj66x7yZbKocVFrQ572P5kN6AF1hb3XMD2A4=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12436,23 +12406,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.shivgangavtc.org/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.shivgangavtc.org/Placement.html"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.shivgangavtc.org/files/AICT%20APPROVAL.pdf"
       }
     ]
   },
   "6802": {
     "description": "Dr. D.Y.Patil Institute of Engineering, Management & Reseach, Akurdi, Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAHoEGieeknPNSPiIOeeWezQEoWZW1tWB91Q4H-hih4KM37qeU7ihZUJUItXD6Yyh4EXYKfnmQrffKfn672DDtcIui48Ltfrg4026bPAAJN0-qoiyYIOk8E5xWz83Xzu8bEn0NM0=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAHoEGieeknPNSPiIOeeWezQEoWZW1tWB91Q4H-hih4KM37qeU7ihZUJUItXD6Yyh4EXYKfnmQrffKfn672DDtcIui48Ltfrg4026bPAAJN0-qoiyYIOk8E5xWz83Xzu8bEn0NM0=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12474,11 +12444,11 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.dypiemr.ac.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.dypiemr.ac.in/t-p/placement-statistics"
       },
       {
         "label": "View Fee Structure",
@@ -12489,8 +12459,8 @@
   "6803": {
     "description": "Sant Gajanan Maharaj College of Engineering, Gadhinglaj (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://sgmcoe.com/_next/image?url=https%3A%2F%2Fetis-1.blr1.cdn.digitaloceanspaces.com%2Fetis-builder%2Fdevelopment%2Fsgm-coe%2Fbanner.jpg&w=1920&q=75",
+      "https://sgmcoe.com/_next/image?url=https%3A%2F%2Fetis-1.blr1.cdn.digitaloceanspaces.com%2Fetis-builder%2Fdevelopment%2Fsgm-coe%2Fbanner.jpg&w=1920&q=75"
     ],
     "rating": "4.1",
     "placement": {
@@ -12512,23 +12482,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://sgmcoe.com/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://sgmcoe.com/pages/top-placement"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://etis-1.blr1.cdn.digitaloceanspaces.com/etis-builder/production/sgmcoe/admission-brochure/fees-structure-fy-and-dsy.pdf"
       }
     ]
   },
   "6808": {
     "description": "Keystone School of Engineering, Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFPzHIHoH3leAX3RR2lg7ohcMvB0IXn8lYQuSFhpsQmAq78ME_cvzgGnM8wHO7pHhM0_BR6pLgCUat0dTmwJhkLtV-4L6mb_eRoLJj5kVWuJU_YjQx7ZqWTriTnyro8zIQE_9kh=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFPzHIHoH3leAX3RR2lg7ohcMvB0IXn8lYQuSFhpsQmAq78ME_cvzgGnM8wHO7pHhM0_BR6pLgCUat0dTmwJhkLtV-4L6mb_eRoLJj5kVWuJU_YjQx7ZqWTriTnyro8zIQE_9kh=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12550,23 +12520,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.keystone.ac.in/index.php"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.keystone.ac.in/key_placement.php"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.keystone.ac.in/fee.php"
       }
     ]
   },
   "6811": {
     "description": "Sanjay Ghodawat Institute (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://www.sginstitute.in/uploads/6a3ce3803abbe.jpg",
+      "https://www.sginstitute.in/uploads/6a3ce3803abbe.jpg"
     ],
     "rating": "4.1",
     "placement": {
@@ -12588,11 +12558,11 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.sginstitute.in/index.php"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.sginstitute.in/pages/tpo/placement-statistics.php"
       },
       {
         "label": "View Fee Structure",
@@ -12603,8 +12573,8 @@
   "6815": {
     "description": "Vidya Prasarini Sabhas College of Engineering & Technology, Lonavala (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAH9slEf7lLhwCw7VNZqVV6HI0q-bVMEkAO_y_8KN8Td315kpgoeak6dmq4aGTA_uz2w6gow9_AT535ocPoQdFFKP4O_BVS50D6-octXwJ8sC4o79TlnXdaqEuQsFuw9GTTE8N2I-LcfnkXd=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAH9slEf7lLhwCw7VNZqVV6HI0q-bVMEkAO_y_8KN8Td315kpgoeak6dmq4aGTA_uz2w6gow9_AT535ocPoQdFFKP4O_BVS50D6-octXwJ8sC4o79TlnXdaqEuQsFuw9GTTE8N2I-LcfnkXd=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12614,7 +12584,7 @@
       "top_recruiters": [
         "TCS",
         "Infosys",
-        "Wipro",
+        "Qspider",
         "Cognizant",
         "Capgemini"
       ]
@@ -12626,23 +12596,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://vpscet.in/index.html"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://vpscet.in/placement.html"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://vpscet.in/FRA%20Fee%20Structure.html"
       }
     ]
   },
   "6822": {
     "description": "Pimpri Chinchwad Education Trusts Pimpri Chinchwad College Of Engineering And Research, Ravet (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAGm66_-erWJiJrjPmqXSpzRbqDY1oGZrDZOVGVQH1GpcylpmxMSIAjcXIUKaIxqdxHk20-opJ4t8KbYMb58DkpDGK4ApEK5xfKRA2Vj-gZCh6pKoEvZJiNohxJ_pH0tY_ToQJyf=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAGm66_-erWJiJrjPmqXSpzRbqDY1oGZrDZOVGVQH1GpcylpmxMSIAjcXIUKaIxqdxHk20-opJ4t8KbYMb58DkpDGK4ApEK5xfKRA2Vj-gZCh6pKoEvZJiNohxJ_pH0tY_ToQJyf=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12651,8 +12621,8 @@
       "success_rate": "Strong track record",
       "top_recruiters": [
         "TCS",
-        "Infosys",
-        "Wipro",
+        "JSW",
+        "SAS",
         "Cognizant",
         "Capgemini"
       ]
@@ -12664,23 +12634,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.pccoer.com/index.php"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.pccoer.com/pdf/placement-stats/Placement-List-2025-2026.pdf"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://pccoer.com/pdf/fees-structure/DIRECT-SECOND-YEAR-ENGG-2026-27.pdf"
       }
     ]
   },
   "6834": {
     "description": "Dr.D.Y.Patil College Of Engineering & Innovation,Talegaon (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0E-ZekeD7vCWirN7V2RuA_QBCOMUFMRx46YGawhV6hvl2lK2aCV37AUQ&s=10",
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0E-ZekeD7vCWirN7V2RuA_QBCOMUFMRx46YGawhV6hvl2lK2aCV37AUQ&s=10"
     ],
     "rating": "4.1",
     "placement": {
@@ -12691,8 +12661,8 @@
         "TCS",
         "Infosys",
         "Wipro",
-        "Cognizant",
-        "Capgemini"
+        "Neilsoft",
+        "Godrej"
       ]
     },
     "fees": {
@@ -12702,23 +12672,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.dypcoei.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.dypcoei.edu.in/campus-placements/"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.dypcoei.edu.in/fee-structure/"
       }
     ]
   },
   "6839": {
     "description": "Dr. D Y Patil Pratishthans College of Engineering, Kolhapur (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS75IZKHrTJYoYCBB3OCRGwSpuMIs__FrvKCDhGyy6vzg&s=10",
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS75IZKHrTJYoYCBB3OCRGwSpuMIs__FrvKCDhGyy6vzg&s=10"
     ],
     "rating": "4.1",
     "placement": {
@@ -12728,9 +12698,9 @@
       "top_recruiters": [
         "TCS",
         "Infosys",
-        "Wipro",
-        "Cognizant",
-        "Capgemini"
+        "Cummins",
+        "Motherson ",
+        "Qspider"
       ]
     },
     "fees": {
@@ -12740,23 +12710,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.adshindecoe.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.adshindecoe.edu.in/placement-statistics/"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.adshindecoe.edu.in/fees-structure/"
       }
     ]
   },
   "6878": {
     "description": "Dr. A. D. Shinde College Of Engineering, Tal.Gadhinglaj, Kolhapur (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS75IZKHrTJYoYCBB3OCRGwSpuMIs__FrvKCDhGyy6vzg&s=10",
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS75IZKHrTJYoYCBB3OCRGwSpuMIs__FrvKCDhGyy6vzg&s=10"
     ],
     "rating": "4.1",
     "placement": {
@@ -12778,23 +12748,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.adshindecoe.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.adshindecoe.edu.in/placement-statistics/"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.adshindecoe.edu.in/fees-structure/"
       }
     ]
   },
   "6901": {
     "description": "MAEERs MIT College of Railway Engineering and Research, Jamgaon, Barshi (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFayUCLDEMEGQ5Jza51lG1ZZFvaDUwGInmVWvUoJM-wX8uEwrauKUAW4PfJpG41YePLQHbvPcZGfbEpWSfsyclW51Ow8XYflMdyNaBCqu_ItjmKPnW3vIxu_WIJEmqdp_OBLJAn-8yH2dc=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAFayUCLDEMEGQ5Jza51lG1ZZFvaDUwGInmVWvUoJM-wX8uEwrauKUAW4PfJpG41YePLQHbvPcZGfbEpWSfsyclW51Ow8XYflMdyNaBCqu_ItjmKPnW3vIxu_WIJEmqdp_OBLJAn-8yH2dc=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12806,7 +12776,7 @@
         "Infosys",
         "Wipro",
         "Cognizant",
-        "Capgemini"
+        "Amazon"
       ]
     },
     "fees": {
@@ -12816,23 +12786,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.mitcorer.edu.in/index.php"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.mitcorer.edu.in/placements-statitics.php"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.mitcorer.edu.in/pdf/DSE-Fee-Structure-Installments.pdf"
       }
     ]
   },
   "6938": {
     "description": "Shree Siddheshwar Womens College Of Engineering Solapur. (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://sswcoe.edu.in/img/elec2.jpg",
+      "https://sswcoe.edu.in/img/elec2.jpg"
     ],
     "rating": "4.1",
     "placement": {
@@ -12854,23 +12824,23 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.sswcoe.edu.in/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.sswcoe.edu.in/placement_info.html"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.sswcoe.edu.in/Fee%20Structure%202026-27.pdf"
       }
     ]
   },
   "6991": {
     "description": "Dr. D.Y. Patil Technical Campus, Varale, Talegaon, Pune (Un-Aided) is one of the reputed engineering institutions in Maharashtra. The college aims to provide quality technical education and foster holistic development among students. It offers various undergraduate programs with modern infrastructure and dedicated faculty members focused on practical learning and industry readiness.",
     "images": [
-      "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAElfG5pUOX1w8ezV9F_2AVFl6olpd7UZJOCmhFapgtUhiCTsbRV7dlL2RX-k2AeAtPaGtmPiV-Pun4p3YvHs_aC6KkPmeSUQMFSugNsaH9F0HNl4tYeX2Zgev1oXseDImP2cEc=s1360-w1360-h1020-rw",
+      "https://lh3.googleusercontent.com/gps-cs-s/APNQkAElfG5pUOX1w8ezV9F_2AVFl6olpd7UZJOCmhFapgtUhiCTsbRV7dlL2RX-k2AeAtPaGtmPiV-Pun4p3YvHs_aC6KkPmeSUQMFSugNsaH9F0HNl4tYeX2Zgev1oXseDImP2cEc=s1360-w1360-h1020-rw"
     ],
     "rating": "4.1",
     "placement": {
@@ -12892,15 +12862,15 @@
     "websites": [
       {
         "label": "Visit Official Website",
-        "url": ""
+        "url": "https://www.dypatiltcs.com/"
       },
       {
         "label": "View Placement Records",
-        "url": ""
+        "url": "https://www.dypatiltcs.com/about-training-and-placement/"
       },
       {
         "label": "View Fee Structure",
-        "url": ""
+        "url": "https://www.dypatiltcs.com/fee-structure/#"
       }
     ]
   }

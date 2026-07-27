@@ -67,14 +67,14 @@ export default function Guide() {
   const resources = [
     {
       title: 'DSE Admission Portal 2026',
-      url: 'https://dse2026.mahacet.org/',
+      url: 'https://dse2026.mahacet.org.in/dse_26/home',
       type: 'CAP Admission System',
       desc: 'Specific site for filling registration, checking merit list, and option forms for DSE.',
       action: 'Go to DSE Portal'
     },
     {
       title: 'Facilitation Center (FC) Locator',
-      url: 'https://dse2025.mahacet.org.in/dse25/index.php/hp_controller/arcs',
+      url: 'https://dse2026.mahacet.org.in/dse_26/fc-list',
       type: 'Verification Centers',
       desc: 'Official list of Facilitation Centers across Maharashtra for document verification.',
       action: 'Find FC Center'
@@ -111,73 +111,69 @@ export default function Guide() {
   return (
     <div className="pt-20 min-h-screen pb-24 bg-gradient-to-b from-blue-50 via-white to-gray-50 text-gray-800">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Hero Header */}
         <div className="text-center py-10">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-blue-800 bg-blue-100 rounded-full mb-3">
+          {/* <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-blue-800 bg-blue-100 rounded-full mb-3">
             🎓 Admission Guidance Portal
-          </span>
+          </span> */}
           <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight sm:text-5xl">
             Maharashtra DSE Admission Guide 2026
           </h1>
-          <p className="mt-4 max-w-2xl mx-auto text-base text-gray-600">
+          {/* <p className="mt-4 max-w-2xl mx-auto text-base text-gray-600">
             A comprehensive roadmap, verified document checklist, official portals directory, and expert advice to guide you through the Direct Second Year Engineering (DSE) admission process.
-          </p>
+          </p> */}
         </div>
 
         {/* Tab Selection */}
         <div className="flex flex-wrap justify-center gap-2 border-b border-gray-200 pb-3 mb-8">
           <button
             onClick={() => setActiveTab('process')}
-            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
-              activeTab === 'process'
-                ? 'bg-blue-600 text-white shadow-md'
-                : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
-            }`}
+            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === 'process'
+              ? 'bg-blue-600 text-white shadow-md'
+              : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
+              }`}
           >
-             CAP Process Flow
+            CAP Process Flow
           </button>
           <button
             onClick={() => setActiveTab('documents')}
-            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
-              activeTab === 'documents'
-                ? 'bg-blue-600 text-white shadow-md'
-                : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
-            }`}
+            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === 'documents'
+              ? 'bg-blue-600 text-white shadow-md'
+              : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
+              }`}
           >
-             Document Checklist
+            Document Checklist
           </button>
           <button
             onClick={() => setActiveTab('resources')}
-            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
-              activeTab === 'resources'
-                ? 'bg-blue-600 text-white shadow-md'
-                : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
-            }`}
+            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === 'resources'
+              ? 'bg-blue-600 text-white shadow-md'
+              : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
+              }`}
           >
-             Official Resources & Links
+            Official Resources & Links
           </button>
           <button
             onClick={() => setActiveTab('faqs')}
-            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
-              activeTab === 'faqs'
-                ? 'bg-blue-600 text-white shadow-md'
-                : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
-            }`}
+            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === 'faqs'
+              ? 'bg-blue-600 text-white shadow-md'
+              : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
+              }`}
           >
-             FAQs Helpdesk
+            FAQs Helpdesk
           </button>
         </div>
 
         {/* Tab Contents */}
         <div className="space-y-6">
-          
+
           {/* TAB 1: PROCESS ROADMAP */}
           {activeTab === 'process' && (
             <div className="space-y-8 relative before:absolute before:inset-0 before:left-4 sm:before:left-1/2 before:w-0.5 before:bg-blue-200">
               {steps.map((step, idx) => (
                 <div key={step.num} className={`flex flex-col sm:flex-row relative ${idx % 2 === 0 ? 'sm:flex-row-reverse' : ''}`}>
-                  
+
                   {/* Step Pin */}
                   <div className="absolute left-4 sm:left-1/2 transform -translate-x-1/2 w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-md border-4 border-white z-10">
                     {step.num}
@@ -215,7 +211,7 @@ export default function Guide() {
           {/* TAB 2: DOCUMENT CHECKLIST */}
           {activeTab === 'documents' && (
             <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 space-y-6">
-              
+
               {/* Category selector */}
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm font-semibold text-gray-700">Filter Category:</span>
@@ -231,11 +227,10 @@ export default function Guide() {
                     <button
                       key={cat.id}
                       onClick={() => setDocCategory(cat.id)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-                        docCategory === cat.id
-                          ? 'bg-blue-50 border-blue-300 text-blue-700 font-bold'
-                          : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
-                      }`}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all ${docCategory === cat.id
+                        ? 'bg-blue-50 border-blue-300 text-blue-700 font-bold'
+                        : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                        }`}
                     >
                       {cat.label}
                     </button>
@@ -261,11 +256,10 @@ export default function Guide() {
                           {doc.name}
                         </td>
                         <td className="p-4">
-                          <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                            doc.mandatory
-                              ? 'bg-rose-50 text-rose-700 border border-rose-100'
-                              : 'bg-gray-100 text-gray-600'
-                          }`}>
+                          <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${doc.mandatory
+                            ? 'bg-rose-50 text-rose-700 border border-rose-100'
+                            : 'bg-gray-100 text-gray-600'
+                            }`}>
                             {doc.mandatory ? 'Mandatory' : 'Optional'}
                           </span>
                         </td>

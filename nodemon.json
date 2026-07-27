@@ -1,0 +1,14 @@
+{
+  "watch": ["server/index.js", "server/db.js"],
+  "ignore": [
+    "server/data.sqlite",
+    "server/data.sqlite-journal",
+    "server/data.sqlite-wal",
+    "server/data.sqlite-shm",
+    "src/*",
+    "public/*",
+    "node_modules/*",
+    "server/node_modules/*"
+  ],
+  "ext": "js,json"
+}

@@ -94,11 +94,13 @@ export default function SeatMatrix() {
   const perPage = 5; // DTE styled cards are large, showing 5 per page is perfect for readability
 
   const [filters, setFilters] = useState({
+    search: "",
     college: "",
     course: "",
     city: "",
     category: ""
   });
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [showFullResults, setShowFullResults] = useState(false);
 
   useEffect(() => {
@@ -154,24 +156,42 @@ export default function SeatMatrix() {
       .sort();
 
     return {
-      colleges,
-      courses: Array.from(courses).sort(),
-      cities: MAHARASHTRA_CITIES,
-      categories: Array.from(categories).sort()
+      colleges: ["All Colleges", ...colleges],
+      courses: ["All Courses", ...Array.from(courses).sort()],
+      cities: ["All Cities", ...MAHARASHTRA_CITIES],
+      categories: ["All Categories", ...Array.from(categories).sort()]
     };
   }, [cleanSeatMatrixData]);
 
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (filters.college && filters.college !== "All Colleges") count++;
+    if (filters.course && filters.course !== "All Courses") count++;
+    if (filters.city && filters.city !== "All Cities") count++;
+    if (filters.category && filters.category !== "All Categories") count++;
+    return count;
+  }, [filters]);
+
   const filteredSeatMatrix = useMemo(() => {
     return cleanSeatMatrixData.filter(item => {
-      if (filters.college) {
+      if (filters.search) {
+        const query = filters.search.toLowerCase();
+        const code = getCorrectCode(item.instituteCode).toLowerCase();
+        const name = (item.instituteName || "").toLowerCase();
+        const course = (item.courseName || "").toLowerCase();
+        if (!code.includes(query) && !name.includes(query) && !course.includes(query)) {
+          return false;
+        }
+      }
+      if (filters.college && filters.college !== "All Colleges") {
         const selectedCollegeCode = filters.college.split(' - ')[0];
         const itemCorrectCode = getCorrectCode(item.instituteCode);
         if (itemCorrectCode !== selectedCollegeCode) return false;
       }
-      if (filters.course && item.courseName !== filters.course) {
+      if (filters.course && filters.course !== "All Courses" && item.courseName !== filters.course) {
         return false;
       }
-      if (filters.city) {
+      if (filters.city && filters.city !== "All Cities") {
         const city = filters.city;
         const sCity = city.toLowerCase();
         const isAurangabadGroup = (name) => {
@@ -198,14 +218,14 @@ export default function SeatMatrix() {
 
         if (!isMatched) return false;
       }
-      if (filters.category) {
+      if (filters.category && filters.category !== "All Categories") {
         const cat = filters.category.toUpperCase();
-        
+
         // Handle EWS
         if (cat === 'EWS') {
           return item.ews && item.ews.total > 0;
         }
-        
+
         // Handle ORPHAN
         if (cat === 'ORPHAN') {
           return item.orphan && item.orphan > 0;
@@ -284,11 +304,16 @@ export default function SeatMatrix() {
   };
 
   const handleFilterChange = (key, value) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
+    if (value && (value === "All Colleges" || value === "All Courses" || value === "All Cities" || value === "All Categories")) {
+      setFilters(prev => ({ ...prev, [key]: "" }));
+    } else {
+      setFilters(prev => ({ ...prev, [key]: value }));
+    }
   };
 
   const clearFilters = () => {
     setFilters({
+      search: "",
       college: "",
       course: "",
       city: "",
@@ -296,24 +321,166 @@ export default function SeatMatrix() {
     });
   };
 
+  const [showMobileSuggestions, setShowMobileSuggestions] = useState(false);
+
+  const mobileCollegeSuggestions = useMemo(() => {
+    if (!filters.search || filters.search.trim().length < 2) return [];
+    const query = filters.search.toLowerCase();
+    return filterOptions.colleges
+      .filter(c => c !== "All Colleges")
+      .filter(col => col.toLowerCase().includes(query))
+      .slice(0, 8);
+  }, [filters.search, filterOptions.colleges]);
+
   return (
     <div className="pt-20 min-h-screen px-4 pb-20 bg-gradient-to-b from-blue-50 to-white">
       <div className="max-w-7xl mx-auto space-y-6">
-        
+
         {/* Header Section */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-2">Seat Matrix</h1>
-          <p className="text-gray-600">Explore participating colleges and check seat availability</p>
+          {/* <p className="text-gray-600">Explore participating colleges and check seat availability</p> */}
           <p className="text-[10px] text-gray-400 mt-2 max-w-xl mx-auto leading-relaxed">
             Data Disclaimer: All seat matrix numbers are sourced from the official MahaCET DSE portal (dse2025.mahacet.org) and are provided for guidance purposes only.
           </p>
         </div>
 
         {/* Filters Panel */}
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 space-y-4 relative">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Seat Matrix Filters</h2>
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-4 sm:p-6 space-y-4 relative">
+          <div className="mb-4">
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Seat Matrix Filters</h2>
+            <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200/80 inline-flex items-center gap-1.5">
+              Note: Select at least one filter
+            </span>
+          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* MOBILE ONLY: Search Bar + More Filters Toggle + College Autocomplete */}
+          <div className="block md:hidden space-y-3">
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <svg className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              <input
+                type="text"
+                placeholder="Search by college name or code..."
+                value={filters.search}
+                onFocus={() => setShowMobileSuggestions(true)}
+                onChange={(e) => {
+                  handleFilterChange("search", e.target.value);
+                  setShowMobileSuggestions(true);
+                }}
+                className="w-full pl-10 pr-9 py-3 text-sm text-gray-900 bg-gray-50 rounded-xl border border-gray-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+              />
+              {filters.search && (
+                <button
+                  onClick={() => {
+                    handleFilterChange("search", "");
+                    setShowMobileSuggestions(false);
+                  }}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 text-sm font-bold"
+                >
+                  ✕
+                </button>
+              )}
+
+              {showMobileSuggestions && mobileCollegeSuggestions.length > 0 && (
+                <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-xl border border-blue-100 z-50 max-h-60 overflow-y-auto divide-y divide-gray-100 animate-fadeIn">
+                  {mobileCollegeSuggestions.map((collegeStr, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        handleFilterChange("college", collegeStr);
+                        handleFilterChange("search", "");
+                        setShowMobileSuggestions(false);
+                      }}
+                      className="w-full text-left px-3.5 py-2.5 hover:bg-blue-50/80 active:bg-blue-100 transition-colors flex items-center gap-2"
+                    >
+                      <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 shrink-0">
+                        {collegeStr.split(' - ')[0]}
+                      </span>
+                      <span className="text-xs font-medium text-gray-800 line-clamp-1 flex-1">
+                        {collegeStr.split(' - ').slice(1).join(' - ')}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowMoreFilters(!showMoreFilters)}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-4 transition-colors cursor-pointer"
+              >
+
+                <span>{showMoreFilters ? 'Hide Additional Filters' : 'More Filters'}</span>
+                {activeFilterCount > 0 && (
+                  <span className="bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold no-underline">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* MOBILE EXPANDABLE FILTERS */}
+          {showMoreFilters && (
+            <div className="block md:hidden pt-2 grid grid-cols-1 gap-4 animate-fadeIn">
+              <div className="bg-blue-50/90 border border-blue-200 text-blue-900 text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+
+                <span>Use Desktop mode for better selection.</span>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">College Name</label>
+                <SearchableDropdown
+                  options={filterOptions.colleges}
+                  value={filters.college}
+                  onChange={(value) => handleFilterChange("college", value)}
+                  placeholder="Select college..."
+                />
+                <p className="text-xs text-gray-500 mt-1">Search by Code or Name</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Course Name</label>
+                <SearchableDropdown
+                  options={filterOptions.courses}
+                  value={filters.course}
+                  onChange={(value) => handleFilterChange("course", value)}
+                  placeholder="Select course..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">City</label>
+                <SearchableDropdown
+                  options={filterOptions.cities}
+                  value={filters.city}
+                  onChange={(value) => handleFilterChange("city", value)}
+                  placeholder="Select city..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                <SearchableDropdown
+                  options={filterOptions.categories}
+                  value={filters.category}
+                  onChange={(value) => handleFilterChange("category", value)}
+                  placeholder="Select category..."
+                />
+              </div>
+            </div>
+          )}
+
+          {/* DESKTOP FULL FILTER GRID (UNTOUCHED FOR DESKTOP) */}
+          <div className="hidden md:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">College Name</label>
               <SearchableDropdown
@@ -356,16 +523,22 @@ export default function SeatMatrix() {
             </div>
           </div>
 
-          <div className="mt-4 flex justify-between items-center pt-2">
+          <div className="mt-4 flex flex-wrap justify-between items-center gap-3 pt-2 border-t border-gray-100">
             <button
               onClick={clearFilters}
-              className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors font-bold"
+              className="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all font-bold shadow-sm active:scale-95 flex items-center gap-1.5"
             >
-              Clear All Filters
+              Clear Filters
             </button>
-            <span className="text-sm text-gray-600 font-medium">
-              {filteredSeatMatrix.length} results found
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-gray-600 font-medium">
+                {filteredSeatMatrix.length} results found
+              </span>
+              <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-200 shadow-xs">
+                <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
+                Auto Results On..
+              </span>
+            </div>
           </div>
         </div>
 
@@ -381,11 +554,11 @@ export default function SeatMatrix() {
               const collegeName = getCollegeName(item.instituteCode, item.instituteName);
               const correctedCode = getCorrectCode(item.instituteCode);
               return (
-                <div 
-                  key={item.choiceCode} 
+                <div
+                  key={item.choiceCode}
                   className="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-300 text-gray-800 transition-all"
                 >
-                  
+
                   {/* Top Header Grid */}
                   <div className="w-full text-xs font-mono border-b border-gray-300">
                     {/* Row 1 */}
@@ -458,31 +631,31 @@ export default function SeatMatrix() {
                         <tr className="border-b border-gray-300 font-mono text-sm font-semibold text-gray-800">
                           <td className="p-3 border-r border-gray-300 font-sans text-xs bg-gray-50 font-bold">{item.nonMinoritySeats ?? 0}</td>
                           <td className="p-3 border-r border-gray-300 font-sans text-xs bg-gray-50 font-bold">{item.minoritySeats ?? 0}</td>
-                          
+
                           <td className="p-2 border-r border-gray-300">{item.seatMatrix?.OPEN?.G ?? 0}</td>
                           <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.OPEN?.L ?? 0}</td>
-                          
+
                           <td className="p-2 border-r border-gray-300">{item.seatMatrix?.SC?.G ?? 0}</td>
                           <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.SC?.L ?? 0}</td>
-                          
+
                           <td className="p-2 border-r border-gray-300">{item.seatMatrix?.ST?.G ?? 0}</td>
                           <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.ST?.L ?? 0}</td>
-                          
+
                           <td className="p-2 border-r border-gray-300">{item.seatMatrix?.VJDT?.G ?? 0}</td>
                           <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.VJDT?.L ?? 0}</td>
-                          
+
                           <td className="p-2 border-r border-gray-300">{item.seatMatrix?.NTB?.G ?? 0}</td>
                           <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.NTB?.L ?? 0}</td>
-                          
+
                           <td className="p-2 border-r border-gray-300">{item.seatMatrix?.NTC?.G ?? 0}</td>
                           <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.NTC?.L ?? 0}</td>
-                          
+
                           <td className="p-2 border-r border-gray-300">{item.seatMatrix?.NTD?.G ?? 0}</td>
                           <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.NTD?.L ?? 0}</td>
-                          
+
                           <td className="p-2 border-r border-gray-300">{item.seatMatrix?.OBC?.G ?? 0}</td>
                           <td className="p-2 border-r border-gray-300 bg-rose-50/20">{item.seatMatrix?.OBC?.L ?? 0}</td>
-                          
+
                           <td className="p-2 border-r border-gray-300">{item.seatMatrix?.SEBC?.G ?? 0}</td>
                           <td className="p-2 bg-rose-50/20">{item.seatMatrix?.SEBC?.L ?? 0}</td>
                         </tr>

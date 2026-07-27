@@ -6,6 +6,7 @@ import HeroSection from './components/HeroSection';
 import FeaturesSection from './components/FeaturesSection';
 import Footer from './components/Footer';
 import CookieConsent from './components/CookieConsent';
+import OfflineDetector from './components/OfflineDetector';
 import DiplomaSearchPage from './pages/index';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -107,6 +108,7 @@ export default function App() {
 
   return (
     <Router>
+      <OfflineDetector />
       <ScrollToTop />
       <AuthProvider>
         <RouteGuard>

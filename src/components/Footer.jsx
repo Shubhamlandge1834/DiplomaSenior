@@ -77,7 +77,7 @@ export default function Footer() {
                 © {currentYear} DiplomaSenior.com. All rights reserved.
               </p>
               <p className="text-[10px] text-gray-500 max-w-xl leading-relaxed">
-                Disclaimer: The cutoff percentages, seat allocation details, and admission statistics provided on this platform are sourced from the official MahaCET (dse2025.mahacet.org) portal. This platform is purely for informational and reference guidance, and is not affiliated with MahaCET, DTE Maharashtra, or any government agency.
+                Disclaimer: All cutoff metrics, seat matrix figures, and admission details are sourced from public MahaCET DSE publications (dse2025.mahacet.org). College campus images, external links, names, and logos belong to their respective institutions and are presented strictly for non-commercial educational guidance under Fair Use. DiplomaSenior is a private guidance platform not affiliated with MahaCET or DTE Maharashtra.
               </p>
             </div>
             <div className="flex space-x-6 mt-4 md:mt-0 flex-wrap justify-center">

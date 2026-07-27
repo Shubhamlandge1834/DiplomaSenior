@@ -120,7 +120,7 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
         key: import.meta.env.VITE_RAZORPAY_KEY_ID,
         amount: orderData.finalAmount * 100,
         currency: orderData.currency,
-        name: 'DiplomaSenior',
+        name: 'DiplomaSenior ',
         description: `${plan.name} Plan${useCoins ? ` (${coinDiscount} coins used)` : ''}`,
         order_id: orderData.id,
         handler: async function (response) {

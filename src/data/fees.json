@@ -1,0 +1,2442 @@
+[
+  {
+    "college_code": "3439",
+    "district": "Raigad",
+    "year": "2025",
+    "tuition_fee": 96444,
+    "development_fee": 12056,
+    "total_fee": 108500
+  },
+  {
+    "college_code": "4104",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 102173,
+    "development_fee": 15327,
+    "total_fee": 117500
+  },
+  {
+    "college_code": "03143",
+    "district": "Mumbai- Suburban",
+    "year": "2026",
+    "tuition_fee": 82805,
+    "development_fee": 8695,
+    "total_fee": 91500
+  },
+  {
+    "college_code": "05249",
+    "district": "Jalgaon",
+    "year": "2026",
+    "tuition_fee": 87568,
+    "development_fee": 8932,
+    "total_fee": 96500
+  },
+  {
+    "college_code": "05370",
+    "district": "Ahilyanagar",
+    "year": "2026",
+    "tuition_fee": 84091,
+    "development_fee": 8409,
+    "total_fee": 92500
+  },
+  {
+    "college_code": "05513",
+    "district": "Nandurbar",
+    "year": "2026",
+    "tuition_fee": 72727,
+    "development_fee": 7273,
+    "total_fee": 80000
+  },
+  {
+    "college_code": "05545",
+    "district": "Dhule",
+    "year": "2026",
+    "tuition_fee": 87387,
+    "development_fee": 9613,
+    "total_fee": 97000
+  },
+  {
+    "college_code": "06007",
+    "district": "Sangli",
+    "year": "2026",
+    "tuition_fee": 66087,
+    "development_fee": 9913,
+    "total_fee": 76000
+  },
+  {
+    "college_code": "1101",
+    "district": "Buldhana",
+    "year": "2026",
+    "tuition_fee": 123478,
+    "development_fee": 18522,
+    "total_fee": 142000
+  },
+  {
+    "college_code": "1105",
+    "district": "Amravati",
+    "year": "2025",
+    "tuition_fee": 126087,
+    "development_fee": 18913,
+    "total_fee": 145000
+  },
+  {
+    "college_code": "1107",
+    "district": "Amravati",
+    "year": "2026",
+    "tuition_fee": 123478,
+    "development_fee": 18522,
+    "total_fee": 142000
+  },
+  {
+    "college_code": "1114",
+    "district": "Amravati",
+    "year": "2026",
+    "tuition_fee": 104348,
+    "development_fee": 15652,
+    "total_fee": 120000
+  },
+  {
+    "college_code": "1116",
+    "district": "Akola",
+    "year": "2025",
+    "tuition_fee": 102184,
+    "development_fee": 14816,
+    "total_fee": 117000
+  },
+  {
+    "college_code": "1117",
+    "district": "Yavatmal",
+    "year": "2025",
+    "tuition_fee": 91153,
+    "development_fee": 10847,
+    "total_fee": 102000
+  },
+  {
+    "college_code": "1119",
+    "district": "Buldhana",
+    "year": "2026",
+    "tuition_fee": 85752,
+    "development_fee": 11748,
+    "total_fee": 97500
+  },
+  {
+    "college_code": "1120",
+    "district": "Yavatmal",
+    "year": "2025",
+    "tuition_fee": 79130,
+    "development_fee": 11870,
+    "total_fee": 91000
+  },
+  {
+    "college_code": "1121",
+    "district": "Amravati",
+    "year": "2025",
+    "tuition_fee": 81793,
+    "development_fee": 11207,
+    "total_fee": 93000
+  },
+  {
+    "college_code": "1123",
+    "district": "Amravati",
+    "year": "2026",
+    "tuition_fee": 93257,
+    "development_fee": 13243,
+    "total_fee": 106500
+  },
+  {
+    "college_code": "1125",
+    "district": "Buldhana",
+    "year": "2026",
+    "tuition_fee": 41818,
+    "development_fee": 4182,
+    "total_fee": 46000
+  },
+  {
+    "college_code": "1126",
+    "district": "Amravati",
+    "year": "2026",
+    "tuition_fee": 79386,
+    "development_fee": 11114,
+    "total_fee": 90500
+  },
+  {
+    "college_code": "1127",
+    "district": "Yavatmal",
+    "year": "2026",
+    "tuition_fee": 110000,
+    "development_fee": 16500,
+    "total_fee": 126500
+  },
+  {
+    "college_code": "1128",
+    "district": "Amravati",
+    "year": "2025",
+    "tuition_fee": 104347,
+    "development_fee": 15653,
+    "total_fee": 120000
+  },
+  {
+    "college_code": "1130",
+    "district": "Buldhana",
+    "year": "2026",
+    "tuition_fee": 52423,
+    "development_fee": 7077,
+    "total_fee": 59500
+  },
+  {
+    "college_code": "1180",
+    "district": "Washim",
+    "year": "2026",
+    "tuition_fee": 76784,
+    "development_fee": 8216,
+    "total_fee": 85000
+  },
+  {
+    "college_code": "1182",
+    "district": "Buldhana",
+    "year": "2026",
+    "tuition_fee": 78970,
+    "development_fee": 10030,
+    "total_fee": 89000
+  },
+  {
+    "college_code": "1265",
+    "district": "Buldhana",
+    "year": "2025",
+    "tuition_fee": 70484,
+    "development_fee": 9516,
+    "total_fee": 80000
+  },
+  {
+    "college_code": "1276",
+    "district": "Akola",
+    "year": "2025",
+    "tuition_fee": 59891,
+    "development_fee": 6109,
+    "total_fee": 66000
+  },
+  {
+    "college_code": "16121",
+    "district": "Kolhapur",
+    "year": "2026",
+    "tuition_fee": 81670,
+    "development_fee": 8330,
+    "total_fee": 90000
+  },
+  {
+    "college_code": "2111",
+    "district": "Chhatrapati Sambhaji Nagar",
+    "year": "2026",
+    "tuition_fee": 49327,
+    "development_fee": 5673,
+    "total_fee": 55000
+  },
+  {
+    "college_code": "2112",
+    "district": "Chhatrapati Sambhaji Nagar",
+    "year": "2026",
+    "tuition_fee": 75648,
+    "development_fee": 11352,
+    "total_fee": 87000
+  },
+  {
+    "college_code": "2113",
+    "district": "Chhatrapati Sambhaji Nagar",
+    "year": "2026",
+    "tuition_fee": 110869,
+    "development_fee": 16631,
+    "total_fee": 127500
+  },
+  {
+    "college_code": "2116",
+    "district": "Nanded",
+    "year": "2026",
+    "tuition_fee": 55000,
+    "development_fee": 5500,
+    "total_fee": 60500
+  },
+  {
+    "college_code": "2127",
+    "district": "Nanded",
+    "year": "2025",
+    "tuition_fee": 107080,
+    "development_fee": 13920,
+    "total_fee": 121000
+  },
+  {
+    "college_code": "2129",
+    "district": "Latur",
+    "year": "2026",
+    "tuition_fee": 83706,
+    "development_fee": 9794,
+    "total_fee": 93500
+  },
+  {
+    "college_code": "2130",
+    "district": "Dharashiv",
+    "year": "2025",
+    "tuition_fee": 89431,
+    "development_fee": 9569,
+    "total_fee": 99000
+  },
+  {
+    "college_code": "2131",
+    "district": "Dharashiv",
+    "year": "2026",
+    "tuition_fee": 77679,
+    "development_fee": 9321,
+    "total_fee": 87000
+  },
+  {
+    "college_code": "2133",
+    "district": "Beed",
+    "year": "2026",
+    "tuition_fee": 54348,
+    "development_fee": 5652,
+    "total_fee": 60000
+  },
+  {
+    "college_code": "2134",
+    "district": "Chhatrapati Sambhaji Nagar",
+    "year": "2026",
+    "tuition_fee": 81304,
+    "development_fee": 12196,
+    "total_fee": 93500
+  },
+  {
+    "college_code": "2135",
+    "district": "Chhatrapati Sambhaji Nagar",
+    "year": "2026",
+    "tuition_fee": 87466,
+    "development_fee": 9534,
+    "total_fee": 97000
+  },
+  {
+    "college_code": "2136",
+    "district": "Beed",
+    "year": "2026",
+    "tuition_fee": 130845,
+    "development_fee": 14655,
+    "total_fee": 145500
+  },
+  {
+    "college_code": "2137",
+    "district": "Beed",
+    "year": "2025",
+    "tuition_fee": 40106,
+    "development_fee": 4894,
+    "total_fee": 45000
+  },
+  {
+    "college_code": "2138",
+    "district": "Jalna",
+    "year": "2025",
+    "tuition_fee": 75556,
+    "development_fee": 9444,
+    "total_fee": 85000
+  },
+  {
+    "college_code": "2146",
+    "district": "Dharashiv",
+    "year": "2025",
+    "tuition_fee": 43558,
+    "development_fee": 4442,
+    "total_fee": 48000
+  },
+  {
+    "college_code": "2250",
+    "district": "Chhatrapati Sambhaji Nagar",
+    "year": "2026",
+    "tuition_fee": 67568,
+    "development_fee": 7432,
+    "total_fee": 75000
+  },
+  {
+    "college_code": "2252",
+    "district": "Parbhani",
+    "year": "2026",
+    "tuition_fee": 45900,
+    "development_fee": 5600,
+    "total_fee": 51500
+  },
+  {
+    "college_code": "2254",
+    "district": "Latur",
+    "year": "2026",
+    "tuition_fee": 47153,
+    "development_fee": 5847,
+    "total_fee": 53000
+  },
+  {
+    "college_code": "2282",
+    "district": "Beed",
+    "year": "2025",
+    "tuition_fee": 76577,
+    "development_fee": 8423,
+    "total_fee": 85000
+  },
+  {
+    "college_code": "2516",
+    "district": "Chhatrapati Sambhaji Nagar",
+    "year": "2025",
+    "tuition_fee": 51785,
+    "development_fee": 6215,
+    "total_fee": 58000
+  },
+  {
+    "college_code": "2522",
+    "district": "Latur",
+    "year": "2026",
+    "tuition_fee": 81154,
+    "development_fee": 8846,
+    "total_fee": 90000
+  },
+  {
+    "college_code": "2533",
+    "district": "Chhatrapati Sambhaji Nagar",
+    "year": "2026",
+    "tuition_fee": 96916,
+    "development_fee": 13084,
+    "total_fee": 110000
+  },
+  {
+    "college_code": "2641",
+    "district": "Dharashiv",
+    "year": "2025",
+    "tuition_fee": 71364,
+    "development_fee": 7136,
+    "total_fee": 78500
+  },
+  {
+    "college_code": "3025",
+    "district": "Mumbai- Suburban",
+    "year": "2026",
+    "tuition_fee": 88339,
+    "development_fee": 11661,
+    "total_fee": 100000
+  },
+  {
+    "college_code": "3135",
+    "district": "Mumbai- Suburban",
+    "year": "2025",
+    "tuition_fee": 118017,
+    "development_fee": 12983,
+    "total_fee": 131000
+  },
+  {
+    "college_code": "3139",
+    "district": "Mumbai- City",
+    "year": "2026",
+    "tuition_fee": 176521,
+    "development_fee": 26479,
+    "total_fee": 203000
+  },
+  {
+    "college_code": "3146",
+    "district": "Raigad",
+    "year": "2026",
+    "tuition_fee": 117491,
+    "development_fee": 15509,
+    "total_fee": 133000
+  },
+  {
+    "college_code": "3147",
+    "district": "Raigad",
+    "year": "2026",
+    "tuition_fee": 56401,
+    "development_fee": 6599,
+    "total_fee": 63000
+  },
+  {
+    "college_code": "3148",
+    "district": "Mumbai- Suburban",
+    "year": "2026",
+    "tuition_fee": 157392,
+    "development_fee": 23608,
+    "total_fee": 181000
+  },
+  {
+    "college_code": "3154",
+    "district": "Raigad",
+    "year": "2026",
+    "tuition_fee": 94783,
+    "development_fee": 14217,
+    "total_fee": 109000
+  },
+  {
+    "college_code": "3175",
+    "district": "Raigad",
+    "year": "2026",
+    "tuition_fee": 84762,
+    "development_fee": 9238,
+    "total_fee": 94000
+  },
+  {
+    "college_code": "3176",
+    "district": "Mumbai- Suburban",
+    "year": "2026",
+    "tuition_fee": 125217,
+    "development_fee": 18783,
+    "total_fee": 144000
+  },
+  {
+    "college_code": "3182",
+    "district": "Mumbai- City",
+    "year": "2026",
+    "tuition_fee": 189034,
+    "development_fee": 26466,
+    "total_fee": 215500
+  },
+  {
+    "college_code": "3183",
+    "district": "Mumbai- City",
+    "year": "2026",
+    "tuition_fee": 140527,
+    "development_fee": 18973,
+    "total_fee": 159500
+  },
+  {
+    "college_code": "3184",
+    "district": "Mumbai- Suburban",
+    "year": "2026",
+    "tuition_fee": 186957,
+    "development_fee": 28043,
+    "total_fee": 215000
+  },
+  {
+    "college_code": "3185",
+    "district": "Mumbai- Suburban",
+    "year": "2026",
+    "tuition_fee": 134783,
+    "development_fee": 20217,
+    "total_fee": 155000
+  },
+  {
+    "college_code": "3187",
+    "district": "Thane",
+    "year": "2025",
+    "tuition_fee": 92106,
+    "development_fee": 12894,
+    "total_fee": 105000
+  },
+  {
+    "college_code": "3188",
+    "district": "Mumbai- City",
+    "year": "2025",
+    "tuition_fee": 128091,
+    "development_fee": 16909,
+    "total_fee": 145000
+  },
+  {
+    "college_code": "3189",
+    "district": "Thane",
+    "year": "2026",
+    "tuition_fee": 111304,
+    "development_fee": 16696,
+    "total_fee": 128000
+  },
+  {
+    "college_code": "3190",
+    "district": "Thane",
+    "year": "2025",
+    "tuition_fee": 122691,
+    "development_fee": 16809,
+    "total_fee": 139500
+  },
+  {
+    "college_code": "3192",
+    "district": "Thane",
+    "year": "2025",
+    "tuition_fee": 96289,
+    "development_fee": 12711,
+    "total_fee": 109000
+  },
+  {
+    "college_code": "3193",
+    "district": "Thane",
+    "year": "2026",
+    "tuition_fee": 92626,
+    "development_fee": 10374,
+    "total_fee": 103000
+  },
+  {
+    "college_code": "3194",
+    "district": "Palghar",
+    "year": "2025",
+    "tuition_fee": 0,
+    "development_fee": 0,
+    "total_fee": 136000
+  },
+  {
+    "college_code": "3196",
+    "district": "Thane",
+    "year": "2026",
+    "tuition_fee": 147826,
+    "development_fee": 22174,
+    "total_fee": 170000
+  },
+  {
+    "college_code": "3197",
+    "district": "Thane",
+    "year": "2026",
+    "tuition_fee": 169565,
+    "development_fee": 25435,
+    "total_fee": 195000
+  },
+  {
+    "college_code": "3198",
+    "district": "Raigad",
+    "year": "2025",
+    "tuition_fee": 93137,
+    "development_fee": 11363,
+    "total_fee": 104500
+  },
+  {
+    "college_code": "3199",
+    "district": "Mumbai- City",
+    "year": "2025",
+    "tuition_fee": 198696,
+    "development_fee": 29804,
+    "total_fee": 228500
+  },
+  {
+    "college_code": "3200",
+    "district": "Ratnagiri",
+    "year": "2026",
+    "tuition_fee": 112578,
+    "development_fee": 15422,
+    "total_fee": 128000
+  },
+  {
+    "college_code": "3201",
+    "district": "Mumbai- Suburban",
+    "year": "2025",
+    "tuition_fee": 95405,
+    "development_fee": 12595,
+    "total_fee": 108000
+  },
+  {
+    "college_code": "3202",
+    "district": "Ratnagiri",
+    "year": "2025",
+    "tuition_fee": 67459,
+    "development_fee": 9041,
+    "total_fee": 76500
+  },
+  {
+    "college_code": "3203",
+    "district": "Mumbai- Suburban",
+    "year": "2026",
+    "tuition_fee": 101304,
+    "development_fee": 15196,
+    "total_fee": 116500
+  },
+  {
+    "college_code": "3204",
+    "district": "Mumbai- Suburban",
+    "year": "2025",
+    "tuition_fee": 133043,
+    "development_fee": 19957,
+    "total_fee": 153000
+  },
+  {
+    "college_code": "3206",
+    "district": "Sindhudurg",
+    "year": "2026",
+    "tuition_fee": 69557,
+    "development_fee": 7443,
+    "total_fee": 77000
+  },
+  {
+    "college_code": "3207",
+    "district": "Raigad",
+    "year": "2025",
+    "tuition_fee": 127391,
+    "development_fee": 19109,
+    "total_fee": 146500
+  },
+  {
+    "college_code": "3208",
+    "district": "Mumbai- Suburban",
+    "year": "2026",
+    "tuition_fee": 150435,
+    "development_fee": 22565,
+    "total_fee": 173000
+  },
+  {
+    "college_code": "3209",
+    "district": "Mumbai- City",
+    "year": "2026",
+    "tuition_fee": 159565,
+    "development_fee": 23935,
+    "total_fee": 183500
+  },
+  {
+    "college_code": "3210",
+    "district": "Thane",
+    "year": "2025",
+    "tuition_fee": 119403,
+    "development_fee": 16597,
+    "total_fee": 136000
+  },
+  {
+    "college_code": "3211",
+    "district": "Thane",
+    "year": "2025",
+    "tuition_fee": 111304,
+    "development_fee": 16696,
+    "total_fee": 128000
+  },
+  {
+    "college_code": "3212",
+    "district": "Thane",
+    "year": "2026",
+    "tuition_fee": 146154,
+    "development_fee": 15346,
+    "total_fee": 161500
+  },
+  {
+    "college_code": "3214",
+    "district": "Mumbai- City",
+    "year": "2026",
+    "tuition_fee": 167826,
+    "development_fee": 25174,
+    "total_fee": 193000
+  },
+  {
+    "college_code": "3215",
+    "district": "Mumbai- Suburban",
+    "year": "2026",
+    "tuition_fee": 184347,
+    "development_fee": 27653,
+    "total_fee": 212000
+  },
+  {
+    "college_code": "3216",
+    "district": "Ratnagiri",
+    "year": "2026",
+    "tuition_fee": 123348,
+    "development_fee": 16652,
+    "total_fee": 140000
+  },
+  {
+    "college_code": "3217",
+    "district": "Thane",
+    "year": "2025",
+    "tuition_fee": 69565,
+    "development_fee": 10435,
+    "total_fee": 80000
+  },
+  {
+    "college_code": "3218",
+    "district": "Palghar",
+    "year": "2026",
+    "tuition_fee": 91304,
+    "development_fee": 13696,
+    "total_fee": 105000
+  },
+  {
+    "college_code": "3220",
+    "district": "Raigad",
+    "year": "2026",
+    "tuition_fee": 52372,
+    "development_fee": 6128,
+    "total_fee": 58500
+  },
+  {
+    "college_code": "3221",
+    "district": "Palghar",
+    "year": "2025",
+    "tuition_fee": 72367,
+    "development_fee": 10133,
+    "total_fee": 82500
+  },
+  {
+    "college_code": "3222",
+    "district": "Palghar",
+    "year": "2026",
+    "tuition_fee": 62006,
+    "development_fee": 8494,
+    "total_fee": 70500
+  },
+  {
+    "college_code": "3223",
+    "district": "Raigad",
+    "year": "2026",
+    "tuition_fee": 99562,
+    "development_fee": 13938,
+    "total_fee": 113500
+  },
+  {
+    "college_code": "3257",
+    "district": "Thane",
+    "year": "2026",
+    "tuition_fee": 88528,
+    "development_fee": 9472,
+    "total_fee": 98000
+  },
+  {
+    "college_code": "3277",
+    "district": "Thane",
+    "year": "2026",
+    "tuition_fee": 80309,
+    "development_fee": 8191,
+    "total_fee": 88500
+  },
+  {
+    "college_code": "3351",
+    "district": "Thane",
+    "year": "2026",
+    "tuition_fee": 66367,
+    "development_fee": 7633,
+    "total_fee": 74000
+  },
+  {
+    "college_code": "3353",
+    "district": "Raigad",
+    "year": "2026",
+    "tuition_fee": 60812,
+    "development_fee": 6688,
+    "total_fee": 67500
+  },
+  {
+    "college_code": "3423",
+    "district": "Thane",
+    "year": "2026",
+    "tuition_fee": 113044,
+    "development_fee": 16956,
+    "total_fee": 130000
+  },
+  {
+    "college_code": "3440",
+    "district": "Sindhudurg",
+    "year": "2025",
+    "tuition_fee": 58928,
+    "development_fee": 7072,
+    "total_fee": 66000
+  },
+  {
+    "college_code": "3445",
+    "district": "Thane",
+    "year": "2025",
+    "tuition_fee": 80961,
+    "development_fee": 10039,
+    "total_fee": 91000
+  },
+  {
+    "college_code": "3447",
+    "district": "Raigad",
+    "year": "2026",
+    "tuition_fee": 56596,
+    "development_fee": 6904,
+    "total_fee": 63500
+  },
+  {
+    "college_code": "3470",
+    "district": "Sindhudurg",
+    "year": "2025",
+    "tuition_fee": 81448,
+    "development_fee": 8552,
+    "total_fee": 90000
+  },
+  {
+    "college_code": "3471",
+    "district": "Thane",
+    "year": "2025",
+    "tuition_fee": 73685,
+    "development_fee": 10315,
+    "total_fee": 84000
+  },
+  {
+    "college_code": "3475",
+    "district": "Thane",
+    "year": "2026",
+    "tuition_fee": 124348,
+    "development_fee": 18652,
+    "total_fee": 143000
+  },
+  {
+    "college_code": "3477",
+    "district": "Raigad",
+    "year": "2026",
+    "tuition_fee": 87611,
+    "development_fee": 11389,
+    "total_fee": 99000
+  },
+  {
+    "college_code": "3503",
+    "district": "Thane",
+    "year": "2025",
+    "tuition_fee": 66063,
+    "development_fee": 6937,
+    "total_fee": 73000
+  },
+  {
+    "college_code": "3721",
+    "district": "Buldhana",
+    "year": "2026",
+    "tuition_fee": 32230,
+    "development_fee": 3770,
+    "total_fee": 36000
+  },
+  {
+    "college_code": "4116",
+    "district": "Nagpur",
+    "year": "2025",
+    "tuition_fee": 128695,
+    "development_fee": 19305,
+    "total_fee": 148000
+  },
+  {
+    "college_code": "4123",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 131304,
+    "development_fee": 19696,
+    "total_fee": 151000
+  },
+  {
+    "college_code": "4133",
+    "district": "Nagpur",
+    "year": "2025",
+    "tuition_fee": 85049,
+    "development_fee": 9951,
+    "total_fee": 95000
+  },
+  {
+    "college_code": "4134",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 59460,
+    "development_fee": 6540,
+    "total_fee": 66000
+  },
+  {
+    "college_code": "4135",
+    "district": "Nagpur",
+    "year": "2025",
+    "tuition_fee": 88731,
+    "development_fee": 11269,
+    "total_fee": 100000
+  },
+  {
+    "college_code": "4137",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 110435,
+    "development_fee": 16565,
+    "total_fee": 127000
+  },
+  {
+    "college_code": "4138",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 106521,
+    "development_fee": 15979,
+    "total_fee": 122500
+  },
+  {
+    "college_code": "4139",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 106087,
+    "development_fee": 15913,
+    "total_fee": 122000
+  },
+  {
+    "college_code": "4141",
+    "district": "Nagpur",
+    "year": "2025",
+    "tuition_fee": 72727,
+    "development_fee": 7273,
+    "total_fee": 80000
+  },
+  {
+    "college_code": "4142",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 94348,
+    "development_fee": 14152,
+    "total_fee": 108500
+  },
+  {
+    "college_code": "4143",
+    "district": "Bhandara",
+    "year": "2025",
+    "tuition_fee": 70277,
+    "development_fee": 8223,
+    "total_fee": 78500
+  },
+  {
+    "college_code": "4144",
+    "district": "Nagpur",
+    "year": "2025",
+    "tuition_fee": 95830,
+    "development_fee": 12170,
+    "total_fee": 108000
+  },
+  {
+    "college_code": "4145",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 87827,
+    "development_fee": 13173,
+    "total_fee": 101000
+  },
+  {
+    "college_code": "4147",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 117826,
+    "development_fee": 17674,
+    "total_fee": 135500
+  },
+  {
+    "college_code": "4151",
+    "district": "Nagpur",
+    "year": "2025",
+    "tuition_fee": 102174,
+    "development_fee": 15326,
+    "total_fee": 117500
+  },
+  {
+    "college_code": "4163",
+    "district": "Chandrapur",
+    "year": "2025",
+    "tuition_fee": 114098,
+    "development_fee": 15402,
+    "total_fee": 129500
+  },
+  {
+    "college_code": "4167",
+    "district": "Nagpur",
+    "year": "2025",
+    "tuition_fee": 152174,
+    "development_fee": 22826,
+    "total_fee": 175000
+  },
+  {
+    "college_code": "4172",
+    "district": "Nagpur",
+    "year": "2025",
+    "tuition_fee": 100869,
+    "development_fee": 15131,
+    "total_fee": 116000
+  },
+  {
+    "college_code": "4174",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 138261,
+    "development_fee": 20739,
+    "total_fee": 159000
+  },
+  {
+    "college_code": "4175",
+    "district": "Wardha",
+    "year": "2026",
+    "tuition_fee": 73660,
+    "development_fee": 8840,
+    "total_fee": 82500
+  },
+  {
+    "college_code": "4177",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 112609,
+    "development_fee": 16891,
+    "total_fee": 129500
+  },
+  {
+    "college_code": "4181",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 63393,
+    "development_fee": 7607,
+    "total_fee": 71000
+  },
+  {
+    "college_code": "4188",
+    "district": "Chandrapur",
+    "year": "2026",
+    "tuition_fee": 87343,
+    "development_fee": 10657,
+    "total_fee": 98000
+  },
+  {
+    "college_code": "4190",
+    "district": "Chandrapur",
+    "year": "2026",
+    "tuition_fee": 75663,
+    "development_fee": 9837,
+    "total_fee": 85500
+  },
+  {
+    "college_code": "4193",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 78261,
+    "development_fee": 11739,
+    "total_fee": 90000
+  },
+  {
+    "college_code": "4196",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 50802,
+    "development_fee": 6198,
+    "total_fee": 57000
+  },
+  {
+    "college_code": "4197",
+    "district": "Wardha",
+    "year": "2026",
+    "tuition_fee": 83856,
+    "development_fee": 9644,
+    "total_fee": 93500
+  },
+  {
+    "college_code": "4302",
+    "district": "Bhandara",
+    "year": "2025",
+    "tuition_fee": 63115,
+    "development_fee": 7385,
+    "total_fee": 70500
+  },
+  {
+    "college_code": "4304",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 125652,
+    "development_fee": 18848,
+    "total_fee": 144500
+  },
+  {
+    "college_code": "4613",
+    "district": "Nagpur",
+    "year": "2026",
+    "tuition_fee": 94782,
+    "development_fee": 14218,
+    "total_fee": 109000
+  },
+  {
+    "college_code": "4648",
+    "district": "Wardha",
+    "year": "2026",
+    "tuition_fee": 77059,
+    "development_fee": 9941,
+    "total_fee": 87000
+  },
+  {
+    "college_code": "4649",
+    "district": "Wardha",
+    "year": "2026",
+    "tuition_fee": 100700,
+    "development_fee": 14300,
+    "total_fee": 115000
+  },
+  {
+    "college_code": "4679",
+    "district": "Bhandara",
+    "year": "2025",
+    "tuition_fee": 80909,
+    "development_fee": 8091,
+    "total_fee": 89000
+  },
+  {
+    "college_code": "5103",
+    "district": "Dhule",
+    "year": "2026",
+    "tuition_fee": 87279,
+    "development_fee": 12221,
+    "total_fee": 99500
+  },
+  {
+    "college_code": "5104",
+    "district": "Jalgaon",
+    "year": "2026",
+    "tuition_fee": 76420,
+    "development_fee": 11080,
+    "total_fee": 87500
+  },
+  {
+    "college_code": "5106",
+    "district": "Jalgaon",
+    "year": "2026",
+    "tuition_fee": 56087,
+    "development_fee": 8413,
+    "total_fee": 64500
+  },
+  {
+    "college_code": "5108",
+    "district": "Nashik",
+    "year": "2025",
+    "tuition_fee": 116521,
+    "development_fee": 17479,
+    "total_fee": 134000
+  },
+  {
+    "college_code": "5109",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 149131,
+    "development_fee": 22369,
+    "total_fee": 171500
+  },
+  {
+    "college_code": "5121",
+    "district": "Nashik",
+    "year": "2025",
+    "tuition_fee": 141739,
+    "development_fee": 21261,
+    "total_fee": 163000
+  },
+  {
+    "college_code": "5124",
+    "district": "Nashik",
+    "year": "2025",
+    "tuition_fee": 79364,
+    "development_fee": 10636,
+    "total_fee": 90000
+  },
+  {
+    "college_code": "5125",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 87444,
+    "development_fee": 10056,
+    "total_fee": 97500
+  },
+  {
+    "college_code": "5139",
+    "district": "Ahilyanagar",
+    "year": "2026",
+    "tuition_fee": 123913,
+    "development_fee": 18587,
+    "total_fee": 142500
+  },
+  {
+    "college_code": "5160",
+    "district": "Ahilyanagar",
+    "year": "2026",
+    "tuition_fee": 150435,
+    "development_fee": 22565,
+    "total_fee": 173000
+  },
+  {
+    "college_code": "5161",
+    "district": "Ahilyanagar",
+    "year": "2026",
+    "tuition_fee": 103913,
+    "development_fee": 15587,
+    "total_fee": 119500
+  },
+  {
+    "college_code": "5162",
+    "district": "Ahilyanagar",
+    "year": "2026",
+    "tuition_fee": 141305,
+    "development_fee": 21195,
+    "total_fee": 162500
+  },
+  {
+    "college_code": "5164",
+    "district": "Nandurbar",
+    "year": "2025",
+    "tuition_fee": 66549,
+    "development_fee": 8451,
+    "total_fee": 75000
+  },
+  {
+    "college_code": "5168",
+    "district": "Jalgaon",
+    "year": "2026",
+    "tuition_fee": 51724,
+    "development_fee": 5276,
+    "total_fee": 57000
+  },
+  {
+    "college_code": "5169",
+    "district": "Dhule",
+    "year": "2026",
+    "tuition_fee": 58149,
+    "development_fee": 7851,
+    "total_fee": 66000
+  },
+  {
+    "college_code": "5170",
+    "district": "Jalgaon",
+    "year": "2025",
+    "tuition_fee": 82174,
+    "development_fee": 12326,
+    "total_fee": 94500
+  },
+  {
+    "college_code": "5171",
+    "district": "Jalgaon",
+    "year": "2026",
+    "tuition_fee": 75218,
+    "development_fee": 11282,
+    "total_fee": 86500
+  },
+  {
+    "college_code": "5172",
+    "district": "Dhule",
+    "year": "2026",
+    "tuition_fee": 142609,
+    "development_fee": 21391,
+    "total_fee": 164000
+  },
+  {
+    "college_code": "5173",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 103043,
+    "development_fee": 15457,
+    "total_fee": 118500
+  },
+  {
+    "college_code": "5177",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 75217,
+    "development_fee": 11283,
+    "total_fee": 86500
+  },
+  {
+    "college_code": "5179",
+    "district": "Ahilyanagar",
+    "year": "2026",
+    "tuition_fee": 62831,
+    "development_fee": 8169,
+    "total_fee": 71000
+  },
+  {
+    "college_code": "5180",
+    "district": "Nashik",
+    "year": "2025",
+    "tuition_fee": 82673,
+    "development_fee": 11327,
+    "total_fee": 94000
+  },
+  {
+    "college_code": "5181",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 67721,
+    "development_fee": 9279,
+    "total_fee": 77000
+  },
+  {
+    "college_code": "5182",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 83922,
+    "development_fee": 11078,
+    "total_fee": 95000
+  },
+  {
+    "college_code": "5184",
+    "district": "Nashik",
+    "year": "2025",
+    "tuition_fee": 73690,
+    "development_fee": 7810,
+    "total_fee": 81500
+  },
+  {
+    "college_code": "5244",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 91237,
+    "development_fee": 9763,
+    "total_fee": 101000
+  },
+  {
+    "college_code": "5256",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 74409,
+    "development_fee": 7591,
+    "total_fee": 82000
+  },
+  {
+    "college_code": "5303",
+    "district": "Ahilyanagar",
+    "year": "2026",
+    "tuition_fee": 74430,
+    "development_fee": 10570,
+    "total_fee": 85000
+  },
+  {
+    "college_code": "5322",
+    "district": "Nandurbar",
+    "year": "2025",
+    "tuition_fee": 50892,
+    "development_fee": 6108,
+    "total_fee": 57000
+  },
+  {
+    "college_code": "5330",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 72368,
+    "development_fee": 10132,
+    "total_fee": 82500
+  },
+  {
+    "college_code": "5365",
+    "district": "Dhule",
+    "year": "2025",
+    "tuition_fee": 90090,
+    "development_fee": 9910,
+    "total_fee": 100000
+  },
+  {
+    "college_code": "5380",
+    "district": "Ahilyanagar",
+    "year": "2026",
+    "tuition_fee": 98505,
+    "development_fee": 13495,
+    "total_fee": 112000
+  },
+  {
+    "college_code": "5381",
+    "district": "Dhule",
+    "year": "2025",
+    "tuition_fee": 76991,
+    "development_fee": 9009,
+    "total_fee": 86000
+  },
+  {
+    "college_code": "5382",
+    "district": "Ahilyanagar",
+    "year": "2025",
+    "tuition_fee": 48889,
+    "development_fee": 6111,
+    "total_fee": 55000
+  },
+  {
+    "college_code": "5390",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 72509,
+    "development_fee": 8991,
+    "total_fee": 81500
+  },
+  {
+    "college_code": "5396",
+    "district": "Jalgaon",
+    "year": "2025",
+    "tuition_fee": 72639,
+    "development_fee": 8861,
+    "total_fee": 81500
+  },
+  {
+    "college_code": "5399",
+    "district": "Nashik",
+    "year": "2025",
+    "tuition_fee": 72444,
+    "development_fee": 9056,
+    "total_fee": 81500
+  },
+  {
+    "college_code": "5401",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 64773,
+    "development_fee": 8227,
+    "total_fee": 73000
+  },
+  {
+    "college_code": "5408",
+    "district": "Ahilyanagar",
+    "year": "2026",
+    "tuition_fee": 75743,
+    "development_fee": 8257,
+    "total_fee": 84000
+  },
+  {
+    "college_code": "5409",
+    "district": "Ahilyanagar",
+    "year": "2025",
+    "tuition_fee": 74554,
+    "development_fee": 8946,
+    "total_fee": 83500
+  },
+  {
+    "college_code": "5411",
+    "district": "Nashik",
+    "year": "2025",
+    "tuition_fee": 52351,
+    "development_fee": 6649,
+    "total_fee": 59000
+  },
+  {
+    "college_code": "5418",
+    "district": "Nashik",
+    "year": "2025",
+    "tuition_fee": 82528,
+    "development_fee": 11472,
+    "total_fee": 94000
+  },
+  {
+    "college_code": "5433",
+    "district": "Dhule",
+    "year": "2026",
+    "tuition_fee": 86035,
+    "development_fee": 9465,
+    "total_fee": 95500
+  },
+  {
+    "college_code": "6122",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 116916,
+    "development_fee": 15084,
+    "total_fee": 132000
+  },
+  {
+    "college_code": "6138",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 43478,
+    "development_fee": 5522,
+    "total_fee": 49000
+  },
+  {
+    "college_code": "6139",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 87826,
+    "development_fee": 13174,
+    "total_fee": 101000
+  },
+  {
+    "college_code": "6141",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 126087,
+    "development_fee": 18913,
+    "total_fee": 145000
+  },
+  {
+    "college_code": "6144",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 50877,
+    "development_fee": 7123,
+    "total_fee": 58000
+  },
+  {
+    "college_code": "6145",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 120890,
+    "development_fee": 18110,
+    "total_fee": 139000
+  },
+  {
+    "college_code": "6146",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 184348,
+    "development_fee": 27652,
+    "total_fee": 212000
+  },
+  {
+    "college_code": "6149",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 57231,
+    "development_fee": 7269,
+    "total_fee": 64500
+  },
+  {
+    "college_code": "6155",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 113913,
+    "development_fee": 17087,
+    "total_fee": 131000
+  },
+  {
+    "college_code": "6156",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 117826,
+    "development_fee": 17674,
+    "total_fee": 135500
+  },
+  {
+    "college_code": "6175",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 167833,
+    "development_fee": 25167,
+    "total_fee": 193000
+  },
+  {
+    "college_code": "6177",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 126853,
+    "development_fee": 18647,
+    "total_fee": 145500
+  },
+  {
+    "college_code": "6178",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 94820,
+    "development_fee": 13180,
+    "total_fee": 108000
+  },
+  {
+    "college_code": "6179",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 130434,
+    "development_fee": 19566,
+    "total_fee": 150000
+  },
+  {
+    "college_code": "6182",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 105565,
+    "development_fee": 13935,
+    "total_fee": 119500
+  },
+  {
+    "college_code": "6183",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 46974,
+    "development_fee": 5026,
+    "total_fee": 52000
+  },
+  {
+    "college_code": "6184",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 99565,
+    "development_fee": 14935,
+    "total_fee": 114500
+  },
+  {
+    "college_code": "6185",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 117621,
+    "development_fee": 15879,
+    "total_fee": 133500
+  },
+  {
+    "college_code": "6187",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 97883,
+    "development_fee": 13117,
+    "total_fee": 111000
+  },
+  {
+    "college_code": "6203",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 110780,
+    "development_fee": 15720,
+    "total_fee": 126500
+  },
+  {
+    "college_code": "6206",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 87071,
+    "development_fee": 11929,
+    "total_fee": 99000
+  },
+  {
+    "college_code": "6207",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 123913,
+    "development_fee": 18587,
+    "total_fee": 142500
+  },
+  {
+    "college_code": "6214",
+    "district": "Sangli",
+    "year": "2026",
+    "tuition_fee": 146087,
+    "development_fee": 21913,
+    "total_fee": 168000
+  },
+  {
+    "college_code": "6217",
+    "district": "Kolhapur",
+    "year": "2025",
+    "tuition_fee": 107489,
+    "development_fee": 14511,
+    "total_fee": 122000
+  },
+  {
+    "college_code": "6219",
+    "district": "Solapur",
+    "year": "2025",
+    "tuition_fee": 61161,
+    "development_fee": 7339,
+    "total_fee": 68500
+  },
+  {
+    "college_code": "6220",
+    "district": "Solapur",
+    "year": "2026",
+    "tuition_fee": 106087,
+    "development_fee": 15913,
+    "total_fee": 122000
+  },
+  {
+    "college_code": "6222",
+    "district": "Kolhapur",
+    "year": "2026",
+    "tuition_fee": 117826,
+    "development_fee": 17674,
+    "total_fee": 135500
+  },
+  {
+    "college_code": "6223",
+    "district": "Solapur",
+    "year": "2026",
+    "tuition_fee": 103044,
+    "development_fee": 15456,
+    "total_fee": 118500
+  },
+  {
+    "college_code": "6250",
+    "district": "Kolhapur",
+    "year": "2026",
+    "tuition_fee": 111304,
+    "development_fee": 16696,
+    "total_fee": 128000
+  },
+  {
+    "college_code": "6265",
+    "district": "Solapur",
+    "year": "2026",
+    "tuition_fee": 121739,
+    "development_fee": 18261,
+    "total_fee": 140000
+  },
+  {
+    "college_code": "6267",
+    "district": "Kolhapur",
+    "year": "2026",
+    "tuition_fee": 106956,
+    "development_fee": 16044,
+    "total_fee": 123000
+  },
+  {
+    "college_code": "6268",
+    "district": "Kolhapur",
+    "year": "2026",
+    "tuition_fee": 102609,
+    "development_fee": 15391,
+    "total_fee": 118000
+  },
+  {
+    "college_code": "6269",
+    "district": "Sangli",
+    "year": "2026",
+    "tuition_fee": 91304,
+    "development_fee": 13696,
+    "total_fee": 105000
+  },
+  {
+    "college_code": "6270",
+    "district": "Satara",
+    "year": "2026",
+    "tuition_fee": 108261,
+    "development_fee": 16239,
+    "total_fee": 124500
+  },
+  {
+    "college_code": "6271",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 106956,
+    "development_fee": 16044,
+    "total_fee": 123000
+  },
+  {
+    "college_code": "6272",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 126521,
+    "development_fee": 18979,
+    "total_fee": 145500
+  },
+  {
+    "college_code": "6273",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 179130,
+    "development_fee": 26870,
+    "total_fee": 206000
+  },
+  {
+    "college_code": "6274",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 119298,
+    "development_fee": 16702,
+    "total_fee": 136000
+  },
+  {
+    "college_code": "6275",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 85965,
+    "development_fee": 12035,
+    "total_fee": 98000
+  },
+  {
+    "college_code": "6277",
+    "district": "Kolhapur",
+    "year": "2026",
+    "tuition_fee": 90869,
+    "development_fee": 13631,
+    "total_fee": 104500
+  },
+  {
+    "college_code": "6278",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 152572,
+    "development_fee": 22428,
+    "total_fee": 175000
+  },
+  {
+    "college_code": "6281",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 126956,
+    "development_fee": 19044,
+    "total_fee": 146000
+  },
+  {
+    "college_code": "6282",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 123479,
+    "development_fee": 18521,
+    "total_fee": 142000
+  },
+  {
+    "college_code": "6283",
+    "district": "Sangli",
+    "year": "2026",
+    "tuition_fee": 113478,
+    "development_fee": 17022,
+    "total_fee": 130500
+  },
+  {
+    "college_code": "6284",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 104348,
+    "development_fee": 15652,
+    "total_fee": 120000
+  },
+  {
+    "college_code": "6285",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 132750,
+    "development_fee": 19250,
+    "total_fee": 152000
+  },
+  {
+    "college_code": "6288",
+    "district": "Kolhapur",
+    "year": "2025",
+    "tuition_fee": 96522,
+    "development_fee": 14478,
+    "total_fee": 111000
+  },
+  {
+    "college_code": "6293",
+    "district": "Solapur",
+    "year": "2026",
+    "tuition_fee": 97865,
+    "development_fee": 12135,
+    "total_fee": 110000
+  },
+  {
+    "college_code": "6298",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 126521,
+    "development_fee": 18979,
+    "total_fee": 145500
+  },
+  {
+    "college_code": "6303",
+    "district": "Satara",
+    "year": "2026",
+    "tuition_fee": 82896,
+    "development_fee": 11604,
+    "total_fee": 94500
+  },
+  {
+    "college_code": "6304",
+    "district": "Sangli",
+    "year": "2026",
+    "tuition_fee": 88696,
+    "development_fee": 13304,
+    "total_fee": 102000
+  },
+  {
+    "college_code": "6305",
+    "district": "Satara",
+    "year": "2026",
+    "tuition_fee": 40000,
+    "development_fee": 4000,
+    "total_fee": 44000
+  },
+  {
+    "college_code": "6307",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 118338,
+    "development_fee": 12662,
+    "total_fee": 131000
+  },
+  {
+    "college_code": "6308",
+    "district": "Solapur",
+    "year": "2026",
+    "tuition_fee": 80000,
+    "development_fee": 12000,
+    "total_fee": 92000
+  },
+  {
+    "college_code": "6310",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 119130,
+    "development_fee": 17870,
+    "total_fee": 137000
+  },
+  {
+    "college_code": "6311",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 107672,
+    "development_fee": 15828,
+    "total_fee": 123500
+  },
+  {
+    "college_code": "6313",
+    "district": "Sangli",
+    "year": "2026",
+    "tuition_fee": 52158,
+    "development_fee": 5842,
+    "total_fee": 58000
+  },
+  {
+    "college_code": "6315",
+    "district": "Kolhapur",
+    "year": "2025",
+    "tuition_fee": 88495,
+    "development_fee": 11505,
+    "total_fee": 100000
+  },
+  {
+    "college_code": "6317",
+    "district": "Kolhapur",
+    "year": "2026",
+    "tuition_fee": 83913,
+    "development_fee": 12587,
+    "total_fee": 96500
+  },
+  {
+    "college_code": "6318",
+    "district": "Satara",
+    "year": "2025",
+    "tuition_fee": 56911,
+    "development_fee": 6089,
+    "total_fee": 63000
+  },
+  {
+    "college_code": "6319",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 83625,
+    "development_fee": 11875,
+    "total_fee": 95500
+  },
+  {
+    "college_code": "6320",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 84210,
+    "development_fee": 11790,
+    "total_fee": 96000
+  },
+  {
+    "college_code": "6321",
+    "district": "Solapur",
+    "year": "2026",
+    "tuition_fee": 68445,
+    "development_fee": 8555,
+    "total_fee": 77000
+  },
+  {
+    "college_code": "6322",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 67901,
+    "development_fee": 9099,
+    "total_fee": 77000
+  },
+  {
+    "college_code": "6324",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 107049,
+    "development_fee": 14451,
+    "total_fee": 121500
+  },
+  {
+    "college_code": "6325",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 46554,
+    "development_fee": 5446,
+    "total_fee": 52000
+  },
+  {
+    "college_code": "6326",
+    "district": "Solapur",
+    "year": "2025",
+    "tuition_fee": 94851,
+    "development_fee": 10149,
+    "total_fee": 105000
+  },
+  {
+    "college_code": "6402",
+    "district": "Kolhapur",
+    "year": "2026",
+    "tuition_fee": 80909,
+    "development_fee": 8091,
+    "total_fee": 89000
+  },
+  {
+    "college_code": "6444",
+    "district": "Solapur",
+    "year": "2025",
+    "tuition_fee": 77273,
+    "development_fee": 7727,
+    "total_fee": 85000
+  },
+  {
+    "college_code": "6466",
+    "district": "Satara",
+    "year": "2026",
+    "tuition_fee": 73646,
+    "development_fee": 9354,
+    "total_fee": 83000
+  },
+  {
+    "college_code": "6468",
+    "district": "Kolhapur",
+    "year": "2025",
+    "tuition_fee": 81233,
+    "development_fee": 8123,
+    "total_fee": 89356
+  },
+  {
+    "college_code": "6545",
+    "district": "Satara",
+    "year": "2025",
+    "tuition_fee": 79857,
+    "development_fee": 10143,
+    "total_fee": 90000
+  },
+  {
+    "college_code": "6609",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 70677,
+    "development_fee": 9823,
+    "total_fee": 80500
+  },
+  {
+    "college_code": "6622",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 73323,
+    "development_fee": 9677,
+    "total_fee": 83000
+  },
+  {
+    "college_code": "6625",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 30769,
+    "development_fee": 3231,
+    "total_fee": 34000
+  },
+  {
+    "college_code": "6628",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 92760,
+    "development_fee": 9740,
+    "total_fee": 102500
+  },
+  {
+    "college_code": "6632",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 102530,
+    "development_fee": 10970,
+    "total_fee": 113500
+  },
+  {
+    "college_code": "6634",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 93039,
+    "development_fee": 13961,
+    "total_fee": 107000
+  },
+  {
+    "college_code": "6635",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 87789,
+    "development_fee": 10711,
+    "total_fee": 98500
+  },
+  {
+    "college_code": "6640",
+    "district": "Solapur",
+    "year": "2026",
+    "tuition_fee": 92576,
+    "development_fee": 13424,
+    "total_fee": 106000
+  },
+  {
+    "college_code": "6643",
+    "district": "Solapur",
+    "year": "2026",
+    "tuition_fee": 93478,
+    "development_fee": 14022,
+    "total_fee": 107500
+  },
+  {
+    "college_code": "6644",
+    "district": "Sangli",
+    "year": "2025",
+    "tuition_fee": 81304,
+    "development_fee": 12196,
+    "total_fee": 93500
+  },
+  {
+    "college_code": "6649",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 108335,
+    "development_fee": 15165,
+    "total_fee": 123500
+  },
+  {
+    "college_code": "6732",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 112664,
+    "development_fee": 16336,
+    "total_fee": 129000
+  },
+  {
+    "college_code": "6754",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 114348,
+    "development_fee": 17152,
+    "total_fee": 131500
+  },
+  {
+    "college_code": "6755",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 102889,
+    "development_fee": 14611,
+    "total_fee": 117500
+  },
+  {
+    "college_code": "6756",
+    "district": "Solapur",
+    "year": "2026",
+    "tuition_fee": 78696,
+    "development_fee": 11804,
+    "total_fee": 90500
+  },
+  {
+    "college_code": "6757",
+    "district": "Satara",
+    "year": "2026",
+    "tuition_fee": 113655,
+    "development_fee": 15345,
+    "total_fee": 129000
+  },
+  {
+    "college_code": "6758",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 66072,
+    "development_fee": 7928,
+    "total_fee": 74000
+  },
+  {
+    "college_code": "6759",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 69088,
+    "development_fee": 8912,
+    "total_fee": 78000
+  },
+  {
+    "college_code": "6762",
+    "district": "Sangli",
+    "year": "2026",
+    "tuition_fee": 84235,
+    "development_fee": 9265,
+    "total_fee": 93500
+  },
+  {
+    "college_code": "6766",
+    "district": "Satara",
+    "year": "2026",
+    "tuition_fee": 77738,
+    "development_fee": 10262,
+    "total_fee": 88000
+  },
+  {
+    "college_code": "6767",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 66106,
+    "development_fee": 8394,
+    "total_fee": 74500
+  },
+  {
+    "college_code": "6768",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 82204,
+    "development_fee": 8796,
+    "total_fee": 91000
+  },
+  {
+    "college_code": "6769",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 92606,
+    "development_fee": 13894,
+    "total_fee": 106500
+  },
+  {
+    "college_code": "6770",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 95426,
+    "development_fee": 13074,
+    "total_fee": 108500
+  },
+  {
+    "college_code": "6771",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 86936,
+    "development_fee": 9564,
+    "total_fee": 96500
+  },
+  {
+    "college_code": "6772",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 90829,
+    "development_fee": 12171,
+    "total_fee": 103000
+  },
+  {
+    "college_code": "6780",
+    "district": "Kolhapur",
+    "year": "2026",
+    "tuition_fee": 78261,
+    "development_fee": 11739,
+    "total_fee": 90000
+  },
+  {
+    "college_code": "6781",
+    "district": "Solapur",
+    "year": "2025",
+    "tuition_fee": 57778,
+    "development_fee": 7222,
+    "total_fee": 65000
+  },
+  {
+    "college_code": "6782",
+    "district": "Solapur",
+    "year": "2025",
+    "tuition_fee": 57018,
+    "development_fee": 7982,
+    "total_fee": 65000
+  },
+  {
+    "college_code": "6794",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 76620,
+    "development_fee": 10880,
+    "total_fee": 87500
+  },
+  {
+    "college_code": "6795",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 58928,
+    "development_fee": 7072,
+    "total_fee": 66000
+  },
+  {
+    "college_code": "6796",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 103539,
+    "development_fee": 13461,
+    "total_fee": 117000
+  },
+  {
+    "college_code": "6797",
+    "district": "Satara",
+    "year": "2026",
+    "tuition_fee": 99645,
+    "development_fee": 12355,
+    "total_fee": 112000
+  },
+  {
+    "college_code": "6799",
+    "district": "Sangli",
+    "year": "2026",
+    "tuition_fee": 63063,
+    "development_fee": 6937,
+    "total_fee": 70000
+  },
+  {
+    "college_code": "6803",
+    "district": "Kolhapur",
+    "year": "2025",
+    "tuition_fee": 66137,
+    "development_fee": 8863,
+    "total_fee": 75000
+  },
+  {
+    "college_code": "6811",
+    "district": "Kolhapur",
+    "year": "2025",
+    "tuition_fee": 81669,
+    "development_fee": 8331,
+    "total_fee": 90000
+  },
+  {
+    "college_code": "6815",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 48673,
+    "development_fee": 6327,
+    "total_fee": 55000
+  },
+  {
+    "college_code": "6822",
+    "district": "Pune",
+    "year": "2025",
+    "tuition_fee": 124348,
+    "development_fee": 18652,
+    "total_fee": 143000
+  },
+  {
+    "college_code": "6834",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 101739,
+    "development_fee": 15261,
+    "total_fee": 117000
+  },
+  {
+    "college_code": "6839",
+    "district": "Kolhapur",
+    "year": "2026",
+    "tuition_fee": 89222,
+    "development_fee": 11778,
+    "total_fee": 101000
+  },
+  {
+    "college_code": "6878",
+    "district": "Kolhapur",
+    "year": "2026",
+    "tuition_fee": 59735,
+    "development_fee": 7765,
+    "total_fee": 67500
+  },
+  {
+    "college_code": "6901",
+    "district": "Solapur",
+    "year": "2026",
+    "tuition_fee": 87783,
+    "development_fee": 9217,
+    "total_fee": 97000
+  },
+  {
+    "college_code": "6938",
+    "district": "Solapur",
+    "year": "2026",
+    "tuition_fee": 81835,
+    "development_fee": 9165,
+    "total_fee": 91000
+  },
+  {
+    "college_code": "6991",
+    "district": "Pune",
+    "year": "2026",
+    "tuition_fee": 110000,
+    "development_fee": 11000,
+    "total_fee": 121000
+  },
+  {
+    "college_code": "2508",
+    "district": "Nanded",
+    "year": "2026",
+    "tuition_fee": 59459,
+    "development_fee": 6541,
+    "total_fee": 66000
+  },
+  {
+    "college_code": "5152",
+    "district": "Jalgaon",
+    "year": "2026",
+    "tuition_fee": 78696,
+    "development_fee": 11804,
+    "total_fee": 90500
+  },
+  {
+    "college_code": "5151",
+    "district": "Nashik",
+    "year": "2026",
+    "tuition_fee": 115586,
+    "development_fee": 16414,
+    "total_fee": 132000
+  }
+]

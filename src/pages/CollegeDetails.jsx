@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import rawData from '../data/final_json.json';
 import seatMatrixData from '../data/seat_matrix.json';
 import collegeDetailsData from '../data/college_details.json';
+import feesData from '../data/fees.json';
 
 // Helper functions (same as in Colleges.jsx)
 function toTitleCase(str) {
@@ -88,6 +89,83 @@ export default function CollegeDetails() {
             websites: [] // Placeholder for Official Links section
         };
     }, [code]);
+
+    // Find fee info from fees.json
+    const collegeFeeInfo = useMemo(() => {
+        if (!feesData) return null;
+        const safeCode = String(code || "").trim();
+        const numericCode = parseInt(safeCode, 10);
+        if (isNaN(numericCode)) return null;
+
+        return feesData.find(f => parseInt(f.college_code, 10) === numericCode);
+    }, [code]);
+
+    // Calculate category-wise fee details
+    const feeDetails = useMemo(() => {
+        if (!collegeFeeInfo) return null;
+        const tuition = collegeFeeInfo.tuition_fee || 0;
+        const development = collegeFeeInfo.development_fee || 0;
+
+        // 1. Open
+        const openTuition = tuition;
+        const openDev = development;
+        const openTotal = tuition + development;
+
+        // 2. OBC / EBC / SEBC / EWS
+        const obcTuition = Math.round(tuition / 2);
+        const obcDev = development;
+        const obcTotal = obcTuition + obcDev;
+
+        // 3. SBC, VJ, DT, NT, TFWS & Girls
+        const sbcTuition = 0;
+        const sbcDev = development;
+        const sbcTotal = sbcTuition + sbcDev;
+
+        // 4. SC / ST
+        const scTuition = 0;
+        const scDev = 0;
+        const scTotal = 0;
+
+        return {
+            open: { tuition: openTuition, dev: openDev, total: openTotal },
+            obc: { tuition: obcTuition, dev: obcDev, total: obcTotal },
+            sbc: { tuition: sbcTuition, dev: sbcDev, total: sbcTotal },
+            sc: { tuition: scTuition, dev: scDev, total: scTotal }
+        };
+    }, [collegeFeeInfo]);
+
+    const formatFeeVal = (val) => {
+        if (val === 0) return "—";
+        return val.toLocaleString('en-IN');
+    };
+
+    // Extract specific fees website if available, or first college website
+    const feeWebsiteUrl = useMemo(() => {
+        if (!details || !details.websites || details.websites.length === 0) return null;
+        
+        // Find site with 'fee' in label or URL
+        const found = details.websites.find(site => {
+            if (typeof site === 'object' && site !== null) {
+                const label = String(site.label || "").toLowerCase();
+                const url = String(site.url || "").toLowerCase();
+                return label.includes('fee') || url.includes('fee');
+            } else if (typeof site === 'string') {
+                return site.toLowerCase().includes('fee');
+            }
+            return false;
+        });
+
+        if (found) {
+            return typeof found === 'object' ? found.url : found;
+        }
+
+        // Fallback to the first website
+        const first = details.websites[0];
+        if (first) {
+            return typeof first === 'object' ? first.url : first;
+        }
+        return null;
+    }, [details]);
 
     if (!collegeInfo) {
         return (
@@ -285,35 +363,144 @@ export default function CollegeDetails() {
 
                         {activeTab === 'fees' && (
                             <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
-                                <h2 className="text-2xl font-bold text-gray-900 mb-6">Fee Structure</h2>
-
-                                <div className="bg-blue-50 p-6 rounded-xl border border-blue-100 mb-8 inline-block">
-                                    <div className="text-blue-800 text-sm font-semibold mb-1">Average Yearly Fees</div>
-                                    <div className="text-2xl font-bold text-blue-900">{details.fees?.average || "N/A"}</div>
+                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                                    <h2 className="text-2xl font-bold text-gray-900">Fee Structure</h2>
+                                    {collegeFeeInfo && (
+                                        <span className="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs md:text-sm font-bold rounded-lg shadow-sm w-fit">
+                                            Fetch By : {collegeFeeInfo.year}
+                                        </span>
+                                    )}
                                 </div>
 
-                                {details.fees?.ranges?.length > 0 && (
-                                    <div className="overflow-x-auto">
-                                        <table className="w-full text-left">
-                                            <thead>
-                                                <tr className="bg-gray-50 border-b border-gray-200">
-                                                    <th className="px-4 py-3 text-gray-700 font-semibold">Category / Course</th>
-                                                    <th className="px-4 py-3 text-gray-700 font-semibold">Approx. Fees (1st Year)</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-gray-100">
-                                                {details.fees.ranges.map((range, idx) => (
-                                                    <tr key={idx} className="hover:bg-gray-50">
-                                                        <td className="px-4 py-3 text-gray-800">{range.course}</td>
-                                                        <td className="px-4 py-3 text-gray-600 font-mono">{range.fee}</td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
+                                {!collegeFeeInfo && (
+                                    <div className="bg-blue-50 p-6 rounded-xl border border-blue-100 mb-8 inline-block">
+                                        <div className="text-blue-800 text-sm font-semibold mb-1">Average Yearly Fees</div>
+                                        <div className="text-2xl font-bold text-blue-900">{details.fees?.average || "N/A"}</div>
                                     </div>
                                 )}
-                                {(!details.fees?.ranges || details.fees.ranges.length === 0) && (
-                                    <p className="text-gray-500 italic">Detailed course-wise fee structure is currently being updated.</p>
+
+                                {collegeFeeInfo && feeDetails ? (
+                                    <>
+                                        <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm mt-2">
+                                            <table className="w-full text-left border-collapse min-w-[640px]">
+                                                <thead>
+                                                    <tr className="bg-gray-50 border-b border-gray-200">
+                                                        <th rowSpan="2" className="px-6 py-4 text-gray-900 font-bold border-r border-gray-200 w-1/4 align-middle text-sm md:text-base">
+                                                            Particulars of Fees(Rs.)
+                                                        </th>
+                                                        <th colSpan="4" className="px-6 py-3 text-gray-900 font-bold text-center border-b border-gray-200 text-sm md:text-base">
+                                                            Category for Admission
+                                                        </th>
+                                                    </tr>
+                                                    <tr className="bg-gray-50 border-b border-gray-200">
+                                                        <th className="px-4 py-3 text-gray-800 font-semibold border-r border-gray-200 text-center text-xs md:text-sm">
+                                                            Open
+                                                        </th>
+                                                        <th className="px-4 py-3 text-gray-800 font-semibold border-r border-gray-200 text-center text-xs md:text-sm">
+                                                            OBC/ EBC /<br />SEBC / EWS
+                                                        </th>
+                                                        <th className="px-4 py-3 text-gray-800 font-semibold border-r border-gray-200 text-center text-xs md:text-sm">
+                                                            SBC, VJ, DT,<br />NT, TFWS & Girls
+                                                        </th>
+                                                        <th className="px-4 py-3 text-gray-800 font-semibold text-center text-xs md:text-sm">
+                                                            SC / ST
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-gray-200 bg-white">
+                                                    <tr className="hover:bg-gray-50/50 transition-colors">
+                                                        <td className="px-6 py-4 text-gray-700 font-semibold border-r border-gray-200 text-sm md:text-base">
+                                                            Tuition Fee
+                                                        </td>
+                                                        <td className="px-6 py-4 text-gray-900 text-center font-mono border-r border-gray-200 text-sm md:text-base">
+                                                            {formatFeeVal(feeDetails.open.tuition)}
+                                                        </td>
+                                                        <td className="px-6 py-4 text-gray-900 text-center font-mono border-r border-gray-200 text-sm md:text-base">
+                                                            {formatFeeVal(feeDetails.obc.tuition)}
+                                                        </td>
+                                                        <td className="px-6 py-4 text-gray-900 text-center font-mono border-r border-gray-200 text-sm md:text-base">
+                                                            {formatFeeVal(feeDetails.sbc.tuition)}
+                                                        </td>
+                                                        <td className="px-6 py-4 text-gray-900 text-center font-mono text-sm md:text-base">
+                                                            {formatFeeVal(feeDetails.sc.tuition)}
+                                                        </td>
+                                                    </tr>
+                                                    <tr className="hover:bg-gray-50/50 transition-colors">
+                                                        <td className="px-6 py-4 text-gray-700 font-semibold border-r border-gray-200 text-sm md:text-base">
+                                                            Development Fee
+                                                        </td>
+                                                        <td className="px-6 py-4 text-gray-900 text-center font-mono border-r border-gray-200 text-sm md:text-base">
+                                                            {formatFeeVal(feeDetails.open.dev)}
+                                                        </td>
+                                                        <td className="px-6 py-4 text-gray-900 text-center font-mono border-r border-gray-200 text-sm md:text-base">
+                                                            {formatFeeVal(feeDetails.obc.dev)}
+                                                        </td>
+                                                        <td className="px-6 py-4 text-gray-900 text-center font-mono border-r border-gray-200 text-sm md:text-base">
+                                                            {formatFeeVal(feeDetails.sbc.dev)}
+                                                        </td>
+                                                        <td className="px-6 py-4 text-gray-900 text-center font-mono text-sm md:text-base">
+                                                            {formatFeeVal(feeDetails.sc.dev)}
+                                                        </td>
+                                                    </tr>
+                                                    <tr className="bg-blue-50/40 hover:bg-blue-50/60 font-bold border-t-2 border-gray-300 transition-colors">
+                                                        <td className="px-6 py-4 text-gray-950 border-r border-gray-200 text-sm md:text-base font-bold">
+                                                            Total Fee
+                                                        </td>
+                                                        <td className="px-6 py-4 text-blue-700 text-center font-mono border-r border-gray-200 text-sm md:text-base font-bold">
+                                                            {formatFeeVal(feeDetails.open.total)}
+                                                        </td>
+                                                        <td className="px-6 py-4 text-blue-700 text-center font-mono border-r border-gray-200 text-sm md:text-base font-bold">
+                                                            {formatFeeVal(feeDetails.obc.total)}
+                                                        </td>
+                                                        <td className="px-6 py-4 text-blue-700 text-center font-mono border-r border-gray-200 text-sm md:text-base font-bold">
+                                                            {formatFeeVal(feeDetails.sbc.total)}
+                                                        </td>
+                                                        <td className="px-6 py-4 text-blue-700 text-center font-mono text-sm md:text-base font-bold">
+                                                            {formatFeeVal(feeDetails.sc.total)}
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <p className="mt-4 text-xs md:text-sm text-gray-500 font-medium italic">
+                                            <span className="text-blue-600 font-semibold not-italic">Note :</span> "Extra Eligibility, Exam Fees & University fees will be added according to college and University."
+                                        </p>
+                                        {feeWebsiteUrl && (
+                                            <button
+                                                onClick={() => window.open(feeWebsiteUrl, '_blank', 'noopener,noreferrer')}
+                                                className="mt-4 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm hover:shadow transition-all text-xs md:text-sm flex items-center gap-2 w-fit"
+                                            >
+                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                                <span>Check fees on college site</span>
+                                            </button>
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        {details.fees?.ranges?.length > 0 && (
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-left">
+                                                    <thead>
+                                                        <tr className="bg-gray-50 border-b border-gray-200">
+                                                            <th className="px-4 py-3 text-gray-700 font-semibold">Category / Course</th>
+                                                            <th className="px-4 py-3 text-gray-700 font-semibold">Approx. Fees (1st Year)</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-gray-100">
+                                                        {details.fees.ranges.map((range, idx) => (
+                                                            <tr key={idx} className="hover:bg-gray-50">
+                                                                <td className="px-4 py-3 text-gray-800">{range.course}</td>
+                                                                <td className="px-4 py-3 text-gray-600 font-mono">{range.fee}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        )}
+                                        {(!details.fees?.ranges || details.fees.ranges.length === 0) && (
+                                            <p className="text-gray-500 italic">Detailed course-wise fee structure is currently being updated.</p>
+                                        )}
+                                    </>
                                 )}
                             </div>
                         )}

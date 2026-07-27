@@ -35,18 +35,23 @@ async def main():
     persist_dir = os.path.join(current_dir, "knowledgebase")
     
     print("Initializing Embeddings...")
-    try:
-        print("Attempting to initialize AWS Bedrock Titan Multilingual Embeddings...")
-        from langchain_aws import BedrockEmbeddings
-        new_embedder = BedrockEmbeddings(
-            model_id="amazon.titan-embed-text-v2:0",
-            region_name=os.getenv("AWS_REGION", "us-east-1")
-        )
-        new_embedder.embed_query("test")
-        print("[OK] AWS Bedrock Titan Embeddings initialized successfully!")
-    except Exception as e:
-        print(f"AWS Bedrock Titan Embeddings failed to initialize: {e}")
-        print("Falling back to standard Cohere API embeddings...")
+    new_embedder = None
+    if os.getenv("AWS_ACCESS_KEY_ID") and os.getenv("AWS_SECRET_ACCESS_KEY"):
+        try:
+            print("Attempting to initialize AWS Bedrock Titan Multilingual Embeddings...")
+            from langchain_aws import BedrockEmbeddings
+            new_embedder = BedrockEmbeddings(
+                model_id="amazon.titan-embed-text-v2:0",
+                region_name=os.getenv("AWS_REGION", "us-east-1")
+            )
+            new_embedder.embed_query("test")
+            print("[OK] AWS Bedrock Titan Embeddings initialized successfully!")
+        except Exception as e:
+            print(f"AWS Bedrock Titan Embeddings failed: {e}")
+            new_embedder = None
+
+    if not new_embedder:
+        print("Using standard Cohere API embeddings...")
         try:
             new_embedder = FixedCohereEmbeddings(model="embed-multilingual-v3.0")
             print("[OK] Standard Cohere embeddings initialized successfully!")
@@ -56,43 +61,119 @@ async def main():
 
     # Prepare Documents
     docs = []
-    
-    # 1. Load PDF
-    pdf_path = os.path.join(current_dir, "Operating System Notes.pdf")
-    if os.path.exists(pdf_path):
-        print(f"Loading {pdf_path}...")
-        try:
-            loader = PyPDFLoader(pdf_path)
-            loaded_docs = loader.load()
-            text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
-            chunked_docs = text_splitter.split_documents(loaded_docs)
-            for doc in chunked_docs:
-                doc.metadata["source"] = "Operating System Notes.pdf"
-                doc.metadata["file_id"] = "os_notes_base"
-            docs.extend(chunked_docs)
-        except Exception as e:
-            print(f"Error loading PDF: {e}")
-    else:
-            print(f"Warning: {pdf_path} not found.")
 
-    # 2. Load TXT (college_data.txt)
-    txt_path = os.path.join(persist_dir, "college_data.txt")
-    if os.path.exists(txt_path):
-        print(f"Loading {txt_path}...")
+    # Path to frontend JSON datasets
+    src_data_dir = os.path.join(current_dir, "..", "src", "data")
+    import json
+
+    # 1. Load cutoffs dataset (final_json.json)
+    final_json_path = os.path.join(src_data_dir, "final_json.json")
+    if os.path.exists(final_json_path):
+        print(f"Loading {final_json_path}...")
         try:
-            with open(txt_path, "r", encoding="utf-8") as f:
-                text = f.read()
-            
-            text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
-            texts = text_splitter.split_text(text)
-            for t in texts:
-                docs.append(Document(page_content=t, metadata={"source": "college_data.txt", "file_id": "college_data_base"}))
+            with open(final_json_path, "r", encoding="utf-8") as f:
+                cutoffs = json.load(f)
+
+            # Group cutoffs by college and course into structured text blocks
+            cutoff_groups = {}
+            for item in cutoffs:
+                key = f"{item.get('college_name', '')} - {item.get('course_name', '')}"
+                if key not in cutoff_groups:
+                    cutoff_groups[key] = []
+                cutoff_groups[key].append(item)
+
+            for key, items in list(cutoff_groups.items())[:1500]:
+                first = items[0]
+                lines = [f"College: {first.get('college_name', '')}", f"Course: {first.get('course_name', '')}"]
+                for it in items[:10]:
+                    lines.append(f"Year: {it.get('year', '')} | Stage: {it.get('stage', '')} | Category: {it.get('category', '')} | Rank: #{it.get('rank', 'N/A')} | Cutoff: {it.get('percent', 'N/A')}%")
+                
+                content = "\n".join(lines)
+                docs.append(Document(page_content=content, metadata={"source": "final_json.json", "file_id": "cutoffs_base"}))
+            print(f"Loaded {len(cutoff_groups)} cutoff group documents.")
         except Exception as e:
-            print(f"Error loading TXT: {e}")
-    else:
-            print(f"Warning: {txt_path} not found.")
-            
-    # 3. Check uploads folder
+            print(f"Error loading final_json.json: {e}")
+
+    # 2. Load fees dataset (fees.json)
+    fees_path = os.path.join(src_data_dir, "fees.json")
+    if os.path.exists(fees_path):
+        print(f"Loading {fees_path}...")
+        try:
+            with open(fees_path, "r", encoding="utf-8") as f:
+                fees = json.load(f)
+
+            for item in fees:
+                code = item.get("college_code", "")
+                dist = item.get("district", "")
+                t_fee = item.get("tuition_fee", 0)
+                d_fee = item.get("development_fee", 0)
+                tot_fee = item.get("total_fee", t_fee + d_fee)
+                content = f"College Code: {code}\nDistrict: {dist}\nTuition Fee: ₹{t_fee:,}\nDevelopment Fee: ₹{d_fee:,}\nTotal Annual Fee: ₹{tot_fee:,}"
+                docs.append(Document(page_content=content, metadata={"source": "fees.json", "file_id": "fees_base"}))
+            print(f"Loaded {len(fees)} fee documents.")
+        except Exception as e:
+            print(f"Error loading fees.json: {e}")
+
+    # 3. Load seat matrix dataset (seat_matrix.json)
+    seat_matrix_path = os.path.join(src_data_dir, "seat_matrix.json")
+    if os.path.exists(seat_matrix_path):
+        print(f"Loading {seat_matrix_path}...")
+        try:
+            with open(seat_matrix_path, "r", encoding="utf-8") as f:
+                seat_data = json.load(f)
+
+            for item in seat_data:
+                code = item.get("instituteCode", "")
+                if not code: continue
+                name = item.get("instituteName", "")
+                course = item.get("courseName", "")
+                status = item.get("status", "")
+                vacant = item.get("vacantSeatsWithinSI", 0)
+                lat = item.get("lateralEntry", 0)
+                content = f"College Code: {code}\nInstitute Name: {name}\nCourse: {course}\nStatus: {status}\nVacant SI Seats: {vacant}\nLateral Entry Seats: {lat}"
+                docs.append(Document(page_content=content, metadata={"source": "seat_matrix.json", "file_id": "seat_matrix_base"}))
+            print(f"Loaded {len(seat_data)} seat matrix documents.")
+        except Exception as e:
+            print(f"Error loading seat_matrix.json: {e}")
+
+    # 4. Load student review ranks dataset (ranks.json)
+    ranks_path = os.path.join(src_data_dir, "ranks.json")
+    if os.path.exists(ranks_path):
+        print(f"Loading {ranks_path}...")
+        try:
+            with open(ranks_path, "r", encoding="utf-8") as f:
+                ranks = json.load(f)
+
+            for item in ranks:
+                code = item.get("code", "")
+                rk = item.get("rank", 0)
+                content = f"College Code: {code}\nStudent Review Rank: #{rk}"
+                docs.append(Document(page_content=content, metadata={"source": "ranks.json", "file_id": "ranks_base"}))
+            print(f"Loaded {len(ranks)} ranking documents.")
+        except Exception as e:
+            print(f"Error loading ranks.json: {e}")
+
+    # 5. Load college details dataset (college_details.json)
+    details_path = os.path.join(src_data_dir, "college_details.json")
+    if os.path.exists(details_path):
+        print(f"Loading {details_path}...")
+        try:
+            with open(details_path, "r", encoding="utf-8") as f:
+                details_map = json.load(f)
+
+            for code, detail in details_map.items():
+                desc = detail.get("description", "")
+                rating = detail.get("rating", "")
+                placement = detail.get("placement", {})
+                web_list = detail.get("websites", [])
+                links = [f"Visit Official Website: {w.get('url')}" for w in web_list if w.get('url')]
+                content = f"College Code: {code}\nRating: {rating}\nDescription: {desc}\nPlacements: {placement.get('highest_package', '')} (Highest), {placement.get('average_package', '')} (Avg)\nTop Recruiters: {', '.join(placement.get('top_recruiters', []))}\n" + "\n".join(links)
+                docs.append(Document(page_content=content, metadata={"source": "college_details.json", "file_id": "details_base"}))
+            print(f"Loaded {len(details_map)} college detail documents.")
+        except Exception as e:
+            print(f"Error loading college_details.json: {e}")
+
+    # 6. Check uploads folder
     uploads_dir = os.path.join(current_dir, "uploads")
     if os.path.exists(uploads_dir):
         for filename in os.listdir(uploads_dir):
@@ -140,8 +221,9 @@ async def main():
                         time.sleep(65)
                         retries -= 1
                     else:
-                        print(f"Unexpected error: {e}")
-                        break
+                        print(f"Transient network error ({e}). Retrying in 10 seconds...")
+                        time.sleep(10)
+                        retries -= 1
                         
             if not success:
                 print("Failed to vectorize batch after retries. Aborting.")

@@ -1,13 +1,438 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import MarkdownRenderer from '../components/MarkdownRenderer';
+
+const MAHARASHTRA_DISTRICTS_LIST = [
+  "Ahmednagar", "Akola", "Amravati", "Aurangabad", "Beed", "Bhandara", "Buldhana",
+  "Chandrapur", "Chhatrapati Sambhajinagar", "Dharashiv", "Dhule", "Gadchiroli", "Gondia",
+  "Hingoli", "Jalgaon", "Jalna", "Kolhapur", "Latur", "Mumbai City", "Mumbai Suburban",
+  "Nagpur", "Nanded", "Nandurbar", "Nashik", "Osmanabad", "Palghar", "Parbhani",
+  "Pune", "Raigad", "Ratnagiri", "Sangli", "Satara", "Sindhudurg", "Solapur",
+  "Thane", "Wardha", "Washim", "Yavatmal"
+];
+
+const ENGINEERING_DEPARTMENTS_LIST = [
+  "5G",
+  "Aeronautical Engineering",
+  "Agricultural Engineering",
+  "Artificial Intelligence",
+  "Artificial Intelligence (AI) and Data Science",
+  "Artificial Intelligence and Data Science",
+  "Artificial Intelligence and Machine Learning",
+  "Automation and Robotics",
+  "Automobile Engineering",
+  "Bio Medical Engineering",
+  "Bio Technology",
+  "Chemical Engineering",
+  "Civil Engineering",
+  "Civil Engineering and Planning",
+  "Civil and Environmental Engineering",
+  "Civil and infrastructure Engineering",
+  "Computer Engineering",
+  "Computer Engineering (Software Engineering)",
+  "Computer Engineering[Direct Second Year Second Shift]",
+  "Computer Science",
+  "Computer Science and Business Systems",
+  "Computer Science and Design",
+  "Computer Science and Engineering",
+  "Computer Science and Engineering (Artificial Intelligence and Data Science)",
+  "Computer Science and Engineering (Artificial Intelligence)",
+  "Computer Science and Engineering (Cyber Security)",
+  "Computer Science and Engineering (Data Science)",
+  "Computer Science and Engineering (Internet of Things and Cyber Security Including Block Chain Technology)",
+  "Computer Science and Engineering (IoT)",
+  "Computer Science and Engineering(Artificial Intelligence and Machine Learning)",
+  "Computer Science and Engineering(Cyber Security)",
+  "Computer Science and Engineering(Data Science)",
+  "Computer Science and Information Technology",
+  "Computer Science and Technology",
+  "Computer Technology",
+  "Cyber Security",
+  "Data Engineering",
+  "Data Science",
+  "Electrical Engg [Electrical and Power]",
+  "Electrical Engg[Electronics and Power]",
+  "Electrical Engineering",
+  "Electrical and Computer Engineering",
+  "Electrical and Electronics Engineering",
+  "Electronics Engineering",
+  "Electronics Engineering ( VLSI Design and Technology)",
+  "Electronics and Biomedical Engineering",
+  "Electronics and Communication (Advanced Communication Technology)",
+  "Electronics and Communication Engineering",
+  "Electronics and Communication(Advanced Communication Technology)",
+  "Electronics and Computer Engineering",
+  "Electronics and Computer Science",
+  "Electronics and Telecommunication Engg",
+  "Electronics and Telecommunication Engg[Direct Second Year Second Shift]",
+  "Fashion Technology",
+  "Food Technology",
+  "Food Technology And Management",
+  "Industrial IoT",
+  "Information Technology",
+  "Instrumentation Engineering",
+  "Instrumentation and Control Engineering",
+  "Internet of Things (IoT)",
+  "Man Made Textile Technology",
+  "Manufacturing Science and Engineering",
+  "Mechanical & Automation Engineering",
+  "Mechanical Engineering",
+  "Mechanical Engineering[Sandwich]",
+  "Mechanical and Mechatronics Engineering (Additive Manufacturing)",
+  "Mechatronics Engineering",
+  "Metallurgy and Material Technology",
+  "Mining Engineering",
+  "Oil Fats and Waxes Technology",
+  "Oil Technology",
+  "Paints Technology",
+  "Paper and Pulp Technology",
+  "Petro Chemical Engineering",
+  "Petro Chemical Technology",
+  "Plastic Technology",
+  "Plastic and Polymer Engineering",
+  "Plastic and Polymer Technology",
+  "Printing Technology",
+  "Production Engineering",
+  "Production Engineering[Sandwich]",
+  "Robotics and Artificial Intelligence",
+  "Robotics and Automation",
+  "Safety and Fire Engineering",
+  "Structural Engineering",
+  "Surface Coating Technology",
+  "Textile Chemistry",
+  "Textile Engineering / Technology",
+  "Textile Plant Engineering",
+  "Textile Technology"
+];
+
+function CategoryPromptWidget({ onSelect }) {
+  const categories = [
+    { id: 'all', label: 'OPEN / General', icon: '🎓', color: 'hover:border-blue-300 hover:bg-blue-50' },
+    { id: 'obc', label: 'OBC / VJNT / SBC', icon: '📑', color: 'hover:border-indigo-300 hover:bg-indigo-50' },
+    { id: 'scst', label: 'SC / ST', icon: '🏛️', color: 'hover:border-purple-300 hover:bg-purple-50' },
+    { id: 'ews', label: 'EWS', icon: '💼', color: 'hover:border-emerald-300 hover:bg-emerald-50' },
+    { id: 'tfws', label: 'TFWS', icon: '🌟', color: 'hover:border-amber-300 hover:bg-amber-50' }
+  ];
+
+  return (
+    <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2.5 max-w-md animate-fade-in text-gray-800">
+      <div className="text-xs font-bold text-gray-700 mb-1">🏷️ Select Your Category:</div>
+      <div className="grid grid-cols-2 gap-2">
+        {categories.map((cat) => (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => onSelect(cat.label)}
+            className={`p-2.5 bg-white border border-gray-200 rounded-xl text-left transition-all shadow-2xs active:scale-95 flex items-center gap-2 cursor-pointer ${cat.color}`}
+          >
+            <span className="text-base">{cat.icon}</span>
+            <span className="text-xs font-bold text-gray-900">{cat.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CategoryDocumentChecklistWidget({ initialCategory = 'all' }) {
+  const navigate = useNavigate();
+  const [activeCategory, setActiveCategory] = useState(initialCategory || 'all');
+
+  React.useEffect(() => {
+    if (initialCategory) {
+      setActiveCategory(initialCategory);
+    }
+  }, [initialCategory]);
+
+  const documents = [
+    { name: 'SSC (10th) Marksheet', categories: ['all'], mandatory: true, remarks: 'Proof of date of birth and aggregate percentage.' },
+    { name: 'Diploma Marksheet (All Semesters / Equivalency)', categories: ['all'], mandatory: true, remarks: 'Confirmed aggregate marks proof for DSE merit ranking.' },
+    { name: 'Leaving Certificate (TC)', categories: ['all'], mandatory: true, remarks: 'Issued by the institute last attended.' },
+    { name: 'Domicile / Birth Certificate', categories: ['all'], mandatory: true, remarks: 'Required for Maharashtra State (Type-A/B/C/D/E) candidacy.' },
+    { name: 'Caste Certificate', categories: ['obc', 'scst'], mandatory: true, remarks: 'Issued by competent authority in Maharashtra State.' },
+    { name: 'Caste Validity Certificate', categories: ['obc', 'scst'], mandatory: true, remarks: 'Mandatory verification certificate for reservation seats.' },
+    { name: 'Non-Creamy Layer Certificate (NCL)', categories: ['obc'], mandatory: true, remarks: 'Must be valid up to March 31, 2026.' },
+    { name: 'EWS Eligibility Certificate', categories: ['ews'], mandatory: true, remarks: 'Issued by Tahsildar for current financial year.' },
+    { name: 'Income Certificate (Parent)', categories: ['tfws'], mandatory: true, remarks: 'Annual family income must be less than ₹8 Lakhs.' },
+    { name: 'Equivalence Certificate', categories: ['other'], mandatory: false, remarks: 'For candidates from boards outside MSBTE.' },
+    { name: 'Provisional Passing Certificate', categories: ['all'], mandatory: false, remarks: 'Issued by MSBTE / college board.' }
+  ];
+
+  const categoriesList = [
+    { id: 'all', label: 'OPEN / ALL' },
+    { id: 'obc', label: 'OBC / VJNT / SBC' },
+    { id: 'scst', label: 'SC / ST' },
+    { id: 'ews', label: 'EWS' },
+    { id: 'tfws', label: 'TFWS' }
+  ];
+
+  const filteredDocs = activeCategory === 'all'
+    ? documents.filter(d => d.categories.includes('all'))
+    : documents.filter(d => d.categories.includes(activeCategory) || d.categories.includes('all'));
+
+  return (
+    <div className="mt-3 p-3 bg-white border border-gray-200 rounded-xl space-y-3 max-w-lg shadow-xs animate-fade-in text-gray-800">
+      <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+        <div className="flex items-center gap-1.5">
+          <span className="text-sm">📜</span>
+          <span className="text-xs font-extrabold text-gray-900">Category Document Checklist</span>
+        </div>
+        <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
+          DSE Admissions 2026
+        </span>
+      </div>
+
+      {/* Category Pills */}
+      <div className="flex flex-wrap gap-1">
+        {categoriesList.map((cat) => (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => setActiveCategory(cat.id)}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all active:scale-95 cursor-pointer ${
+              activeCategory === cat.id
+                ? 'bg-blue-600 text-white shadow-2xs'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900 border border-gray-200/60'
+            }`}
+          >
+            {cat.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Document List */}
+      <div className="max-h-56 overflow-y-auto custom-scrollbar space-y-1.5 pr-1">
+        {filteredDocs.map((doc, idx) => (
+          <div key={idx} className="p-2 bg-gray-50/80 hover:bg-blue-50/40 border border-gray-200/70 rounded-lg transition-all text-left">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-gray-900 flex items-center gap-1">
+                <span className="text-blue-500">✓</span> {doc.name}
+              </span>
+              <span className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded ${
+                doc.mandatory ? 'bg-red-100 text-red-700' : 'bg-gray-200 text-gray-700'
+              }`}>
+                {doc.mandatory ? 'Mandatory' : 'Optional'}
+              </span>
+            </div>
+            <p className="text-[10px] text-gray-500 mt-0.5 leading-snug">{doc.remarks}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={() => navigate('/guide')}
+          className="w-full py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-lg shadow-2xs active:scale-98 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span>📜 View Full Admission Guide & FC Scrutiny Rules</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const cleanMessageContent = (text) => {
+  return (text || '')
+    .replace('[[SELECT_DISTRICTS]]', '')
+    .replace('[[SELECT_DEPARTMENTS]]', '')
+    .replace('[[SELECT_PRIORITY]]', '')
+    .replace('[[SELECT_DOCUMENT_CATEGORY]]', '')
+    .replace(/\[\[SHOW_DOCUMENT_CHECKLIST(?::\w+)?\]\]/g, '')
+    .trim();
+};
+
+function DistrictSelectorWidget({ onConfirm }) {
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState([]);
+
+  const filtered = MAHARASHTRA_DISTRICTS_LIST.filter(d => 
+    d.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const toggleSelect = (dist) => {
+    setSelected(prev => 
+      prev.includes(dist) ? prev.filter(x => x !== dist) : [...prev, dist]
+    );
+  };
+
+  return (
+    <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2.5 max-w-md animate-fade-in text-gray-800">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold text-gray-700">📍 Select Target District(s):</span>
+        <span className="text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
+          {selected.length} Selected
+        </span>
+      </div>
+
+      <input
+        type="text"
+        placeholder="🔍 Search district (e.g. Pune, Sambhajinagar)..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        className="w-full px-3 py-1.5 text-xs bg-white border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+      />
+
+      <div className="max-h-48 overflow-y-auto custom-scrollbar flex flex-wrap gap-1.5 p-1.5 bg-white rounded-lg border border-gray-200">
+        {filtered.length > 0 ? (
+          filtered.map((dist, i) => {
+            const isSel = selected.includes(dist);
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => toggleSelect(dist)}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all active:scale-95 flex items-center gap-1 cursor-pointer ${
+                  isSel
+                    ? 'bg-blue-600 text-white shadow-2xs'
+                    : 'bg-gray-100 text-gray-700 hover:bg-blue-50 hover:text-blue-700 border border-gray-200/60'
+                }`}
+              >
+                <span>{isSel ? '✓' : '+'}</span>
+                <span>{dist}</span>
+              </button>
+            );
+          })
+        ) : (
+          <div className="text-xs text-gray-400 p-2 text-center w-full">No matching districts found</div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        disabled={selected.length === 0}
+        onClick={() => onConfirm(selected)}
+        className="w-full py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-bold text-xs rounded-lg transition-all shadow-xs flex items-center justify-center gap-1 cursor-pointer"
+      >
+        <span>Confirm Selected Districts</span>
+        <span>➔</span>
+      </button>
+    </div>
+  );
+}
+
+function DepartmentSelectorWidget({ onConfirm }) {
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState([]);
+
+  const filtered = ENGINEERING_DEPARTMENTS_LIST.filter(d => 
+    d.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const toggleSelect = (dept) => {
+    setSelected(prev => 
+      prev.includes(dept) ? prev.filter(x => x !== dept) : [...prev, dept]
+    );
+  };
+
+  return (
+    <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2.5 max-w-md animate-fade-in text-gray-800">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold text-gray-700">💻 Select Engineering Department(s):</span>
+        <span className="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
+          {selected.length} Selected
+        </span>
+      </div>
+
+      <input
+        type="text"
+        placeholder="🔍 Search department (e.g. Computer, IT, E&TC)..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        className="w-full px-3 py-1.5 text-xs bg-white border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500"
+      />
+
+      <div className="max-h-48 overflow-y-auto custom-scrollbar flex flex-wrap gap-1.5 p-1.5 bg-white rounded-lg border border-gray-200">
+        {filtered.length > 0 ? (
+          filtered.map((dept, i) => {
+            const isSel = selected.includes(dept);
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => toggleSelect(dept)}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all active:scale-95 flex items-center gap-1 cursor-pointer ${
+                  isSel
+                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    : 'bg-gray-100 text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200/60'
+                }`}
+              >
+                <span>{isSel ? '✓' : '+'}</span>
+                <span>{dept}</span>
+              </button>
+            );
+          })
+        ) : (
+          <div className="text-xs text-gray-400 p-2 text-center w-full">No matching departments found</div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        disabled={selected.length === 0}
+        onClick={() => onConfirm(selected)}
+        className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-bold text-xs rounded-lg transition-all shadow-xs flex items-center justify-center gap-1 cursor-pointer"
+      >
+        <span>Confirm Selected Departments</span>
+        <span>➔</span>
+      </button>
+    </div>
+  );
+}
+
+function PrioritySelectorWidget({ onConfirm }) {
+  return (
+    <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2.5 max-w-md animate-fade-in text-gray-800">
+      <div className="text-xs font-bold text-gray-700 mb-1">🎯 Select Option List Sorting Preference:</div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button
+          type="button"
+          onClick={() => onConfirm('District Priority')}
+          className="p-2.5 bg-white hover:bg-blue-50 border border-gray-200 hover:border-blue-300 rounded-xl text-left transition-all shadow-2xs active:scale-95 flex flex-col justify-between cursor-pointer"
+        >
+          <div className="text-base mb-1">📍</div>
+          <div className="text-xs font-bold text-gray-900">District Priority</div>
+          <div className="text-[10px] text-gray-500 mt-0.5">Districts first</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onConfirm('Department Priority')}
+          className="p-2.5 bg-white hover:bg-indigo-50 border border-gray-200 hover:border-indigo-300 rounded-xl text-left transition-all shadow-2xs active:scale-95 flex flex-col justify-between cursor-pointer"
+        >
+          <div className="text-base mb-1">💻</div>
+          <div className="text-xs font-bold text-gray-900">Department Priority</div>
+          <div className="text-[10px] text-gray-500 mt-0.5">Departments first</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onConfirm('DiplomaSenior AI Suggestion')}
+          className="p-2.5 bg-white hover:bg-purple-50 border border-gray-200 hover:border-purple-300 rounded-xl text-left transition-all shadow-2xs active:scale-95 flex flex-col justify-between cursor-pointer"
+        >
+          <div className="text-base mb-1">💡</div>
+          <div className="text-xs font-bold text-gray-900">DiplomaSenior AI Suggestion</div>
+          <div className="text-[10px] text-gray-500 mt-0.5">Smart AI sequence</div>
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function AIAssistant() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [avatarUrl, setAvatarUrl] = useState('/ai-avatar.gif');
   const fallbackAvatar = 'https://media.tenor.com/7p2gWOSBoMkAAAAC/ai-robot.gif';
+
+  // Extract user first name for personalized greeting
+  const userName = useMemo(() => {
+    if (!user) return null;
+    const nameStr = user.fullName || user.name || (user.email ? user.email.split('@')[0] : null);
+    if (!nameStr) return null;
+    return nameStr.split(' ')[0];
+  }, [user]);
 
   // Replace with actual premium flag from user when backend supports it
   const isPremium = useMemo(() => !!user?.isPremium, [user]);
@@ -53,6 +478,8 @@ export default function AIAssistant() {
     return chatStatus.chatsLeft <= 0;
   }, [user, chatStatus]);
 
+  const hasStartedChat = useMemo(() => messages.some(m => m.role === 'user'), [messages]);
+
   const scrollRef = React.useRef(null);
   const typingIntervalRef = React.useRef(null);
 
@@ -72,11 +499,12 @@ export default function AIAssistant() {
     };
   }, []);
 
-  const handleSend = async () => {
-    if (!input.trim()) return;
+  const handleSend = async (customPrompt) => {
+    const textToSend = typeof customPrompt === 'string' ? customPrompt : input;
+    if (!textToSend.trim()) return;
     if (!user) {
       // Allow user to send message, add to state, clear input, and trigger login modal
-      const userMessage = { role: 'user', content: input };
+      const userMessage = { role: 'user', content: textToSend };
       setMessages(prev => [...prev, userMessage]);
       setInput('');
       setTimeout(() => {
@@ -85,7 +513,7 @@ export default function AIAssistant() {
       return;
     }
     if (!isPremium) {
-      const userMessage = { role: 'user', content: input };
+      const userMessage = { role: 'user', content: textToSend };
       setMessages(prev => [...prev, userMessage]);
       setInput('');
       setTimeout(() => {
@@ -98,7 +526,7 @@ export default function AIAssistant() {
       return;
     }
 
-    const userMessage = { role: 'user', content: input };
+    const userMessage = { role: 'user', content: textToSend };
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setLoading(true);
@@ -121,117 +549,198 @@ export default function AIAssistant() {
         })
       });
 
-      if (!res.ok) throw new Error('Failed to fetch response');
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to fetch response');
+      }
 
       const data = await res.json();
-      const fullAnswer = data.answer;
+      const fullAnswer = data.answer || "I couldn't process your request. Please try again.";
       
       // Update limit status from DB immediately
       fetchChatStatus();
 
-      // Add empty assistant message that we will progressively type out
-      setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
-
-      let currentLength = 0;
-      const speed = 20; // tick rate in ms
-      const chunkSize = 4; // characters typed per tick for smooth but snappy response
-
-      typingIntervalRef.current = setInterval(() => {
-        currentLength += chunkSize;
-        if (currentLength >= fullAnswer.length) {
-          setMessages(prev => {
-            const next = [...prev];
-            if (next.length > 0 && next[next.length - 1].role === 'assistant') {
-              next[next.length - 1].content = fullAnswer;
-            }
-            return next;
-          });
-          clearInterval(typingIntervalRef.current);
-          typingIntervalRef.current = null;
-          setLoading(false);
-          // Sync chatStatus once typing finishes
-          fetchChatStatus();
-        } else {
-          setMessages(prev => {
-            const next = [...prev];
-            if (next.length > 0 && next[next.length - 1].role === 'assistant') {
-              next[next.length - 1].content = fullAnswer.substring(0, currentLength);
-            }
-            return next;
-          });
-        }
-      }, speed);
+      // Set assistant response instantly to avoid blank empty content boxes or flickering partial tags
+      setMessages(prev => [...prev, { role: 'assistant', content: fullAnswer }]);
+      setLoading(false);
 
     } catch (error) {
       console.error('Chat error:', error);
-      setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I'm having trouble connecting to the server. Please try again later." }]);
+      setMessages(prev => [...prev, { role: 'assistant', content: error.message || "Sorry, I'm having trouble connecting to the server. Please try again later." }]);
       setLoading(false);
       fetchChatStatus();
     }
   };
 
   return (
-    <div className="flex flex-col h-screen pt-20 bg-gray-50">
-      {/* Avatar Header (Remains on screen) */}
-      <div className="flex-none flex flex-col items-center justify-center py-6 bg-gray-50 z-10 border-b border-gray-200">
-        <div className="relative w-20 h-20 mb-3">
-          <div className="absolute -inset-2 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 opacity-20 blur-lg"></div>
-          <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gray-50 to-white flex items-center justify-center overflow-hidden shadow-md border-2 border-white">
-            <img
-              src={avatarUrl}
-              onError={() => setAvatarUrl(fallbackAvatar)}
-              alt="AI Avatar"
-              className="w-full h-full object-cover"
-              style={{ transform: 'scale(1.1)', transformOrigin: 'center' }}
-            />
+    <div className="flex flex-col h-screen pt-16 bg-gray-50 overflow-hidden">
+      {/* Centered Hero in Idle State & Smooth Top-Left Header when Chat Starts */}
+      <div className={`transition-all duration-500 ease-in-out border-b border-gray-200/80 z-20 ${
+        hasStartedChat 
+          ? 'flex-none bg-white py-2.5 px-4 md:px-8 flex items-center justify-between shadow-xs' 
+          : 'flex-1 bg-gradient-to-b from-white to-gray-50 p-6 flex flex-col items-center justify-center text-center'
+      }`}>
+        <div className={`flex items-center gap-4 transition-all duration-500 ease-in-out ${
+          hasStartedChat ? 'flex-row' : 'flex-col items-center text-center'
+        }`}>
+          {/* Animated Avatar Container */}
+          <div className={`relative transition-all duration-500 ease-in-out ${
+            hasStartedChat ? 'w-10 h-10' : 'w-24 h-24 mb-2'
+          }`}>
+            <div className="absolute -inset-1.5 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 opacity-30 blur-lg animate-pulse"></div>
+            <div className={`relative rounded-full bg-gradient-to-br from-gray-50 to-white flex items-center justify-center overflow-hidden shadow-lg border-2 border-white transition-all duration-500 ease-in-out ${
+              hasStartedChat ? 'w-10 h-10' : 'w-24 h-24'
+            }`}>
+              <img
+                src={avatarUrl}
+                onError={() => setAvatarUrl(fallbackAvatar)}
+                alt="AI Avatar"
+                className="w-full h-full object-cover transition-all duration-500"
+                style={{ transform: 'scale(1.1)', transformOrigin: 'center' }}
+              />
+            </div>
+          </div>
+
+          {/* Title & Subtitle */}
+          <div className={`flex flex-col transition-all duration-500 ease-in-out ${
+            hasStartedChat ? 'text-left' : 'items-center text-center'
+          }`}>
+            <h1 className={`font-extrabold text-gray-900 flex items-center gap-2 transition-all duration-500 ease-in-out ${
+              hasStartedChat 
+                ? 'text-sm md:text-base' 
+                : 'text-2xl md:text-3xl text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600'
+            }`}>
+              Diploma Senior AI
+              <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold uppercase tracking-wider">
+                Beta
+              </span>
+            </h1>
+            
+            {/* Subtitle - transparently shrinks & fades out when chat starts */}
+            <div className={`transition-all duration-500 ease-in-out overflow-hidden ${
+              hasStartedChat 
+                ? 'max-h-0 opacity-0 scale-95 pointer-events-none' 
+                : 'max-h-16 opacity-100 mt-2 text-sm md:text-base text-gray-500 max-w-md font-medium'
+            }`}>
+              Your AI assistant for college cutoffs, fee structures & DSE admission guidance.
+            </div>
           </div>
         </div>
-        <h1 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-          Diploma Senior AI Mentor
-          <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold uppercase tracking-wider">Beta</span>
-        </h1>
-        <p className="text-sm text-gray-500 mt-1 text-center max-w-md px-4">Your AI assistant for college and admissions Guidence.</p>
+
+        {/* Centered Initial Greeting Card in Idle State */}
+        {!hasStartedChat && (
+          <div className="mt-6 max-w-lg mx-auto space-y-4 transition-all duration-500 animate-fade-in">
+            <div className="bg-white border border-gray-100 shadow-sm p-4 md:p-5 rounded-2xl text-center text-sm md:text-base text-gray-700 leading-relaxed">
+              👋 Hello{userName ? `, ${userName}` : ''}! I am your <span className="font-bold text-gray-900">Diploma Senior AI Mentor</span>. Ask me anything about college cutoffs, fee structures, and DSE admission guidance!
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => handleSend('option form')}
+                className="px-3.5 py-2 bg-white hover:bg-blue-50 border border-gray-200 hover:border-blue-300 rounded-xl text-xs font-bold text-gray-700 hover:text-blue-700 shadow-2xs transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>🚀 Option Form Generator</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSend('documents checklist')}
+                className="px-3.5 py-2 bg-white hover:bg-indigo-50 border border-gray-200 hover:border-indigo-300 rounded-xl text-xs font-bold text-gray-700 hover:text-indigo-700 shadow-2xs transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>📜 Category Documents Checklist</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSend('Best Colleges in Pune')}
+                className="px-3.5 py-2 bg-white hover:bg-purple-50 border border-gray-200 hover:border-purple-300 rounded-xl text-xs font-bold text-gray-700 hover:text-purple-700 shadow-2xs transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>📍 Best Colleges in Pune</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Compact Right Status when chat has started */}
+        {hasStartedChat && (
+          <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 bg-gray-50 px-3 py-1.5 rounded-full border border-gray-200/60">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Online</span>
+          </div>
+        )}
       </div>
 
-      {/* Chat Area */}
-      <div
-        ref={scrollRef}
-        className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar w-full"
-      >
-        <div className="max-w-4xl mx-auto flex flex-col min-h-full">
-          {/* Messages */}
-          <div className="space-y-6 pb-4 flex-1">
-            {messages.map((msg, idx) => (
-              <div
-                key={idx}
-                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
+      {/* Messages Area (Hidden when idle, fills screen when chat starts) */}
+      {hasStartedChat && (
+        <div
+          ref={scrollRef}
+          className="flex-1 overflow-y-auto p-4 md:p-6 custom-scrollbar w-full transition-all duration-500"
+        >
+          <div className="max-w-4xl mx-auto flex flex-col min-h-full">
+            {/* Messages */}
+            <div className="space-y-5 pb-4 flex-1">
+              {messages.map((msg, idx) => (
                 <div
-                  className={`max-w-[85%] md:max-w-[75%] px-5 py-3.5 rounded-2xl text-[15px] leading-relaxed shadow-sm ${msg.role === 'user'
-                    ? 'bg-blue-600 text-white rounded-tr-none'
-                    : 'bg-white border border-gray-100 text-gray-800 rounded-tl-none'
-                    }`}
+                  key={idx}
+                  className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`}
                 >
-                  {msg.role === 'user' ? (
-                    msg.content
-                  ) : (
-                    <MarkdownRenderer text={msg.content} />
-                  )}
+                  <div
+                    className={`max-w-[85%] md:max-w-[78%] px-5 py-3.5 rounded-2xl text-[15px] leading-relaxed shadow-xs transition-all ${msg.role === 'user'
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-tr-none font-medium'
+                      : 'bg-white border border-gray-100 text-gray-800 rounded-tl-none shadow-xs'
+                      }`}
+                  >
+                    {msg.role === 'user' ? (
+                      msg.content
+                    ) : (
+                      <>
+                        {cleanMessageContent(msg.content) ? (
+                          <MarkdownRenderer text={cleanMessageContent(msg.content)} />
+                        ) : null}
+
+                        {msg.role === 'assistant' && msg.content.includes('[[SELECT_DISTRICTS]]') && idx === messages.length - 1 && (
+                          <DistrictSelectorWidget onConfirm={(dists) => handleSend(dists.join(', '))} />
+                        )}
+
+                        {msg.role === 'assistant' && msg.content.includes('[[SELECT_DEPARTMENTS]]') && idx === messages.length - 1 && (
+                          <DepartmentSelectorWidget onConfirm={(depts) => handleSend(depts.join(', '))} />
+                        )}
+
+                        {msg.role === 'assistant' && msg.content.includes('[[SELECT_PRIORITY]]') && idx === messages.length - 1 && (
+                          <PrioritySelectorWidget onConfirm={(priority) => handleSend(priority)} />
+                        )}
+
+                        {msg.role === 'assistant' && msg.content.includes('[[SELECT_DOCUMENT_CATEGORY]]') && idx === messages.length - 1 && (
+                          <CategoryPromptWidget onSelect={(categoryLabel) => handleSend(categoryLabel)} />
+                        )}
+
+                        {msg.role === 'assistant' && msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST') && (
+                          <CategoryDocumentChecklistWidget 
+                            initialCategory={
+                              msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST:obc]]') ? 'obc' :
+                              msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST:scst]]') ? 'scst' :
+                              msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST:ews]]') ? 'ews' :
+                              msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST:tfws]]') ? 'tfws' : 'all'
+                            } 
+                          />
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
-            {loading && (
-              <div className="flex justify-start">
-                <div className="bg-white border border-gray-100 shadow-sm px-5 py-4 rounded-2xl rounded-tl-none flex items-center gap-2">
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+              ))}
+              {loading && (
+                <div className="flex justify-start">
+                  <div className="bg-white border border-gray-100 shadow-sm px-5 py-4 rounded-2xl rounded-tl-none flex items-center gap-2">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                    <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                    <div className="w-2 h-2 bg-indigo-600 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Input Area */}
       <div className="flex-none bg-gray-50 p-4 pb-8">

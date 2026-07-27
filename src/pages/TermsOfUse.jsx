@@ -72,6 +72,26 @@ export default function TermsOfUse() {
               In no event shall diplomasenior.com or its creators be held liable for any decisions, admissions cancellations, or mistakes made during the official CAP round filing process. The service is provided on an "as-is" basis.
             </p>
           </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-gray-900">6. Third-Party Media, Image Links & Educational Fair Use Disclaimer</h2>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              All college campus photographs, institutional logos, website links, and official names displayed across this portal are collected from publicly accessible internet resources (such as Google Search and public institutional websites) strictly for <strong>non-commercial educational, informational, and student guidance purposes only</strong>.
+            </p>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              <strong>Ownership & Copyright:</strong> DiplomaSenior does not claim any ownership, copyright, or proprietary rights over third-party college images, logos, or institutional names. All trademarks, copyrights, and intellectual property rights remain the exclusive property of their respective educational institutions and owners.
+            </p>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              <strong>Fair Use Compliance:</strong> The display of these public images and reference links is intended to comply fully with the Fair Use provisions of applicable intellectual property legislation (including Section 52 of the Indian Copyright Act, 1957 and Section 107 of the US Copyright Act) for non-commercial educational review, identification, and student counseling.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-gray-900">7. Notice & Takedown Policy</h2>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              We respect the intellectual property rights of others. If you are a representative of any educational institution or a copyright owner and believe that any image, link, or content displayed on our platform infringes upon your copyright or trademark, please contact us at <span className="text-blue-600 font-semibold">info.diplomasenior@gmail.com</span> with details. Upon receipt of a valid notice, we will review and promptly remove or modify the requested material within 48 hours.
+            </p>
+          </section>
         </div>
 
         {/* Back Link */}

@@ -413,22 +413,6 @@ export default function DiplomaSearchPage() {
           </Select>
 
           <Select
-            onValueChange={guardFilter((value) => setFilters({ ...filters, cutoff: value }))}
-            value={filters.cutoff}
-          >
-            <SelectTrigger className="w-52" placeholder="Min % Cutoff">
-              <SelectValue placeholder="Min % Cutoff" />
-            </SelectTrigger>
-            <SelectContent>
-              {["60", "70", "80", "85", "90", "95"].map((val) => (
-                <SelectItem key={val} value={val}>
-                  {val}%
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select
             onValueChange={guardFilter((value) => setFilters({ ...filters, category: value }))}
             value={filters.category}
           >
@@ -500,31 +484,6 @@ export default function DiplomaSearchPage() {
               </span>
             )}
           </h2>
-
-          {/* Sorting Controls */}
-          <div className="flex flex-wrap gap-2">
-            <span className="text-sm text-gray-600 mr-2">Sort by:</span>
-            {[
-              { key: "cutoff", label: "Cutoff %", icon: "📊" }
-            ].map((sortOption) => (
-              <button
-                key={sortOption.key}
-                onClick={() => handleSortChange(sortOption.key)}
-                className={`px-4 py-2 text-sm rounded-lg border transition-all duration-200 transform hover:scale-105 ${filters.sortBy === sortOption.key
-                    ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white border-transparent shadow-lg"
-                    : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-blue-300 hover:shadow-md"
-                  }`}
-              >
-                <span className="mr-2">{sortOption.icon}</span>
-                {sortOption.label}
-                {filters.sortBy === sortOption.key && (
-                  <span className="ml-2 text-lg">
-                    {filters.sortOrder === "desc" ? "↓" : "↑"}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
         </div>
 
         {displayData.length > 0 ? (

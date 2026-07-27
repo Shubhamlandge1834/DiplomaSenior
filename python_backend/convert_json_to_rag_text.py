@@ -36,6 +36,50 @@ def main():
         print(f"Error loading college_details.json: {e}")
         college_details = {}
 
+    fees_json_path = os.path.join(src_data_dir, 'fees.json')
+    fees_map = {}
+    try:
+        with open(fees_json_path, 'r', encoding='utf-8') as f:
+            fees_list = json.load(f)
+            for item in fees_list:
+                raw_code = str(item.get("college_code", "")).strip()
+                code = raw_code.zfill(4) if len(raw_code) < 4 else raw_code
+                fees_map[code] = {
+                    "tuition_fee": item.get("tuition_fee", 0),
+                    "development_fee": item.get("development_fee", 0),
+                    "total_fee": item.get("total_fee", 0),
+                    "district": item.get("district", "")
+                }
+        print(f"Loaded {len(fees_list)} fee records from fees.json.")
+    except Exception as e:
+        print(f"Error loading fees.json: {e}")
+
+    def format_fee_table_block(fee_rec):
+        tuition = fee_rec.get("tuition_fee", 0)
+        dev = fee_rec.get("development_fee", 0)
+        total = fee_rec.get("total_fee", 0)
+        district = fee_rec.get("district", "")
+
+        obc_tuition = round(tuition / 2)
+        obc_dev = dev
+        obc_total = obc_tuition + obc_dev
+
+        sbc_dev = dev
+        sbc_total = dev
+
+        block = f"Official Fee Breakdown (District: {district}):\n"
+        block += f"- Open Category: Tuition Fee = ₹{tuition:,}, Development Fee = ₹{dev:,}, Total Fee = ₹{total:,}\n"
+        block += f"- OBC / EBC / SEBC / EWS Category: Tuition Fee = ₹{obc_tuition:,}, Development Fee = ₹{obc_dev:,}, Total Fee = ₹{obc_total:,}\n"
+        block += f"- SBC, VJ, DT, NT, TFWS & Girls Category: Tuition Fee = ₹0 (—), Development Fee = ₹{sbc_dev:,}, Total Fee = ₹{sbc_total:,}\n"
+        block += f"- SC / ST Category: Tuition Fee = ₹0 (—), Development Fee = ₹0 (—), Total Fee = ₹0 (—)\n\n"
+        block += "Exact Markdown Fee Structure Table:\n"
+        block += "| Particulars of Fees(Rs.) | Open | OBC / EBC / SEBC / EWS | SBC, VJ, DT, NT, TFWS & Girls | SC / ST |\n"
+        block += "| :--- | :---: | :---: | :---: | :---: |\n"
+        block += f"| Tuition Fee | ₹{tuition:,} | ₹{obc_tuition:,} | — | — |\n"
+        block += f"| Development Fee | ₹{dev:,} | ₹{obc_dev:,} | ₹{sbc_dev:,} | — |\n"
+        block += f"| Total Fee | ₹{total:,} | ₹{obc_total:,} | ₹{sbc_total:,} | — |\n"
+        return block
+
     import re
 
     def clean_course(name):
@@ -179,6 +223,11 @@ def main():
                     ranges_str = ", ".join([f"{r.get('course', 'All')}: {r.get('fee', 'N/A')}" for r in ranges])
                     block += f"Fee Structure Category/Course Ranges: {ranges_str}\n"
 
+        fee_rec = fees_map.get(college_code)
+        if fee_rec:
+            block += format_fee_table_block(fee_rec)
+
+        if details:
             websites = details.get("websites", [])
             if websites:
                 links = []
@@ -235,7 +284,7 @@ def main():
             # Group cutoffs by stage and year for cleaner reading
             stage_year_cutoffs = {}
             for c in cutoffs:
-                year = c.get('year', '2023-24')
+                year = c.get('year', '2024-25')
                 stage = c.get('stage', 'Stage-I')
                 key = f"{year} {stage}"
                 
@@ -287,6 +336,10 @@ def main():
                 ranges_str = ", ".join([f"{r.get('course', 'All')}: {r.get('fee', 'N/A')}" for r in ranges])
                 gen_block += f"Fee Structure Category/Course Ranges: {ranges_str}\n"
 
+        fee_rec = fees_map.get(code)
+        if fee_rec:
+            gen_block += format_fee_table_block(fee_rec)
+
         websites = details.get("websites", [])
         if websites:
             links = []
@@ -316,7 +369,7 @@ def main():
                 cutoff_summary = []
                 if cutoffs:
                     for c in cutoffs:
-                        if c.get('year') == '2023-24' and c.get('stage') == 'Stage-I':
+                        if c.get('year') == '2024-25' and c.get('stage') == 'Stage-I':
                             cutoff_summary.append(f"{c.get('category')}: {c.get('percent')}%")
                 cutoff_str = ", ".join(cutoff_summary)
                 

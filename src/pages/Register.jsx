@@ -186,9 +186,9 @@ export default function Register() {
               type="button"
               onClick={handleSendOtp}
               disabled={otpLoading || submitting || !email}
-              className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold rounded-lg transition"
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-xs font-bold rounded-lg shadow-sm transition-all active:scale-95 shrink-0 cursor-pointer"
             >
-              {otpLoading ? 'Sending...' : otpSent ? 'Resend' : 'Send OTP'}
+              {otpLoading ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send OTP'}
             </button>
           </div>
           {!otpSent && <TurnstileWidget onVerify={setTurnstileToken} />}

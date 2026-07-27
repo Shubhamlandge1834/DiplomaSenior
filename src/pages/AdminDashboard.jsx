@@ -60,12 +60,32 @@ export default function AdminDashboard() {
     const [upgradeSubmitting, setUpgradeSubmitting] = useState(false);
     const [upgradeStatus, setUpgradeStatus] = useState('');
 
+    // Premium validity states
+    const [validityDate, setValidityDate] = useState('');
+    const [validityStatus, setValidityStatus] = useState('');
+    const [validitySubmitting, setValiditySubmitting] = useState(false);
+
     // Custom Delete Confirmation Modal State
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
     const [deleteConfirmType, setDeleteConfirmType] = useState(''); // 'user' or 'admin'
     const [deleteTargetId, setDeleteTargetId] = useState(null);
     const [deleteConfirmMessage, setDeleteConfirmMessage] = useState('');
     const [deleteSecurityInput, setDeleteSecurityInput] = useState('');
+
+    // Announcements Management State
+    const [announcements, setAnnouncements] = useState([]);
+    const [announcementsLoading, setAnnouncementsLoading] = useState(false);
+    const [announcementModalOpen, setAnnouncementModalOpen] = useState(false);
+    const [editingAnnouncement, setEditingAnnouncement] = useState(null);
+    const [announcementForm, setAnnouncementForm] = useState({
+        title: '',
+        message: '',
+        linkUrl: '',
+        linkLabel: '',
+        badgeText: 'IMPORTANT',
+        isActive: true
+    });
+    const [announcementSubmitting, setAnnouncementSubmitting] = useState(false);
 
     useEffect(() => {
         // Load data based on the active tab
@@ -78,6 +98,10 @@ export default function AdminDashboard() {
             fetchPayments();
         } else if (activeTab === 'knowledgeBase') {
             fetchFiles();
+        } else if (activeTab === 'validity') {
+            fetchValidity();
+        } else if (activeTab === 'announcements') {
+            fetchAdminAnnouncements();
         }
         // add more cases as needed for other tabs
     }, [activeTab, sortBy, sortOrder]);
@@ -173,6 +197,44 @@ export default function AdminDashboard() {
             console.error(e);
         }
     }
+
+    async function fetchValidity() {
+        try {
+            const res = await fetch('/api/admin/premium-validity', { credentials: 'include' });
+            if (res.ok) {
+                const data = await res.json();
+                setValidityDate(data.validityDate || '');
+            }
+        } catch (e) {
+            console.error('Error fetching validity date:', e);
+        }
+    }
+
+    async function handleSaveValidity(e) {
+        e.preventDefault();
+        setValiditySubmitting(true);
+        setValidityStatus('');
+        try {
+            const res = await fetch('/api/admin/premium-validity', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ validityDate })
+            });
+            if (res.ok) {
+                setValidityStatus('Success: Validity date updated successfully!');
+            } else {
+                const data = await res.json().catch(() => ({ error: 'Unknown error' }));
+                setValidityStatus(`Failed: ${data.error || res.statusText}`);
+            }
+        } catch (err) {
+            console.error(err);
+            setValidityStatus(`Error: ${err.message}`);
+        } finally {
+            setValiditySubmitting(false);
+        }
+    }
+
     async function fetchFiles() {
         setLoading(true);
         try {
@@ -278,6 +340,89 @@ export default function AdminDashboard() {
             alert('Error connecting to server.');
         } finally {
             setTraining(false);
+        }
+    }
+
+    async function fetchAdminAnnouncements() {
+        setAnnouncementsLoading(true);
+        try {
+            const res = await fetch('/api/admin/announcements', { credentials: 'include' });
+            if (res.ok) {
+                const data = await res.json();
+                setAnnouncements(data.announcements || []);
+            }
+        } catch (e) {
+            console.error('Failed to fetch announcements:', e);
+        } finally {
+            setAnnouncementsLoading(false);
+        }
+    }
+
+    async function handleSaveAnnouncement(e) {
+        e.preventDefault();
+        if (!announcementForm.title || !announcementForm.message) {
+            alert('Title and Message content are required.');
+            return;
+        }
+        setAnnouncementSubmitting(true);
+        try {
+            const isEdit = !!editingAnnouncement;
+            const url = isEdit ? `/api/admin/announcements/${editingAnnouncement.id}` : '/api/admin/announcements';
+            const method = isEdit ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify(announcementForm)
+            });
+
+            if (res.ok) {
+                alert(isEdit ? 'Announcement updated successfully!' : 'Announcement created & published!');
+                setAnnouncementModalOpen(false);
+                setEditingAnnouncement(null);
+                setAnnouncementForm({ title: '', message: '', linkUrl: '', linkLabel: '', badgeText: 'IMPORTANT', isActive: true });
+                fetchAdminAnnouncements();
+            } else {
+                const err = await res.json().catch(() => ({ error: 'Failed to save announcement' }));
+                alert(`Failed: ${err.error}`);
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Error connecting to server.');
+        } finally {
+            setAnnouncementSubmitting(false);
+        }
+    }
+
+    async function handleToggleAnnouncement(id, currentActive) {
+        try {
+            const res = await fetch(`/api/admin/announcements/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ isActive: !currentActive })
+            });
+            if (res.ok) {
+                fetchAdminAnnouncements();
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function handleDeleteAnnouncement(id) {
+        if (!window.confirm('Are you sure you want to delete this announcement?')) return;
+        try {
+            const res = await fetch(`/api/admin/announcements/${id}`, {
+                method: 'DELETE',
+                credentials: 'include'
+            });
+            if (res.ok) {
+                fetchAdminAnnouncements();
+            }
+        } catch (e) {
+            console.error(e);
         }
     }
 
@@ -566,13 +711,13 @@ export default function AdminDashboard() {
                 </div>
 
                 <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1 custom-scrollbar">
-                    {['overview', 'users', 'payments', 'alerts', 'knowledgeBase', 'addStudent', 'addAdmin'].map(tab => (
+                    {['overview', 'users', 'payments', 'announcements', 'alerts', 'knowledgeBase', 'addStudent', 'addAdmin', 'validity'].map(tab => (
                         <button
                             key={tab}
                             onClick={() => setActiveTab(tab)}
-                            className={`w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${activeTab === tab ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'}`}
+                            className={`w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${activeTab === tab ? 'bg-blue-50 text-blue-700 font-bold' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'}`}
                         >
-                            {tab === 'addAdmin' ? 'Add Admin' : tab === 'addStudent' ? 'Add Student' : tab === 'knowledgeBase' ? 'Knowledge Base' : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                            {tab === 'addAdmin' ? 'Add Admin' : tab === 'addStudent' ? 'Add Student' : tab === 'knowledgeBase' ? 'Knowledge Base' : tab === 'validity' ? 'Set Validity' : tab === 'announcements' ? 'Announcements' : tab.charAt(0).toUpperCase() + tab.slice(1)}
                         </button>
                     ))}
                 </nav>
@@ -601,7 +746,7 @@ export default function AdminDashboard() {
                 {/* Header Navbar */}
                 <header className="bg-white border-b border-gray-200 h-16 flex items-center px-8 justify-between flex-shrink-0 z-10">
                     <h1 className="text-2xl font-bold text-gray-800 capitalize">
-                        {activeTab === 'knowledgeBase' ? 'Knowledge Base' : activeTab === 'addStudent' ? 'Add Student' : activeTab === 'addAdmin' ? 'Add Admin' : activeTab}
+                        {activeTab === 'knowledgeBase' ? 'Knowledge Base' : activeTab === 'addStudent' ? 'Add Student' : activeTab === 'addAdmin' ? 'Add Admin' : activeTab === 'validity' ? 'Set Validity' : activeTab === 'announcements' ? 'Announcements' : activeTab}
                     </h1>
                 </header>
 
@@ -1115,6 +1260,43 @@ export default function AdminDashboard() {
                             </div>
                         </div>
                     )}
+                    {activeTab === 'validity' && (
+                        <div className="bg-white rounded-xl shadow p-6 max-w-xl">
+                            <h2 className="text-xl font-bold mb-2">Set Premium Validity</h2>
+                            <p className="text-sm text-gray-500 mb-6">
+                                Set the validity date for all paid/premium users. Registered users with premium status will have access until this date. After this date passes, their accounts will automatically downgrade to Free status.
+                            </p>
+
+                            <form onSubmit={handleSaveValidity} className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 mb-1">
+                                        Premium Validity Expiration Date
+                                    </label>
+                                    <input
+                                        type="date"
+                                        value={validityDate}
+                                        onChange={(e) => setValidityDate(e.target.value)}
+                                        className="w-full border border-gray-300 rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        required
+                                    />
+                                </div>
+
+                                {validityStatus && (
+                                    <p className={`text-sm font-medium ${validityStatus.startsWith('Success') ? 'text-green-600' : 'text-red-600'}`}>
+                                        {validityStatus}
+                                    </p>
+                                )}
+
+                                <button
+                                    type="submit"
+                                    disabled={validitySubmitting}
+                                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 rounded-lg transition disabled:bg-blue-350"
+                                >
+                                    {validitySubmitting ? 'Saving...' : 'Save Validity Date'}
+                                </button>
+                            </form>
+                        </div>
+                    )}
                 </div>
             </main>
 
@@ -1350,6 +1532,213 @@ export default function AdminDashboard() {
                                 Confirm Delete
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+            {/* Announcements Tab Content */}
+            {activeTab === 'announcements' && (
+                <div className="bg-white rounded-xl shadow p-6">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                        <h2 className="text-xl font-bold">Announcements ({announcements.length})</h2>
+                        <button
+                            onClick={() => {
+                                setEditingAnnouncement(null);
+                                setAnnouncementForm({ title: '', message: '', linkUrl: '', linkLabel: '', badgeText: 'IMPORTANT', isActive: true });
+                                setAnnouncementModalOpen(true);
+                            }}
+                            className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg text-sm transition shadow flex items-center gap-1.5 self-start md:self-auto"
+                        >
+                            <span>+</span> Add Announcement
+                        </button>
+                    </div>
+
+                    {announcementsLoading ? (
+                        <div className="py-12 text-center text-gray-500 font-medium">Loading announcements...</div>
+                    ) : announcements.length === 0 ? (
+                        <div className="py-12 text-center text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                            <p className="font-semibold text-gray-700 text-base mb-1">No announcements created yet</p>
+                            <p className="text-xs text-gray-500 mb-4">Click below to publish an important message banner on the site.</p>
+                            <button
+                                onClick={() => {
+                                    setEditingAnnouncement(null);
+                                    setAnnouncementForm({ title: '', message: '', linkUrl: '', linkLabel: '', badgeText: 'IMPORTANT', isActive: true });
+                                    setAnnouncementModalOpen(true);
+                                }}
+                                className="bg-blue-600 text-white font-bold px-4 py-2 rounded-lg text-sm hover:bg-blue-700"
+                            >
+                                Create Announcement
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr className="bg-gray-100 border-b">
+                                        <th className="p-3">Status</th>
+                                        <th className="p-3">Badge</th>
+                                        <th className="p-3">Title</th>
+                                        <th className="p-3">Message</th>
+                                        <th className="p-3">Link URL</th>
+                                        <th className="p-3 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {announcements.map(item => (
+                                        <tr key={item.id} className="border-b hover:bg-gray-50">
+                                            <td className="p-3">
+                                                <button
+                                                    onClick={() => handleToggleAnnouncement(item.id, item.is_active)}
+                                                    className={`px-2.5 py-1 rounded-full text-xs font-semibold ${item.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}
+                                                >
+                                                    {item.is_active ? 'Active' : 'Hidden'}
+                                                </button>
+                                            </td>
+                                            <td className="p-3 font-semibold">{item.badge_text || 'IMPORTANT'}</td>
+                                            <td className="p-3 font-semibold">{item.title}</td>
+                                            <td className="p-3 text-gray-600">{item.message}</td>
+                                            <td className="p-3">
+                                                {item.link_url ? (
+                                                    <a
+                                                        href={item.link_url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-blue-600 hover:underline font-medium text-xs max-w-[200px] truncate block"
+                                                        title={item.link_url}
+                                                    >
+                                                        {item.link_url}
+                                                    </a>
+                                                ) : (
+                                                    <span className="text-gray-400 text-xs italic">No Link</span>
+                                                )}
+                                            </td>
+                                            <td className="p-3 text-right">
+                                                <div className="flex justify-end gap-2">
+                                                    <button
+                                                        onClick={() => {
+                                                            setEditingAnnouncement(item);
+                                                            setAnnouncementForm({
+                                                                title: item.title,
+                                                                message: item.message,
+                                                                linkUrl: item.link_url || '',
+                                                                linkLabel: item.link_label || '',
+                                                                badgeText: item.badge_text || 'IMPORTANT',
+                                                                isActive: !!item.is_active
+                                                            });
+                                                            setAnnouncementModalOpen(true);
+                                                        }}
+                                                        className="bg-gray-200 px-3 py-1 rounded text-sm hover:bg-gray-300"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDeleteAnnouncement(item.id)}
+                                                        className="bg-red-100 text-red-700 px-3 py-1 rounded text-sm hover:bg-red-200"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Create / Edit Announcement Modal */}
+            {announcementModalOpen && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl relative border border-gray-100">
+                        <button
+                            onClick={() => { setAnnouncementModalOpen(false); setEditingAnnouncement(null); }}
+                            className="absolute top-3.5 right-3.5 text-gray-400 hover:text-gray-600 text-lg font-bold p-1"
+                        >
+                            ✕
+                        </button>
+                        <h2 className="text-lg font-bold text-gray-900 mb-0.5">
+                            {editingAnnouncement ? 'Edit Announcement' : 'Add New Announcement'}
+                        </h2>
+                        <p className="text-xs text-gray-500 mb-4">Configure top notification message and optional destination link.</p>
+
+                        <form onSubmit={handleSaveAnnouncement} className="space-y-3">
+                            <div>
+                                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Title</label>
+                                <input
+                                    type="text"
+                                    required
+                                    value={announcementForm.title}
+                                    onChange={e => setAnnouncementForm({ ...announcementForm, title: e.target.value })}
+                                    placeholder="e.g. DSE 2024 Cutoffs Released"
+                                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Message Text</label>
+                                <textarea
+                                    required
+                                    rows="2"
+                                    value={announcementForm.message}
+                                    onChange={e => setAnnouncementForm({ ...announcementForm, message: e.target.value })}
+                                    placeholder="Enter announcement text..."
+                                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Badge Tag</label>
+                                <input
+                                    type="text"
+                                    value={announcementForm.badgeText}
+                                    onChange={e => setAnnouncementForm({ ...announcementForm, badgeText: e.target.value })}
+                                    placeholder="IMPORTANT"
+                                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Hyperlink URL (Optional)</label>
+                                <input
+                                    type="text"
+                                    value={announcementForm.linkUrl}
+                                    onChange={e => setAnnouncementForm({ ...announcementForm, linkUrl: e.target.value })}
+                                    placeholder="e.g. t.me/channel or /courses"
+                                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                />
+                            </div>
+
+                            <div className="flex items-center gap-2 pt-1">
+                                <input
+                                    type="checkbox"
+                                    id="isActiveCheckbox"
+                                    checked={announcementForm.isActive}
+                                    onChange={e => setAnnouncementForm({ ...announcementForm, isActive: e.target.checked })}
+                                    className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
+                                />
+                                <label htmlFor="isActiveCheckbox" className="text-xs font-semibold text-gray-800 cursor-pointer">
+                                    Publish immediately on website
+                                </label>
+                            </div>
+
+                            <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                                <button
+                                    type="button"
+                                    onClick={() => { setAnnouncementModalOpen(false); setEditingAnnouncement(null); }}
+                                    className="px-4 py-2 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={announcementSubmitting}
+                                    className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow disabled:opacity-50"
+                                >
+                                    {announcementSubmitting ? 'Saving...' : (editingAnnouncement ? 'Update Announcement' : 'Publish Announcement')}
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}
