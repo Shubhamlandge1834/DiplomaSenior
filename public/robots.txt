@@ -25,4 +25,4 @@ Disallow: /ai
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://diplomasenior.vercel.app/sitemap.xml
+Sitemap: https://diplomasenior.com/sitemap.xml

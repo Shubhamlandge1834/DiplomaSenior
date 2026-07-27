@@ -3,18 +3,24 @@ import React, { useEffect, useRef, useState } from 'react';
 export default function TurnstileWidget({ onVerify }) {
   const containerRef = useRef(null);
   const widgetIdRef = useRef(null);
-  const [siteKey, setSiteKey] = useState('');
+  const DEFAULT_SITE_KEY = '0x4AAAAAADs5cR1eMaxQwFsF';
+  const [siteKey, setSiteKey] = useState(DEFAULT_SITE_KEY);
 
   // Fetch site key from backend config
   useEffect(() => {
     fetch('/api/auth/turnstile-config')
-      .then(res => res.json())
+      .then(res => {
+        if (res.ok) return res.json();
+        throw new Error('Config endpoint failed');
+      })
       .then(data => {
-        if (data.siteKey) {
+        if (data && data.siteKey) {
           setSiteKey(data.siteKey);
         }
       })
-      .catch(err => console.error('Failed to load Turnstile site key:', err));
+      .catch(err => {
+        console.warn('Using default Turnstile site key fallback:', err.message);
+      });
   }, []);
 
   useEffect(() => {

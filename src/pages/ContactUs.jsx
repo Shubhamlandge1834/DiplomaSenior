@@ -119,15 +119,20 @@ export default function ContactUs() {
             </div>
 
             <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100 flex items-start gap-4 hover:shadow-lg transition-shadow duration-300">
-              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0 text-blue-600 text-xl">
-                📞
+              <div className="w-12 h-12 bg-pink-50 rounded-xl flex items-center justify-center flex-shrink-0 text-pink-600 text-xl">
+                📸
               </div>
               <div>
-                <h3 className="text-base font-bold text-gray-900">Phone Support</h3>
-                <p className="text-sm text-gray-500 mt-0.5">Monday to Saturday: 9:00 AM - 6:00 PM</p>
-                <a href="tel:+917558567186" className="text-sm font-semibold text-blue-600 hover:underline mt-2 inline-block">
-                  +91 7558567186
-                </a>
+                <h3 className="text-base font-bold text-gray-900">Instagram & Telegram</h3>
+                <p className="text-sm text-gray-500 mt-0.5">Join our student community for instant updates</p>
+                <div className="flex items-center gap-4 mt-2">
+                  <a href="https://instagram.com/diplomaseniors" target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-pink-600 hover:underline">
+                    Instagram ➔
+                  </a>
+                  <a href="https://t.me/diplomasenior" target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-blue-600 hover:underline">
+                    Telegram ➔
+                  </a>
+                </div>
               </div>
             </div>
 

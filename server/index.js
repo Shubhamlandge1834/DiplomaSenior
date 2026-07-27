@@ -27,7 +27,7 @@ import nodemailer from 'nodemailer';
 
 const app = express();
 app.set('trust proxy', 1);
-const PORT = process.env.SERVER_PORT || process.env.PORT || 4002;
+const PORT = process.env.SERVER_PORT || 4002;
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(64).toString('hex');
 const COOKIE_NAME = 'auth_token';
 const NODE_ENV = process.env.NODE_ENV || 'development';
@@ -227,7 +227,7 @@ app.use(limiter);
 
 // CORS configuration
 const allowedOrigins = NODE_ENV === 'production'
-  ? [process.env.FRONTEND_URL, 'https://yourdomain.com']
+  ? [process.env.FRONTEND_URL, 'https://diplomasenior.com', 'https://www.diplomasenior.com']
   : ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:4173'];
 
 app.use(cors({
@@ -387,6 +387,10 @@ async function deductCoins(userId, amount, type, description, db) {
 
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
+
+app.get('/api/auth/turnstile-config', (req, res) => {
+  res.json({ siteKey: process.env.TURNSTILE_SITE_KEY || '0x4AAAAAADs5cR1eMaxQwFsF' });
+});
 
 // Support Contact Form API
 app.post('/api/contact', async (req, res) => {

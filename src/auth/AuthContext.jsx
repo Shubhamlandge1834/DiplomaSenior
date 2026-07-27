@@ -8,14 +8,17 @@ export function AuthProvider({ children }) {
   const [showMultipleLoginModal, setShowMultipleLoginModal] = useState(false);
 
   async function refresh() {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
     try {
-      const res = await fetch('/api/auth/me', { credentials: 'include' });
+      const res = await fetch('/api/auth/me', { credentials: 'include', signal: controller.signal });
       if (!res.ok) { setUser(null); return; }
       const data = await res.json().catch(() => ({}));
       setUser(data.user || null);
     } catch {
       setUser(null);
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   }

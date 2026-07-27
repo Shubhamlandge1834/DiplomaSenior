@@ -21,14 +21,14 @@ export default function AboutUs() {
 
         {/* Content Card */}
         <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-150 space-y-8">
-          
+
           {/* Introduction Hero Section */}
           <div className="p-6 bg-blue-50 border border-blue-100 rounded-xl space-y-3">
             <h3 className="font-bold text-lg text-blue-900">
               Who We Are
             </h3>
             <p className="text-sm leading-relaxed text-blue-800">
-              Welcome to <strong>DiplomaSenior</strong>! We are a dedicated team of <strong>diploma-passout engineering students</strong> who have walked the same path you are embarking on. 
+              Welcome to <strong>DiplomaSenior</strong>! We are a dedicated team of <strong>diploma-passout engineering students</strong> who have walked the same path you are embarking on.
             </p>
             <p className="text-sm leading-relaxed text-blue-800">
               We know first-hand the challenges, confusion, and stress of direct second-year engineering (DSE) admissions. Having navigated the CAP rounds, cutoff percentages, seat matrices, and complicated choice codes ourselves, we built this platform to simplify the journey for you.
@@ -72,10 +72,14 @@ export default function AboutUs() {
                   info.diplomasenior@gmail.com
                 </a>
               </p>
-              <p className="text-sm text-gray-700">
-                <strong>Phone / Support:</strong>{' '}
-                <a href="tel:+917558567186" className="text-blue-600 hover:underline">
-                  +91 7558567186
+              <p className="text-sm text-gray-700 flex items-center gap-3">
+                <strong>Social Media:</strong>{' '}
+                <a href="https://instagram.com/diplomaseniors" target="_blank" rel="noopener noreferrer" className="text-pink-600 hover:underline font-semibold">
+                  Instagram
+                </a>
+                <span>•</span>
+                <a href="https://t.me/diplomasenior" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-semibold">
+                  Telegram Channel
                 </a>
               </p>
             </div>

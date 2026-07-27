@@ -54,10 +54,14 @@ export default function RefundPolicy() {
                   info.diplomasenior@gmail.com
                 </a>
               </p>
-              <p className="text-sm text-gray-700">
-                <strong>Phone:</strong>{' '}
-                <a href="tel:+917558567186" className="text-blue-600 hover:underline">
-                  +91 7558567186
+              <p className="text-sm text-gray-700 flex items-center gap-3">
+                <strong>Social Media:</strong>{' '}
+                <a href="https://instagram.com/diplomaseniors" target="_blank" rel="noopener noreferrer" className="text-pink-600 hover:underline font-semibold">
+                  Instagram
+                </a>
+                <span>•</span>
+                <a href="https://t.me/diplomasenior" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-semibold">
+                  Telegram Channel
                 </a>
               </p>
             </div>
