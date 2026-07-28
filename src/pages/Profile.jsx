@@ -304,7 +304,7 @@ export default function Profile() {
                   </div>
                   <button
                     onClick={() => {
-                      const shareUrl = refStats.link || `${window?.location?.origin || 'https://diplomasenior.com'}/register?ref=${refStats.referralCode || ''}`;
+                      const shareUrl = refStats.link || `https://diplomasenior.com/register?ref=${refStats.referralCode || ''}`;
                       const code = refStats.referralCode || '';
                       const message = `✨ Your college journey starts here!\n\nI’m using DiplomaSenior to find the best colleges using real cut-offs, seat matrix, premium AI guidance, and reports. It’s accurate, fast, and super helpful.\n\n📌 Use my referral code: ${code}\n🔗 Create your account: ${shareUrl}\n\nBonus: Use the link or code during signup to unlock rewards. Let’s secure your seat this year! 🎯📚`;
                       if (navigator.share) {

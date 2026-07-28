@@ -89,7 +89,7 @@ async function verifyTurnstileToken(token, ip) {
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4000);
+    const timeoutId = setTimeout(() => controller.abort(), 6000); // 6s timeout for slow mobile networks
 
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
@@ -111,7 +111,7 @@ async function verifyTurnstileToken(token, ip) {
     return false;
   } catch (error) {
     console.error('[TURNSTILE REJECTED] Turnstile verification failed or timed out:', error.message);
-    return false; // Strict Security Enforcement: reject request if captcha cannot be verified
+    return false;
   }
 }
 
@@ -427,7 +427,7 @@ app.get('/api/auth/turnstile-config', (req, res) => {
 });
 
 // Support Contact Form API
-app.post('/api/contact', async (req, res) => {
+app.post('/api/contact', otpLimiter, async (req, res) => {
   try {
     const { name, email, subject, message, turnstileToken } = req.body;
 
@@ -833,7 +833,13 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
 // Forgot Password Endpoint
 app.post('/api/auth/forgot-password', otpLimiter, async (req, res) => {
   try {
-    const { email } = req.body;
+    const { email, turnstileToken } = req.body;
+
+    const isHuman = await verifyTurnstileToken(turnstileToken, req.ip);
+    if (!isHuman) {
+      return res.status(400).json({ error: 'Security captcha verification failed. Please complete the captcha challenge.' });
+    }
+
     if (!email) {
       return res.status(400).json({ error: 'Email is required' });
     }

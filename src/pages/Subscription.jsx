@@ -67,7 +67,7 @@ export default function Subscription() {
       } catch (e) {}
 
       if (!shareUrl) {
-        shareUrl = `${window?.location?.origin || 'https://diplomasenior.com'}/register`;
+        shareUrl = `https://diplomasenior.com/register`;
       }
 
       const message = `✨ Your college journey starts here!\n\nI’m using DiplomaSenior to find the best colleges using real cut-offs, seat matrix, premium AI guidance, and reports. It’s accurate, fast, and super helpful.\n\n${code ? `📌 Use my referral code: ${code}\n` : ''}🔗 Create your account: ${shareUrl}\n\nBonus: Use the link or code during signup to unlock rewards. Let’s secure your seat this year! 🎯📚`;
