@@ -1180,7 +1180,7 @@ const getReferralStatsHandler = async (req, res) => {
     const me = await db.get('SELECT referral_code FROM users WHERE id = ?', req.user.id);
     const counts = await db.get('SELECT COUNT(*) as referredCount, COALESCE(SUM(reward_points),0) as rewardPoints FROM referral_rewards WHERE referrer_id = ?', req.user.id);
     const referred = await db.all('SELECT u.email, rr.created_at FROM referral_rewards rr JOIN users u ON u.id = rr.referred_user_id WHERE rr.referrer_id = ? ORDER BY rr.created_at DESC LIMIT 10', req.user.id);
-    const base = process.env.FRONTEND_URL || 'https://diplomasenior.com';
+    const base = 'https://diplomasenior.com';
     const link = me?.referral_code ? `${base}/register?ref=${me.referral_code}` : null;
 
     // Check referral limit

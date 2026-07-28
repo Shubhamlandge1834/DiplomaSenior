@@ -285,26 +285,36 @@ export default function Profile() {
                     <div className="text-xs text-gray-500 mt-1">Share this 6-digit code (last 6 digits of your mobile)</div>
                   </div>
                   <div className="bg-gray-50 p-3 rounded-xl text-sm">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-gray-700">Invite link</span>
-                      <button
-                        onClick={() => {
-                          if (refStats.link) {
-                            navigator.clipboard.writeText(refStats.link);
-                            setLinkCopied(true);
-                            setTimeout(() => setLinkCopied(false), 2000);
-                          }
-                        }}
-                        className={`text-xs font-semibold transition-colors ${linkCopied ? 'text-emerald-600 font-bold' : 'text-blue-600 hover:underline'}`}
-                      >
-                        {linkCopied ? '✓ Copied!' : 'Copy Link'}
-                      </button>
-                    </div>
-                    <div className="text-gray-900 break-all select-all font-mono text-xs">{refStats.link || 'Generating...'}</div>
+                    {(() => {
+                      const rawLink = refStats.link || (refStats.referralCode ? `https://diplomasenior.com/register?ref=${refStats.referralCode}` : '');
+                      const cleanLink = rawLink.replace(/https?:\/\/[^/]*vercel\.app/g, 'https://diplomasenior.com');
+
+                      return (
+                        <>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs font-medium text-gray-500">Invite link</span>
+                            <button
+                              onClick={() => {
+                                if (cleanLink) {
+                                  navigator.clipboard.writeText(cleanLink);
+                                  setLinkCopied(true);
+                                  setTimeout(() => setLinkCopied(false), 2000);
+                                }
+                              }}
+                              className={`text-xs font-semibold transition-colors ${linkCopied ? 'text-emerald-600 font-bold' : 'text-blue-600 hover:underline'}`}
+                            >
+                              {linkCopied ? '✓ Copied!' : 'Copy Link'}
+                            </button>
+                          </div>
+                          <div className="text-gray-900 break-all select-all font-mono text-xs">{cleanLink || 'Generating...'}</div>
+                        </>
+                      );
+                    })()}
                   </div>
                   <button
                     onClick={() => {
-                      const shareUrl = refStats.link || `https://diplomasenior.com/register?ref=${refStats.referralCode || ''}`;
+                      const rawLink = refStats.link || (refStats.referralCode ? `https://diplomasenior.com/register?ref=${refStats.referralCode}` : '');
+                      const shareUrl = rawLink ? rawLink.replace(/https?:\/\/[^/]*vercel\.app/g, 'https://diplomasenior.com') : 'https://diplomasenior.com/register';
                       const code = refStats.referralCode || '';
                       const message = `✨ Your college journey starts here!\n\nI’m using DiplomaSenior to find the best colleges using real cut-offs, seat matrix, premium AI guidance, and reports. It’s accurate, fast, and super helpful.\n\n📌 Use my referral code: ${code}\n🔗 Create your account: ${shareUrl}\n\nBonus: Use the link or code during signup to unlock rewards. Let’s secure your seat this year! 🎯📚`;
                       if (navigator.share) {
