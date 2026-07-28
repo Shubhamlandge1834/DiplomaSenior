@@ -22,8 +22,9 @@ class FirestoreAdapter {
     try {
       if (cleanSqlLower.includes('from users')) {
         const coll = this.fs.collection('users');
-        if (cleanSqlLower.includes('where email = ?')) {
-          const snap = await coll.where('email', '==', params[0]).get();
+        if (cleanSqlLower.includes('where email = ?') || cleanSqlLower.includes('where lower(email) = ?')) {
+          const targetEmail = String(params[0] || '').toLowerCase();
+          const snap = await coll.where('email', '==', targetEmail).get();
           if (snap.empty) return null;
           return { id: snap.docs[0].id, ...snap.docs[0].data() };
         }
@@ -98,6 +99,15 @@ class FirestoreAdapter {
           const snap = await coll.where('token', '==', params[0]).get();
           if (snap.empty) return null;
           return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+      }
+
+      if (cleanSqlLower.includes('from chat_sessions')) {
+        const coll = this.fs.collection('chat_sessions');
+        if (cleanSqlLower.includes('where id = ?')) {
+          const doc = await coll.doc(String(params[0])).get();
+          if (!doc.exists) return null;
+          return { id: doc.id, ...doc.data() };
         }
       }
 
@@ -295,6 +305,29 @@ class FirestoreAdapter {
           });
           return { lastID: ref.id, changes: 1 };
         }
+
+        if (cleanSqlLower.includes('into chat_sessions')) {
+          const ref = this.fs.collection('chat_sessions').doc();
+          await ref.set({
+            user_id: String(params[0]),
+            title: params[1],
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
+          return { lastID: ref.id, changes: 1 };
+        }
+
+        if (cleanSqlLower.includes('into chat_messages')) {
+          const ref = this.fs.collection('chat_messages').doc();
+          await ref.set({
+            session_id: String(params[0]),
+            user_id: String(params[1]),
+            role: params[2],
+            content: params[3],
+            created_at: new Date().toISOString()
+          });
+          return { lastID: ref.id, changes: 1 };
+        }
       }
 
       if (cleanSqlLower.startsWith('update')) {
@@ -475,6 +508,29 @@ class FirestoreAdapter {
           await this.fs.collection('users').doc(String(params[0])).delete();
           return { changes: 1 };
         }
+        if (cleanSqlLower.includes('chat_messages')) {
+          if (cleanSqlLower.includes('where session_id = ?')) {
+            const snap = await this.fs.collection('chat_messages').where('session_id', '==', String(params[0])).get();
+            for (const doc of snap.docs) await doc.ref.delete();
+            return { changes: snap.size };
+          }
+          if (cleanSqlLower.includes('where user_id = ?')) {
+            const snap = await this.fs.collection('chat_messages').where('user_id', '==', String(params[0])).get();
+            for (const doc of snap.docs) await doc.ref.delete();
+            return { changes: snap.size };
+          }
+        }
+        if (cleanSqlLower.includes('chat_sessions')) {
+          if (cleanSqlLower.includes('where id = ?')) {
+            await this.fs.collection('chat_sessions').doc(String(params[0])).delete();
+            return { changes: 1 };
+          }
+          if (cleanSqlLower.includes('where user_id = ?')) {
+            const snap = await this.fs.collection('chat_sessions').where('user_id', '==', String(params[0])).get();
+            for (const doc of snap.docs) await doc.ref.delete();
+            return { changes: snap.size };
+          }
+        }
         if (cleanSqlLower.includes('announcements')) {
           await this.fs.collection('announcements').doc(String(params[0])).delete();
           return { changes: 1 };
@@ -643,6 +699,25 @@ class FirestoreAdapter {
       if (cleanSqlLower.includes('from users') && cleanSqlLower.includes("role = 'admin'")) {
         const snap = await this.fs.collection('users').where('role', '==', 'admin').get();
         return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      }
+
+      if (cleanSqlLower.includes('from chat_sessions')) {
+        const snap = await this.fs.collection('chat_sessions')
+          .where('user_id', '==', String(params[0]))
+          .get();
+        const results = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        results.sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
+        return results;
+      }
+
+      if (cleanSqlLower.includes('from chat_messages')) {
+        const snap = await this.fs.collection('chat_messages')
+          .where('session_id', '==', String(params[0]))
+          .where('user_id', '==', String(params[1]))
+          .get();
+        const results = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        results.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+        return results;
       }
 
       if (cleanSqlLower.includes('from announcements')) {
@@ -880,6 +955,26 @@ export async function getDb() {
     badge_text TEXT DEFAULT 'IMPORTANT',
     is_active INTEGER DEFAULT 1,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );`);
+
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS chat_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  );`);
+
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS chat_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY(session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
   );`);
 
   await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS settings (

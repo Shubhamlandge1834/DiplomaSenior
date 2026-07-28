@@ -187,7 +187,7 @@ export default function Login() {
             <span className="text-xl">⚠️</span>
             <div className="flex-1">
               <p className="font-bold">Login Failed</p>
-              <p className="text-xs text-red-600 mt-0.5">{error}. Please verify your email and password, and try again.</p>
+              <p className="text-xs text-red-600 mt-0.5">{error}</p>
             </div>
           </div>
         )}

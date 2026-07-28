@@ -67,7 +67,14 @@ export default function TermsOfUse() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-xl font-bold text-gray-900">5. Limitation of Liability</h2>
+            <h2 className="text-xl font-bold text-gray-900">5. Subscription & Validity Period</h2>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              All subscription and membership plans (including Silver and Gold access) are valid for the active academic admission cycle in which they are purchased. All premium plan benefits automatically conclude upon the official completion of the current academic year's CAP admission rounds.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-gray-900">6. Limitation of Liability</h2>
             <p className="text-sm text-gray-600 leading-relaxed">
               In no event shall diplomasenior.com or its creators be held liable for any decisions, admissions cancellations, or mistakes made during the official CAP round filing process. The service is provided on an "as-is" basis.
             </p>

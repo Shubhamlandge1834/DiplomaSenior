@@ -36,9 +36,9 @@ export default function RefundPolicy() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-xl font-bold text-gray-900">3. Cancellation Policy</h2>
+            <h2 className="text-xl font-bold text-gray-900">3. Cancellation & Validity Period</h2>
             <p className="text-sm text-gray-600 leading-relaxed">
-              Once a subscription or membership plan has been successfully purchased, it cannot be cancelled. Users are advised to carefully review the plan details, features, and pricing before completing their purchase. By making a payment, the user acknowledges and agrees that the purchase is final and no cancellation requests will be accepted.
+              Once a subscription or membership plan has been successfully purchased, it cannot be cancelled. All purchased plans remain active for the duration of the ongoing academic admission process and automatically expire upon the conclusion of the official CAP admission rounds for the active academic year.
             </p>
           </section>
 

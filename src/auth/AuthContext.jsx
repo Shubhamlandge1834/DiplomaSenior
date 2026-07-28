@@ -10,8 +10,12 @@ export function AuthProvider({ children }) {
   async function refresh() {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4000);
+    const token = localStorage.getItem('token');
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
     try {
-      const res = await fetch('/api/auth/me', { credentials: 'include', signal: controller.signal });
+      const res = await fetch('/api/auth/me', { credentials: 'include', headers, signal: controller.signal });
       if (!res.ok) { setUser(null); return; }
       const data = await res.json().catch(() => ({}));
       setUser(data.user || null);
@@ -24,16 +28,24 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
-    // Intercept fetch calls globally to handle session expiration (multiple logins)
+    // Intercept fetch calls globally to handle session expiration (multiple logins) and attach Bearer token fallback
     const originalFetch = window.fetch;
-    window.fetch = async (...args) => {
+    window.fetch = async (resource, config = {}) => {
       try {
-        const response = await originalFetch(...args);
+        const token = localStorage.getItem('token');
+        if (token) {
+          config.headers = {
+            ...config.headers,
+            'Authorization': `Bearer ${token}`
+          };
+        }
+        const response = await originalFetch(resource, config);
         if (response.status === 401) {
           const clone = response.clone();
           try {
             const data = await clone.json();
             if (data && data.code === 'SESSION_EXPIRED') {
+              localStorage.removeItem('token');
               setUser(null);
               // Call the logout endpoint to clear the cookie from the browser
               originalFetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
@@ -61,20 +73,35 @@ export function AuthProvider({ children }) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ email, password, turnstileToken })
     });
     if (!res.ok) {
-      let err = 'Login failed';
-      try { const j = await res.json(); if (j?.error) err = j.error; } catch { }
+      let err = 'Invalid email or password';
+      try {
+        const text = await res.text();
+        try {
+          const j = JSON.parse(text);
+          if (j?.error) err = j.error;
+        } catch {
+          if (text && text.length < 150) err = text;
+        }
+      } catch { }
       throw new Error(err);
     }
     const data = await res.json().catch(() => ({}));
     if (data && data.requiresOtp) {
       return data;
     }
+    if (data && data.token) {
+      localStorage.setItem('token', data.token);
+    }
     await refresh();
-    // Return the user object (we need to fetch it or get it from state, but state update is async)
-    // Let's manually fetch 'me' here to be sure and return it
-    const meRes = await fetch('/api/auth/me', { credentials: 'include' });
-    const meData = await meRes.json();
-    return meData.user;
+    const token = localStorage.getItem('token');
+    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+    const meRes = await fetch('/api/auth/me', { credentials: 'include', headers });
+    if (meRes.ok) {
+      const meData = await meRes.json().catch(() => ({}));
+      if (meData.user) setUser(meData.user);
+      return meData.user;
+    }
+    return data.user;
   }
 
   async function register(email, password) {
@@ -82,14 +109,27 @@ export function AuthProvider({ children }) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ email, password })
     });
     if (!res.ok) {
-      let err = 'Register failed';
-      try { const j = await res.json(); if (j?.error) err = j.error; } catch { }
+      let err = 'Registration failed';
+      try {
+        const text = await res.text();
+        try {
+          const j = JSON.parse(text);
+          if (j?.error) err = j.error;
+        } catch {
+          if (text && text.length < 150) err = text;
+        }
+      } catch { }
       throw new Error(err);
+    }
+    const data = await res.json().catch(() => ({}));
+    if (data && data.token) {
+      localStorage.setItem('token', data.token);
     }
     await refresh();
   }
 
   async function logout() {
+    localStorage.removeItem('token');
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     setUser(null);
   }

@@ -244,6 +244,10 @@ export default function Subscription() {
           })}
         </div>
 
+        <div className="mt-10 text-center text-xs text-gray-400">
+          *All subscription plans are valid for the active academic admission cycle and conclude upon the official completion of CAP rounds. Subject to our <Link to="/terms" className="underline hover:text-gray-600">Terms of Use</Link>.
+        </div>
+
       </div>
 
       {showPaymentModal && selectedPlan && (

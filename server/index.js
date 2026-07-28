@@ -70,7 +70,7 @@ async function sendMail({ to, subject, html, text, replyTo }) {
     console.log(`[SMTP SUCCESS] Sent email to ${to} | Subject: "${subject}"`);
   } catch (error) {
     console.error(`[SMTP ERROR] Failed to send email to ${to}:`, error);
-    throw new Error('Failed to deliver email. Please check your SMTP configuration.');
+    throw new Error('Unable to send email at this moment. Please try again in a few minutes.');
   }
 }
 
@@ -214,23 +214,47 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false
 }));
 
-// Rate limiting
+// Trust reverse proxy (Nginx, AWS ALB, Cloudflare) to accurately capture real client IP
+app.set('trust proxy', 1);
+
+// Client IP extractor helper
+const getClientIp = (req) => {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (forwarded) return forwarded.split(',')[0].trim();
+  return req.ip || req.socket.remoteAddress || '127.0.0.1';
+};
+
+// General API rate limiting (1500 requests per 15 mins per IP)
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
-  message: 'Too many requests from this IP, please try again later.',
+  windowMs: 15 * 60 * 1000,
+  max: 1500,
+  message: { error: 'Too many requests from your IP. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
-  validate: { trustProxy: false },
+  keyGenerator: getClientIp,
+  validate: { trustProxy: false }
 });
 
+// Auth endpoints rate limiting (30 login/register attempts per 15 mins per IP)
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: NODE_ENV === 'production' ? 30 : 100, // limit auth endpoints
-  message: 'Too many authentication attempts, please try again later.',
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: { error: 'Too many authentication attempts. Please wait 15 minutes before trying again.' },
   standardHeaders: true,
   legacyHeaders: false,
-  validate: { trustProxy: false },
+  keyGenerator: getClientIp,
+  validate: { trustProxy: false }
+});
+
+// OTP / Forgot Password rate limiting (5 attempts per 15 mins per IP)
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { error: 'Too many verification requests. Please wait 15 minutes before requesting another code.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: getClientIp,
+  validate: { trustProxy: false }
 });
 
 app.use(limiter);
@@ -477,7 +501,7 @@ ${sanitizedMessage}`;
     res.json({ ok: true, message: 'Message sent successfully.' });
   } catch (error) {
     console.error('Contact form submission error:', error);
-    res.status(500).json({ error: error.message || 'Failed to send message. Please try again later.' });
+    res.status(500).json({ error: 'Failed to send message. Please try again later.' });
   }
 });
 
@@ -548,7 +572,7 @@ app.post('/api/auth/register-send-otp', authLimiter, async (req, res) => {
     }
   } catch (error) {
     console.error('Send registration OTP error:', error);
-    res.status(500).json({ error: error.message || 'Server error sending registration OTP' });
+    res.status(500).json({ error: 'Failed to send verification code. Please try again later.' });
   }
 });
 
@@ -677,14 +701,13 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
     // Secure cookie settings
     res.cookie(COOKIE_NAME, token, {
       httpOnly: true,
-      sameSite: 'strict',
+      sameSite: 'lax',
       secure: NODE_ENV === 'production',
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      path: '/',
-      domain: NODE_ENV === 'production' ? process.env.COOKIE_DOMAIN : undefined
+      path: '/'
     });
 
-    res.json({ user });
+    res.json({ user, token });
   } catch (error) {
     console.error('Registration error:', error);
     if (String(error.message).includes('UNIQUE')) {
@@ -698,17 +721,12 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
   try {
     const { email, password, turnstileToken } = req.body;
 
-    const isHuman = await verifyTurnstileToken(turnstileToken, req.ip);
-    if (!isHuman) {
-      return res.status(400).json({ error: 'Security verification failed. Please solve the captcha.' });
-    }
-
     if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password required' });
+      return res.status(400).json({ error: 'Email and password are required' });
     }
 
     // Sanitize and validate email
-    const sanitizedEmail = sanitizeInput(email).toLowerCase();
+    const sanitizedEmail = sanitizeInput(email).trim().toLowerCase();
     if (!validateEmail(sanitizedEmail)) {
       return res.status(400).json({ error: 'Invalid email format' });
     }
@@ -720,12 +738,14 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
     );
 
     if (!row) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      console.warn(`[LOGIN ATTEMPT FAILED] User email not found: "${sanitizedEmail}"`);
+      return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     const valid = await bcrypt.compare(password, row.password_hash);
     if (!valid) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      console.warn(`[LOGIN ATTEMPT FAILED] Incorrect password for email: "${sanitizedEmail}"`);
+      return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     // Check if the user is admin -> Enforce OTP verification
@@ -767,7 +787,7 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
         if (NODE_ENV !== 'production') {
           sandboxOtp = otp;
         } else {
-          return res.status(500).json({ error: `Failed to deliver email: ${emailError.message}` });
+          return res.status(500).json({ error: 'Failed to deliver admin verification email. Please try again later.' });
         }
       }
 
@@ -797,17 +817,114 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
     // Secure cookie settings
     res.cookie(COOKIE_NAME, token, {
       httpOnly: true,
-      sameSite: 'strict',
+      sameSite: 'lax',
       secure: NODE_ENV === 'production',
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      path: '/',
-      domain: NODE_ENV === 'production' ? process.env.COOKIE_DOMAIN : undefined
+      path: '/'
     });
 
-    res.json({ user });
+    res.json({ user, token });
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Forgot Password Endpoint
+app.post('/api/auth/forgot-password', otpLimiter, async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
+
+    const sanitizedEmail = sanitizeInput(email).trim().toLowerCase();
+    if (!validateEmail(sanitizedEmail)) {
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
+
+    const db = await getDb();
+    const user = await db.get('SELECT id, email, full_name FROM users WHERE email = ?', sanitizedEmail);
+
+    if (user) {
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      const expiresAt = Date.now() + 60 * 60 * 1000; // 1 hour
+
+      await db.run('DELETE FROM password_resets WHERE email = ?', sanitizedEmail);
+      await db.run(
+        'INSERT INTO password_resets (email, token, expires_at) VALUES (?, ?, ?)',
+        [sanitizedEmail, resetToken, expiresAt]
+      );
+
+      const resetUrl = `${process.env.FRONTEND_URL || 'https://diplomasenior.com'}/reset-password?token=${resetToken}`;
+      const subject = '🔑 Password Reset Request - DiplomaSenior';
+      const text = `Reset your password by opening this link: ${resetUrl}`;
+      const html = `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
+          <div style="background: linear-gradient(135deg, #2563eb, #4f46e5); padding: 20px; text-align: center; border-radius: 8px 8px 0 0; color: white;">
+            <h1 style="margin: 0; font-size: 24px; font-weight: bold; letter-spacing: 0.5px;">DiplomaSenior</h1>
+            <p style="margin: 5px 0 0; font-size: 14px; opacity: 0.9;">Password Reset Request</p>
+          </div>
+          <div style="padding: 24px; background-color: #ffffff; color: #333333; line-height: 1.6;">
+            <p style="font-size: 16px; margin-top: 0;">Hello ${user.full_name || 'Student'},</p>
+            <p style="font-size: 14px; color: #666666;">We received a request to reset your password. Click the button below to set a new password:</p>
+            <div style="margin: 24px 0; text-align: center;">
+              <a href="${resetUrl}" style="display: inline-block; font-size: 16px; font-weight: bold; color: #ffffff; background-color: #2563eb; padding: 12px 28px; border-radius: 8px; text-decoration: none;">Reset Password</a>
+            </div>
+            <p style="font-size: 12px; color: #666666;">Or copy and paste this link into your browser: <br/><a href="${resetUrl}" style="color: #2563eb;">${resetUrl}</a></p>
+            <p style="font-size: 12px; color: #ef4444; font-weight: bold; margin-top: 20px;">⚠️ This link expires in 1 hour. If you did not request this, please ignore this email.</p>
+          </div>
+        </div>
+      `;
+
+      try {
+        await sendMail({ to: sanitizedEmail, subject, text, html });
+      } catch (err) {
+        console.error('Failed to send password reset email:', err);
+      }
+    }
+
+    res.json({ ok: true, message: 'If an account exists with this email, a reset link has been sent.' });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ error: 'Failed to process request. Please try again later.' });
+  }
+});
+
+// Reset Password Endpoint
+app.post('/api/auth/reset-password', authLimiter, async (req, res) => {
+  try {
+    const { token, newPassword } = req.body;
+    if (!token || !newPassword) {
+      return res.status(400).json({ error: 'Token and new password are required' });
+    }
+
+    if (!validatePassword(newPassword)) {
+      return res.status(400).json({
+        error: 'Password must be 8-128 characters with uppercase, lowercase, number, and special character'
+      });
+    }
+
+    const db = await getDb();
+    const record = await db.get('SELECT email, expires_at FROM password_resets WHERE token = ?', token);
+
+    if (!record) {
+      return res.status(400).json({ error: 'Invalid or expired password reset token' });
+    }
+
+    if (Date.now() > record.expires_at) {
+      await db.run('DELETE FROM password_resets WHERE token = ?', token);
+      return res.status(400).json({ error: 'Reset link has expired. Please request a new one.' });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await db.run('UPDATE users SET password_hash = ? WHERE email = ?', [passwordHash, record.email]);
+    await db.run('DELETE FROM password_resets WHERE token = ?', token);
+
+    res.json({ ok: true, message: 'Password reset successfully! You can now log in.' });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ error: 'Failed to reset password. Please try again later.' });
   }
 });
 
@@ -1186,7 +1303,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     }
   } catch (error) {
     console.error('Forgot password error:', error);
-    res.status(500).json({ error: error.message || 'Server error during password reset request' });
+    res.status(500).json({ error: 'Failed to process password reset request. Please try again later.' });
   }
 });
 
@@ -1477,9 +1594,70 @@ app.get('/api/chat/status', authMiddleware, async (req, res) => {
   }
 });
 
+app.get('/api/chat/sessions', authMiddleware, async (req, res) => {
+  try {
+    const db = await getDb();
+    const sessions = await db.all(
+      'SELECT id, title, created_at, updated_at FROM chat_sessions WHERE user_id = ? ORDER BY id DESC',
+      [req.user.id]
+    );
+    res.json({ sessions: sessions || [] });
+  } catch (error) {
+    console.error('Error fetching chat sessions:', error);
+    res.status(500).json({ error: 'Failed to load chat history' });
+  }
+});
+
+app.get('/api/chat/sessions/:sessionId/messages', authMiddleware, async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    const db = await getDb();
+    const session = await db.get(
+      'SELECT id, title FROM chat_sessions WHERE id = ? AND user_id = ?',
+      [sessionId, req.user.id]
+    );
+    if (!session) {
+      return res.status(404).json({ error: 'Chat session not found' });
+    }
+    const messages = await db.all(
+      'SELECT id, role, content, created_at FROM chat_messages WHERE session_id = ? AND user_id = ? ORDER BY id ASC',
+      [sessionId, req.user.id]
+    );
+    res.json({ session, messages: messages || [] });
+  } catch (error) {
+    console.error('Error fetching session messages:', error);
+    res.status(500).json({ error: 'Failed to load messages' });
+  }
+});
+
+app.delete('/api/chat/sessions/:sessionId', authMiddleware, async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    const db = await getDb();
+    await db.run('DELETE FROM chat_messages WHERE session_id = ? AND user_id = ?', [sessionId, req.user.id]);
+    await db.run('DELETE FROM chat_sessions WHERE id = ? AND user_id = ?', [sessionId, req.user.id]);
+    res.json({ ok: true, message: 'Chat session permanently deleted' });
+  } catch (error) {
+    console.error('Error deleting chat session:', error);
+    res.status(500).json({ error: 'Failed to delete chat session' });
+  }
+});
+
+app.delete('/api/chat/sessions', authMiddleware, async (req, res) => {
+  try {
+    const db = await getDb();
+    await db.run('DELETE FROM chat_messages WHERE user_id = ?', [req.user.id]);
+    await db.run('DELETE FROM chat_sessions WHERE user_id = ?', [req.user.id]);
+    res.json({ ok: true, message: 'All chat history permanently deleted' });
+  } catch (error) {
+    console.error('Error clearing chat history:', error);
+    res.status(500).json({ error: 'Failed to clear chat history' });
+  }
+});
+
 app.post('/api/chat', authMiddleware, async (req, res) => {
   try {
-    const { message, history } = req.body;
+    const { message, history, sessionId } = req.body;
     if (!message) {
       return res.status(400).json({ error: 'Message is required' });
     }
@@ -1504,30 +1682,83 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'Daily chat limit reached (300 chats/day) for Gold plan. Please try again tomorrow!' });
     }
 
+    // Create or locate chat session
+    let activeSessionId = sessionId;
+    let sessionTitle = '';
+    if (activeSessionId) {
+      const existingSession = await db.get('SELECT id, title FROM chat_sessions WHERE id = ? AND user_id = ?', [activeSessionId, req.user.id]);
+      if (!existingSession) activeSessionId = null;
+      else sessionTitle = existingSession.title;
+    }
+
+    if (!activeSessionId) {
+      sessionTitle = message.length > 35 ? message.slice(0, 35).trim() + '...' : message.trim();
+      const insertResult = await db.run(
+        'INSERT INTO chat_sessions (user_id, title) VALUES (?, ?)',
+        [req.user.id, sessionTitle]
+      );
+      activeSessionId = insertResult.lastID;
+    }
+
+    // Record user prompt in DB
+    await db.run(
+      'INSERT INTO chat_messages (session_id, user_id, role, content) VALUES (?, ?, ?, ?)',
+      [activeSessionId, req.user.id, 'user', message]
+    );
+
     // 1. Check for basic greetings to respond immediately without consuming RAG limits
     const cleanMsg = message.trim().toLowerCase();
     const isBasicGreeting = /^(hi\b|hello\b|hey\b|greetings\b|good morning\b|good afternoon\b|good evening\b|namaste\b|hallo\b|heyy\b|heya\b|hola\b|what'?s up\b)/i.test(cleanMsg) || /^(hi|hello|hey)\s/i.test(cleanMsg);
 
     if (isBasicGreeting) {
+      const answer = 'Hello! 👋 Welcome to Diploma Senior AI Mentor! How can I assist you today? You can ask me about college cutoffs, fee structures, seat matrix, or college comparisons!';
+      await db.run(
+        'INSERT INTO chat_messages (session_id, user_id, role, content) VALUES (?, ?, ?, ?)',
+        [activeSessionId, req.user.id, 'assistant', answer]
+      );
       return res.json({
+        sessionId: activeSessionId,
+        sessionTitle,
         type: 'basic',
-        answer: 'Hello! 👋 Welcome to Diploma Senior AI Mentor! How can I assist you today? You can ask me about college cutoffs, fee structures, seat matrix, or college comparisons!'
+        answer
       });
     }
 
-    // 2. Call Python AI RAG backend service
-    const aiBaseUrl = process.env.AI_BACKEND_URL || 'https://puneri-diplomasenior.hf.space';
-    const response = await fetch(`${aiBaseUrl}/main`, {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
-      },
-      body: JSON.stringify({
-        query: message,
-        chat_history: history || []
-      })
-    });
+    // 2. Call Python AI RAG backend service (Primary with automatic live Hugging Face fallback)
+    let aiBaseUrl = process.env.AI_BACKEND_URL || 'https://puneri-diplomasenior.hf.space';
+    let response;
+
+    try {
+      response = await fetch(`${aiBaseUrl}/main`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
+        },
+        body: JSON.stringify({
+          query: message,
+          chat_history: history || []
+        })
+      });
+    } catch (primaryErr) {
+      if (aiBaseUrl !== 'https://puneri-diplomasenior.hf.space') {
+        console.warn(`[AI BACKEND FALLBACK] Primary RAG at ${aiBaseUrl} offline. Connecting to live HuggingFace space...`);
+        aiBaseUrl = 'https://puneri-diplomasenior.hf.space';
+        response = await fetch(`${aiBaseUrl}/main`, {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
+          },
+          body: JSON.stringify({
+            query: message,
+            chat_history: history || []
+          })
+        });
+      } else {
+        throw primaryErr;
+      }
+    }
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -1536,10 +1767,21 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
     }
 
     const data = await response.json();
+    const answer = data.answer || data.message || 'Thank you for your query.';
+
+    // Save assistant response in DB
+    await db.run(
+      'INSERT INTO chat_messages (session_id, user_id, role, content) VALUES (?, ?, ?, ?)',
+      [activeSessionId, req.user.id, 'assistant', answer]
+    );
+
+    await db.run(
+      'UPDATE chat_sessions SET updated_at = datetime("now") WHERE id = ?',
+      [activeSessionId]
+    );
 
     // 3. Only increment count if query is classified as RAG
     if (data.type === 'rag') {
-      // Increment count in DB
       if (record) {
         await db.run(
           'UPDATE daily_chat_counts SET count = ? WHERE user_id = ? AND date = ?',
@@ -1553,7 +1795,11 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
       }
     }
 
-    res.json(data);
+    res.json({
+      ...data,
+      sessionId: activeSessionId,
+      sessionTitle
+    });
   } catch (error) {
     console.error('Chatbot proxy error:', error);
     res.status(500).json({ error: 'Failed to connect to AI Chatbot RAG service' });

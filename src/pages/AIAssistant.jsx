@@ -190,11 +190,10 @@ function CategoryDocumentChecklistWidget({ initialCategory = 'all' }) {
             key={cat.id}
             type="button"
             onClick={() => setActiveCategory(cat.id)}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all active:scale-95 cursor-pointer ${
-              activeCategory === cat.id
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all active:scale-95 cursor-pointer ${activeCategory === cat.id
                 ? 'bg-blue-600 text-white shadow-2xs'
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900 border border-gray-200/60'
-            }`}
+              }`}
           >
             {cat.label}
           </button>
@@ -209,9 +208,8 @@ function CategoryDocumentChecklistWidget({ initialCategory = 'all' }) {
               <span className="text-xs font-bold text-gray-900 flex items-center gap-1">
                 <span className="text-blue-500">✓</span> {doc.name}
               </span>
-              <span className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded ${
-                doc.mandatory ? 'bg-red-100 text-red-700' : 'bg-gray-200 text-gray-700'
-              }`}>
+              <span className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded ${doc.mandatory ? 'bg-red-100 text-red-700' : 'bg-gray-200 text-gray-700'
+                }`}>
                 {doc.mandatory ? 'Mandatory' : 'Optional'}
               </span>
             </div>
@@ -247,12 +245,12 @@ function DistrictSelectorWidget({ onConfirm }) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState([]);
 
-  const filtered = MAHARASHTRA_DISTRICTS_LIST.filter(d => 
+  const filtered = MAHARASHTRA_DISTRICTS_LIST.filter(d =>
     d.toLowerCase().includes(search.toLowerCase())
   );
 
   const toggleSelect = (dist) => {
-    setSelected(prev => 
+    setSelected(prev =>
       prev.includes(dist) ? prev.filter(x => x !== dist) : [...prev, dist]
     );
   };
@@ -283,11 +281,10 @@ function DistrictSelectorWidget({ onConfirm }) {
                 key={i}
                 type="button"
                 onClick={() => toggleSelect(dist)}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all active:scale-95 flex items-center gap-1 cursor-pointer ${
-                  isSel
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all active:scale-95 flex items-center gap-1 cursor-pointer ${isSel
                     ? 'bg-blue-600 text-white shadow-2xs'
                     : 'bg-gray-100 text-gray-700 hover:bg-blue-50 hover:text-blue-700 border border-gray-200/60'
-                }`}
+                  }`}
               >
                 <span>{isSel ? '✓' : '+'}</span>
                 <span>{dist}</span>
@@ -316,12 +313,12 @@ function DepartmentSelectorWidget({ onConfirm }) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState([]);
 
-  const filtered = ENGINEERING_DEPARTMENTS_LIST.filter(d => 
+  const filtered = ENGINEERING_DEPARTMENTS_LIST.filter(d =>
     d.toLowerCase().includes(search.toLowerCase())
   );
 
   const toggleSelect = (dept) => {
-    setSelected(prev => 
+    setSelected(prev =>
       prev.includes(dept) ? prev.filter(x => x !== dept) : [...prev, dept]
     );
   };
@@ -352,11 +349,10 @@ function DepartmentSelectorWidget({ onConfirm }) {
                 key={i}
                 type="button"
                 onClick={() => toggleSelect(dept)}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all active:scale-95 flex items-center gap-1 cursor-pointer ${
-                  isSel
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all active:scale-95 flex items-center gap-1 cursor-pointer ${isSel
                     ? 'bg-indigo-600 text-white shadow-2xs'
                     : 'bg-gray-100 text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200/60'
-                }`}
+                  }`}
               >
                 <span>{isSel ? '✓' : '+'}</span>
                 <span>{dept}</span>
@@ -451,6 +447,12 @@ export default function AIAssistant() {
     chatsLeft: 0
   });
 
+  // Chat History Sidebar state
+  const [sessions, setSessions] = useState([]);
+  const [currentSessionId, setCurrentSessionId] = useState(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+
   const fetchChatStatus = async () => {
     if (!user) return;
     try {
@@ -466,11 +468,99 @@ export default function AIAssistant() {
     }
   };
 
+  const fetchSessions = async () => {
+    if (!user) return;
+    setSessionsLoading(true);
+    try {
+      const res = await fetch('/api/chat/sessions', { credentials: 'include' });
+      if (res.ok) {
+        const data = await res.json();
+        setSessions(data.sessions || []);
+      }
+    } catch (err) {
+      console.error('Error fetching chat sessions:', err);
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
   React.useEffect(() => {
     if (user) {
       fetchChatStatus();
+      fetchSessions();
+    } else {
+      setSessions([]);
+      setCurrentSessionId(null);
     }
   }, [user]);
+
+  const handleSelectSession = async (sessionId) => {
+    if (sessionId === currentSessionId) {
+      setIsSidebarOpen(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/chat/sessions/${sessionId}/messages`, { credentials: 'include' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.messages && data.messages.length > 0) {
+          setMessages(data.messages.map(m => ({ role: m.role, content: m.content })));
+        } else {
+          setMessages([{ role: 'assistant', content: 'Hello! Ask me anything about college cutoffs.' }]);
+        }
+        setCurrentSessionId(sessionId);
+      }
+    } catch (err) {
+      console.error('Error loading session messages:', err);
+    } finally {
+      setLoading(false);
+      setIsSidebarOpen(false);
+    }
+  };
+
+  const handleNewChat = () => {
+    setCurrentSessionId(null);
+    setMessages([
+      { role: 'assistant', content: 'Hello! I am your Diploma Senior AI Mentor. Ask me anything about college cutoffs and admissions.' }
+    ]);
+    setIsSidebarOpen(false);
+  };
+
+  const handleDeleteSession = async (e, sessionId) => {
+    e.stopPropagation();
+    if (!window.confirm('Delete this chat history permanently?')) return;
+    try {
+      const res = await fetch(`/api/chat/sessions/${sessionId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      if (res.ok) {
+        setSessions(prev => prev.filter(s => s.id !== sessionId));
+        if (currentSessionId === sessionId) {
+          handleNewChat();
+        }
+      }
+    } catch (err) {
+      console.error('Error deleting session:', err);
+    }
+  };
+
+  const handleClearAllHistory = async () => {
+    if (!window.confirm('Are you sure you want to delete ALL your chat history permanently from database?')) return;
+    try {
+      const res = await fetch('/api/chat/sessions', {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      if (res.ok) {
+        setSessions([]);
+        handleNewChat();
+      }
+    } catch (err) {
+      console.error('Error clearing history:', err);
+    }
+  };
 
   const isLimitReached = useMemo(() => {
     if (!user) return false;
@@ -542,6 +632,7 @@ export default function AIAssistant() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: userMessage.content,
+          sessionId: currentSessionId,
           history: messages.map(m => ({
             role: m.role,
             content: m.content
@@ -556,7 +647,12 @@ export default function AIAssistant() {
 
       const data = await res.json();
       const fullAnswer = data.answer || "I couldn't process your request. Please try again.";
-      
+
+      if (data.sessionId) {
+        setCurrentSessionId(data.sessionId);
+        fetchSessions();
+      }
+
       // Update limit status from DB immediately
       fetchChatStatus();
 
@@ -573,24 +669,132 @@ export default function AIAssistant() {
   };
 
   return (
-    <div className="flex flex-col h-screen pt-16 bg-gray-50 overflow-hidden">
+    <div className="flex flex-col h-screen pt-16 bg-gray-50 overflow-hidden relative">
+      {/* Sliding History Drawer Overlay */}
+      {isSidebarOpen && (
+        <div
+          onClick={() => setIsSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs transition-opacity duration-300"
+        />
+      )}
+
+      {/* Sliding History Sidebar Drawer */}
+      <aside
+        className={`fixed top-16 left-0 bottom-0 z-50 w-72 md:w-80 bg-white border-r border-gray-200/80 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+      >
+        {/* Sidebar Header */}
+        <div className="p-4 border-b border-gray-150 flex items-center justify-between bg-gradient-to-r from-blue-50/50 to-indigo-50/50">
+          <button
+            onClick={handleNewChat}
+            className="flex-1 py-2 px-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer mr-2"
+          >
+            <span>+</span>
+            <span>New Chat</span>
+          </button>
+          <button
+            onClick={() => setIsSidebarOpen(false)}
+            className="w-8 h-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center text-lg font-bold cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Sessions List */}
+        <div className="flex-1 overflow-y-auto p-3 space-y-1 custom-scrollbar">
+          {sessionsLoading ? (
+            <div className="py-8 text-center text-xs text-gray-400 font-medium animate-pulse">
+              Loading chat history...
+            </div>
+          ) : sessions.length === 0 ? (
+            <div className="py-12 text-center text-xs text-gray-400 px-4 space-y-2">
+              <div className="text-2xl opacity-60">💬</div>
+              <div className="font-semibold text-gray-600">No chat history yet</div>
+              <p className="text-[11px] text-gray-400">Your past AI doubt conversations will appear here.</p>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                Recent Chats
+              </div>
+              {sessions.map(s => {
+                const isActive = currentSessionId === s.id;
+                return (
+                  <div
+                    key={s.id}
+                    onClick={() => handleSelectSession(s.id)}
+                    className={`group relative flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${isActive
+                        ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-2xs'
+                        : 'text-gray-700 hover:bg-gray-100/80 hover:text-gray-900'
+                      }`}
+                  >
+                    <div className="flex items-center gap-2 truncate mr-2">
+                      <span className="text-xs opacity-70">💬</span>
+                      <span className="truncate">{s.title || 'Untitled Chat'}</span>
+                    </div>
+                    <button
+                      onClick={(e) => handleDeleteSession(e, s.id)}
+                      title="Delete chat permanently from database"
+                      className="opacity-0 group-hover:opacity-100 hover:text-red-600 p-1 rounded-md hover:bg-red-50 text-gray-400 transition-all cursor-pointer text-xs"
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Sidebar Footer */}
+        {sessions.length > 0 && (
+          <div className="p-3 border-t border-gray-150 bg-gray-50/50">
+            <button
+              onClick={handleClearAllHistory}
+              className="w-full py-2 px-3 text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <span>🗑️</span>
+              <span>Clear All History</span>
+            </button>
+          </div>
+        )}
+      </aside>
+
+      {/* Top-Left Hamburger Trigger Button - Always anchored at Top-Left in Idle Landing State */}
+      {user && !hasStartedChat && (
+        <button
+          onClick={() => setIsSidebarOpen(prev => !prev)}
+          title="Chat History"
+          className="absolute top-20 left-4 md:left-6 z-30 w-10 h-10 rounded-xl bg-white hover:bg-blue-50 text-gray-700 hover:text-blue-600 flex items-center justify-center text-xl font-bold transition-all shadow-md border border-gray-200/80 cursor-pointer"
+        >
+          ☰
+        </button>
+      )}
+
       {/* Centered Hero in Idle State & Smooth Top-Left Header when Chat Starts */}
-      <div className={`transition-all duration-500 ease-in-out border-b border-gray-200/80 z-20 ${
-        hasStartedChat 
-          ? 'flex-none bg-white py-2.5 px-4 md:px-8 flex items-center justify-between shadow-xs' 
+      <div className={`transition-all duration-500 ease-in-out border-b border-gray-200/80 z-20 ${hasStartedChat
+          ? 'flex-none bg-white py-2.5 px-4 md:px-8 flex items-center justify-between shadow-xs'
           : 'flex-1 bg-gradient-to-b from-white to-gray-50 p-6 flex flex-col items-center justify-center text-center'
-      }`}>
-        <div className={`flex items-center gap-4 transition-all duration-500 ease-in-out ${
-          hasStartedChat ? 'flex-row' : 'flex-col items-center text-center'
         }`}>
-          {/* Animated Avatar Container */}
-          <div className={`relative transition-all duration-500 ease-in-out ${
-            hasStartedChat ? 'w-10 h-10' : 'w-24 h-24 mb-2'
+        <div className={`flex items-center gap-3 md:gap-4 transition-all duration-500 ease-in-out ${hasStartedChat ? 'flex-row' : 'flex-col items-center text-center'
           }`}>
-            <div className="absolute -inset-1.5 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 opacity-30 blur-lg animate-pulse"></div>
-            <div className={`relative rounded-full bg-gradient-to-br from-gray-50 to-white flex items-center justify-center overflow-hidden shadow-lg border-2 border-white transition-all duration-500 ease-in-out ${
-              hasStartedChat ? 'w-10 h-10' : 'w-24 h-24'
+          {/* Hamburger Menu Trigger Button in Header Bar when chat has started */}
+          {user && hasStartedChat && (
+            <button
+              onClick={() => setIsSidebarOpen(prev => !prev)}
+              title="Chat History"
+              className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-blue-50 text-gray-700 hover:text-blue-600 flex items-center justify-center text-lg font-bold transition-all shadow-2xs border border-gray-200/60 cursor-pointer flex-none"
+            >
+              ☰
+            </button>
+          )}
+
+          {/* Animated Avatar Container */}
+          <div className={`relative transition-all duration-500 ease-in-out ${hasStartedChat ? 'w-10 h-10' : 'w-24 h-24 mb-2'
             }`}>
+            <div className="absolute -inset-1.5 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 opacity-30 blur-lg animate-pulse"></div>
+            <div className={`relative rounded-full bg-gradient-to-br from-gray-50 to-white flex items-center justify-center overflow-hidden shadow-lg border-2 border-white transition-all duration-500 ease-in-out ${hasStartedChat ? 'w-10 h-10' : 'w-24 h-24'
+              }`}>
               <img
                 src={avatarUrl}
                 onError={() => setAvatarUrl(fallbackAvatar)}
@@ -602,26 +806,23 @@ export default function AIAssistant() {
           </div>
 
           {/* Title & Subtitle */}
-          <div className={`flex flex-col transition-all duration-500 ease-in-out ${
-            hasStartedChat ? 'text-left' : 'items-center text-center'
-          }`}>
-            <h1 className={`font-extrabold text-gray-900 flex items-center gap-2 transition-all duration-500 ease-in-out ${
-              hasStartedChat 
-                ? 'text-sm md:text-base' 
-                : 'text-2xl md:text-3xl text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600'
+          <div className={`flex flex-col transition-all duration-500 ease-in-out ${hasStartedChat ? 'text-left' : 'items-center text-center'
             }`}>
+            <h1 className={`font-extrabold text-gray-900 flex items-center gap-2 transition-all duration-500 ease-in-out ${hasStartedChat
+                ? 'text-sm md:text-base'
+                : 'text-2xl md:text-3xl text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600'
+              }`}>
               Diploma Senior AI
               <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold uppercase tracking-wider">
                 Beta
               </span>
             </h1>
-            
+
             {/* Subtitle - transparently shrinks & fades out when chat starts */}
-            <div className={`transition-all duration-500 ease-in-out overflow-hidden ${
-              hasStartedChat 
-                ? 'max-h-0 opacity-0 scale-95 pointer-events-none' 
+            <div className={`transition-all duration-500 ease-in-out overflow-hidden ${hasStartedChat
+                ? 'max-h-0 opacity-0 scale-95 pointer-events-none'
                 : 'max-h-16 opacity-100 mt-2 text-sm md:text-base text-gray-500 max-w-md font-medium'
-            }`}>
+              }`}>
               Your AI assistant for college cutoffs, fee structures & DSE admission guidance.
             </div>
           </div>
@@ -690,13 +891,13 @@ export default function AIAssistant() {
                         )}
 
                         {msg.role === 'assistant' && msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST') && (
-                          <CategoryDocumentChecklistWidget 
+                          <CategoryDocumentChecklistWidget
                             initialCategory={
                               msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST:obc]]') ? 'obc' :
-                              msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST:scst]]') ? 'scst' :
-                              msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST:ews]]') ? 'ews' :
-                              msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST:tfws]]') ? 'tfws' : 'all'
-                            } 
+                                msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST:scst]]') ? 'scst' :
+                                  msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST:ews]]') ? 'ews' :
+                                    msg.content.includes('[[SHOW_DOCUMENT_CHECKLIST:tfws]]') ? 'tfws' : 'all'
+                            }
                           />
                         )}
                       </>
@@ -737,7 +938,7 @@ export default function AIAssistant() {
                   <span className="text-emerald-600 font-bold">✓ Unlimited chats today</span>
                 ) : (
                   <span>
-                    Chats used: <span className="font-bold text-gray-800">{chatStatus.chatsSent}</span> / <span className="font-bold text-gray-800">{chatStatus.limit}</span> today 
+                    Chats used: <span className="font-bold text-gray-800">{chatStatus.chatsSent}</span> / <span className="font-bold text-gray-800">{chatStatus.limit}</span> today
                     {chatStatus.limit > 0 && (
                       <span className="ml-1.5 text-blue-600 font-bold">({chatStatus.chatsLeft} left)</span>
                     )}
