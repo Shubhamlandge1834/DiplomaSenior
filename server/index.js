@@ -271,12 +271,8 @@ app.use(cors({
 
     const lowerOrigin = origin.toLowerCase();
     const isAllowed = allowedOrigins.includes(origin) || 
-                      lowerOrigin.endsWith('.vercel.app') || 
                       lowerOrigin.includes('localhost') ||
-                      lowerOrigin.endsWith('.onrender.com') ||
-                      lowerOrigin.includes('diploma') ||
-                      lowerOrigin.includes('senior') ||
-                      lowerOrigin.includes('vercel');
+                      lowerOrigin.includes('diplomasenior');
 
     if (isAllowed) {
       callback(null, true);
@@ -862,7 +858,7 @@ app.post('/api/auth/forgot-password', otpLimiter, async (req, res) => {
         [sanitizedEmail, resetToken, expiresAt]
       );
 
-      const resetUrl = `${process.env.FRONTEND_URL || 'https://diplomasenior.com'}/reset-password?token=${resetToken}`;
+      const resetUrl = `https://diplomasenior.com/reset-password?token=${resetToken}`;
       const subject = '🔑 Password Reset Request - DiplomaSenior';
       const text = `Reset your password by opening this link: ${resetUrl}`;
       const html = `
@@ -1268,7 +1264,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     );
 
     // Construct frontend reset link
-    const base = process.env.FRONTEND_URL || 'https://diplomasenior.com';
+    const base = 'https://diplomasenior.com';
     const resetLink = `${base}/reset-password?token=${token}`;
 
     // Send real email using configured transporter
@@ -1504,7 +1500,7 @@ app.get('/api/admin/announcements', authMiddleware, adminMiddleware, async (req,
   try {
     const db = await getDb();
     const announcements = await db.all('SELECT * FROM announcements ORDER BY created_at DESC');
-    res.json({ announcements });
+    res.json({ success: true, announcements });
   } catch (error) {
     console.error('Error fetching admin announcements:', error);
     res.status(500).json({ error: 'Failed to fetch announcements' });
@@ -1518,18 +1514,19 @@ app.post('/api/admin/announcements', authMiddleware, adminMiddleware, async (req
       return res.status(400).json({ error: 'Title and message are required' });
     }
     const db = await getDb();
+    const activeVal = (isActive !== false && isActive !== 0 && isActive !== '0') ? 1 : 0;
     const result = await db.run(
       'INSERT INTO announcements (title, message, link_url, link_label, badge_text, is_active) VALUES (?, ?, ?, ?, ?, ?)',
       [
-        title.trim(),
-        message.trim(),
-        (linkUrl || '').trim(),
-        (linkLabel || '').trim(),
-        (badgeText || 'IMPORTANT').trim(),
-        isActive !== false ? 1 : 0
+        String(title).trim(),
+        String(message).trim(),
+        String(linkUrl || '').trim(),
+        String(linkLabel || '').trim(),
+        String(badgeText || 'IMPORTANT').trim(),
+        activeVal
       ]
     );
-    res.json({ ok: true, id: result.lastID, message: 'Announcement created and published successfully!' });
+    res.json({ success: true, ok: true, id: result.lastID, message: 'Announcement created and published successfully!' });
   } catch (error) {
     console.error('Error creating announcement:', error);
     res.status(500).json({ error: 'Failed to create announcement' });
@@ -1543,23 +1540,25 @@ app.put('/api/admin/announcements/:id', authMiddleware, adminMiddleware, async (
     const db = await getDb();
 
     if (title !== undefined && message !== undefined) {
+      const activeVal = (isActive !== false && isActive !== 0 && isActive !== '0') ? 1 : 0;
       await db.run(
         'UPDATE announcements SET title = ?, message = ?, link_url = ?, link_label = ?, badge_text = ?, is_active = ? WHERE id = ?',
         [
-          title.trim(),
-          message.trim(),
-          (linkUrl || '').trim(),
-          (linkLabel || '').trim(),
-          (badgeText || 'IMPORTANT').trim(),
-          isActive !== false ? 1 : 0,
+          String(title).trim(),
+          String(message).trim(),
+          String(linkUrl || '').trim(),
+          String(linkLabel || '').trim(),
+          String(badgeText || 'IMPORTANT').trim(),
+          activeVal,
           id
         ]
       );
     } else if (isActive !== undefined) {
-      await db.run('UPDATE announcements SET is_active = ? WHERE id = ?', [isActive ? 1 : 0, id]);
+      const activeVal = (isActive === true || isActive === 1 || isActive === '1') ? 1 : 0;
+      await db.run('UPDATE announcements SET is_active = ? WHERE id = ?', [activeVal, id]);
     }
 
-    res.json({ ok: true, message: 'Announcement updated successfully' });
+    res.json({ success: true, ok: true, message: 'Announcement updated successfully' });
   } catch (error) {
     console.error('Error updating announcement:', error);
     res.status(500).json({ error: 'Failed to update announcement' });
@@ -1571,7 +1570,7 @@ app.delete('/api/admin/announcements/:id', authMiddleware, adminMiddleware, asyn
     const { id } = req.params;
     const db = await getDb();
     await db.run('DELETE FROM announcements WHERE id = ?', [id]);
-    res.json({ ok: true, message: 'Announcement deleted successfully' });
+    res.json({ success: true, ok: true, message: 'Announcement deleted successfully' });
   } catch (error) {
     console.error('Error deleting announcement:', error);
     res.status(500).json({ error: 'Failed to delete announcement' });
@@ -1582,10 +1581,10 @@ app.get('/api/announcements', async (req, res) => {
   try {
     const db = await getDb();
     const announcements = await db.all('SELECT * FROM announcements WHERE is_active = 1 ORDER BY created_at DESC');
-    res.json({ announcements });
+    res.json({ success: true, announcements });
   } catch (error) {
     console.error('Error fetching public announcements:', error);
-    res.json({ announcements: [] });
+    res.json({ success: true, announcements: [] });
   }
 });
 
@@ -2558,84 +2557,7 @@ app.post('/api/admin/delete-admin', authMiddleware, adminMiddleware, async (req,
   }
 });
 
-// ==================== ANNOUNCEMENTS API ====================
-app.get('/api/announcements', async (req, res) => {
-  try {
-    const db = await getDb();
-    const announcements = await db.all('SELECT * FROM announcements WHERE is_active = 1 ORDER BY created_at DESC');
-    res.json({ success: true, announcements });
-  } catch (error) {
-    console.error('Error fetching public announcements:', error);
-    res.status(500).json({ error: 'Failed to fetch announcements' });
-  }
-});
 
-app.get('/api/admin/announcements', authMiddleware, adminMiddleware, async (req, res) => {
-  try {
-    const db = await getDb();
-    const announcements = await db.all('SELECT * FROM announcements ORDER BY created_at DESC');
-    res.json({ success: true, announcements });
-  } catch (error) {
-    console.error('Error fetching admin announcements:', error);
-    res.status(500).json({ error: 'Failed to fetch announcements' });
-  }
-});
-
-app.post('/api/admin/announcements', authMiddleware, adminMiddleware, async (req, res) => {
-  try {
-    const { title, message, linkUrl, linkLabel, badgeText, isActive } = req.body;
-    if (!title || !message) {
-      return res.status(400).json({ error: 'Title and Message are required' });
-    }
-    const db = await getDb();
-    const activeVal = isActive !== false && isActive !== 0 ? 1 : 0;
-    const result = await db.run(
-      'INSERT INTO announcements (title, message, link_url, link_label, badge_text, is_active) VALUES (?, ?, ?, ?, ?, ?)',
-      [title, message, linkUrl || '', linkLabel || '', badgeText || 'IMPORTANT', activeVal]
-    );
-    res.json({ success: true, id: result.lastID, message: 'Announcement created successfully' });
-  } catch (error) {
-    console.error('Error creating announcement:', error);
-    res.status(500).json({ error: 'Failed to create announcement' });
-  }
-});
-
-app.put('/api/admin/announcements/:id', authMiddleware, adminMiddleware, async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { title, message, linkUrl, linkLabel, badgeText, isActive } = req.body;
-    const db = await getDb();
-    const activeVal = isActive ? 1 : 0;
-    
-    if (title !== undefined && message !== undefined) {
-      await db.run(
-        'UPDATE announcements SET title = ?, message = ?, link_url = ?, link_label = ?, badge_text = ?, is_active = ? WHERE id = ?',
-        [title, message, linkUrl || '', linkLabel || '', badgeText || 'IMPORTANT', activeVal, id]
-      );
-    } else if (isActive !== undefined) {
-      await db.run(
-        'UPDATE announcements SET is_active = ? WHERE id = ?',
-        [activeVal, id]
-      );
-    }
-    res.json({ success: true, message: 'Announcement updated successfully' });
-  } catch (error) {
-    console.error('Error updating announcement:', error);
-    res.status(500).json({ error: 'Failed to update announcement' });
-  }
-});
-
-app.delete('/api/admin/announcements/:id', authMiddleware, adminMiddleware, async (req, res) => {
-  try {
-    const { id } = req.params;
-    const db = await getDb();
-    await db.run('DELETE FROM announcements WHERE id = ?', id);
-    res.json({ success: true, message: 'Announcement deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting announcement:', error);
-    res.status(500).json({ error: 'Failed to delete announcement' });
-  }
-});
 
 console.log(`Attempting to bind to port ${PORT}...`);
 app.listen(PORT, '0.0.0.0', () => {

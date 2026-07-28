@@ -447,6 +447,11 @@ class FirestoreAdapter {
       }
 
       if (cleanSqlLower.startsWith('delete')) {
+        if (cleanSqlLower.includes('announcements')) {
+          const annId = String(params[0]);
+          await this.fs.collection('announcements').doc(annId).delete();
+          return { changes: 1 };
+        }
         if (cleanSqlLower.includes('email_otps')) {
           await this.fs.collection('email_otps').doc(params[0]).delete();
           return { changes: 1 };
@@ -721,13 +726,11 @@ class FirestoreAdapter {
       }
 
       if (cleanSqlLower.includes('from announcements')) {
-        let snap;
-        if (cleanSqlLower.includes('where is_active = 1')) {
-          snap = await this.fs.collection('announcements').where('is_active', '==', 1).get();
-        } else {
-          snap = await this.fs.collection('announcements').get();
+        const snap = await this.fs.collection('announcements').get();
+        let results = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        if (cleanSqlLower.includes('where is_active = 1') || cleanSqlLower.includes('is_active = 1')) {
+          results = results.filter(a => a.is_active === 1 || a.is_active === true || a.is_active === '1');
         }
-        const results = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         results.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
         return results;
       }
@@ -956,6 +959,21 @@ export async function getDb() {
     is_active INTEGER DEFAULT 1,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );`);
+
+  const colsAnnouncements = await sqliteDb.all("PRAGMA table_info(announcements)");
+  const namesAnnouncements = colsAnnouncements.map(c => c.name);
+  if (!namesAnnouncements.includes('link_url')) {
+    await sqliteDb.exec("ALTER TABLE announcements ADD COLUMN link_url TEXT");
+  }
+  if (!namesAnnouncements.includes('link_label')) {
+    await sqliteDb.exec("ALTER TABLE announcements ADD COLUMN link_label TEXT");
+  }
+  if (!namesAnnouncements.includes('badge_text')) {
+    await sqliteDb.exec("ALTER TABLE announcements ADD COLUMN badge_text TEXT DEFAULT 'IMPORTANT'");
+  }
+  if (!namesAnnouncements.includes('is_active')) {
+    await sqliteDb.exec("ALTER TABLE announcements ADD COLUMN is_active INTEGER DEFAULT 1");
+  }
 
   await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS chat_sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

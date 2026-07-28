@@ -170,6 +170,8 @@ export default function CollegeOptionsGenerator() {
   const [selectedCities, setSelectedCities] = useState([]);
   const [selectedCourses, setSelectedCourses] = useState([]);
   const [priorityMode, setPriorityMode] = useState("");
+  const [selectAllDistrictColleges, setSelectAllDistrictColleges] = useState(false);
+  const [selectedDistrictFilter, setSelectedDistrictFilter] = useState('all');
   const [options, setOptions] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasGenerated, setHasGenerated] = useState(false);
@@ -441,8 +443,8 @@ export default function CollegeOptionsGenerator() {
       setOptions([]);
       return;
     }
-    if (selectedCourses.length === 0) {
-      alert('Please select at least one preferred department (course) before generating your Option Form.');
+    if (!selectAllDistrictColleges && selectedCourses.length === 0) {
+      alert('Please select at least one preferred department (course) or check "Select all colleges of selected districts".');
       setDesktopActiveTab(4);
       setHasGenerated(false);
       setOptions([]);
@@ -458,6 +460,7 @@ export default function CollegeOptionsGenerator() {
 
     setIsGenerating(true);
     setCurrentPage(1);
+    setSelectedDistrictFilter('all');
     try {
       // Safe userMarks computation
       let userMarks = Number(profile?.percentage || 0);
@@ -472,7 +475,7 @@ export default function CollegeOptionsGenerator() {
 
       console.log('User marks:', userMarks, 'User category:', userCategory);
       console.log('Selected cities:', selectedCities);
-      console.log('Selected courses:', selectedCourses);
+      console.log('Selected courses:', selectedCourses, 'Select All District Colleges:', selectAllDistrictColleges);
 
       // Filter data based on user criteria
       const isMale = profile?.gender?.toLowerCase() === 'male';
@@ -520,8 +523,8 @@ export default function CollegeOptionsGenerator() {
           if (!isMatched) return false;
         }
 
-        // Filter by selected courses
-        if (selectedCourses.length > 0) {
+        // Filter by selected courses (Bypassed if "Select all colleges of selected districts" is checked)
+        if (!selectAllDistrictColleges && selectedCourses.length > 0) {
           if (!selectedCourses.includes(item.course)) {
             return false;
           }
@@ -921,13 +924,41 @@ export default function CollegeOptionsGenerator() {
                 <select
                   value={priorityMode}
                   onChange={(e) => setPriorityMode(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white mb-3"
                 >
                   <option value="">-- Select Sort Priority Mode --</option>
                   <option value="district">District-wise Priority (District first, then Department)</option>
                   <option value="course">Department-wise Priority (Department first, then District)</option>
                   <option value="mix">DiplomaSenior Suggestion (Recommended Priority)</option>
                 </select>
+
+                {/* Checkbox for selecting all colleges of selected districts */}
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-blue-200 bg-blue-50/50 hover:bg-blue-50 cursor-pointer transition-all">
+                  <input
+                    type="checkbox"
+                    checked={selectAllDistrictColleges}
+                    onChange={(e) => setSelectAllDistrictColleges(e.target.checked)}
+                    className="w-4 h-4 mt-0.5 text-blue-600 rounded focus:ring-blue-500 border-gray-300 cursor-pointer shrink-0"
+                  />
+                  <div>
+                    <div className="text-xs font-bold text-gray-900">
+                      Select all colleges of selected districts
+                    </div>
+                    <div className="text-[11px] text-gray-600 mt-0.5 leading-tight">
+                      Includes all colleges & departments across your selected district(s), ordered by ranks & priority.
+                    </div>
+                  </div>
+                </label>
+
+                {selectedCities.length > 0 && (
+                  <div className="mt-3 flex items-center gap-1.5 flex-wrap">
+                    {selectedCities.map((city, idx) => (
+                      <span key={idx} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+                        📍 {city}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <button
@@ -1288,6 +1319,45 @@ export default function CollegeOptionsGenerator() {
                       </span>
                     </button>
                   </div>
+
+                  {/* Selection Checkbox for all colleges of selected districts & District Tabs */}
+                  <div className="mt-6 pt-5 border-t border-gray-150">
+                    <label className="flex items-start gap-3 p-4 rounded-2xl border border-blue-200 bg-blue-50/50 hover:bg-blue-50 cursor-pointer transition-all shadow-xs">
+                      <input
+                        type="checkbox"
+                        checked={selectAllDistrictColleges}
+                        onChange={(e) => setSelectAllDistrictColleges(e.target.checked)}
+                        className="w-5 h-5 mt-0.5 text-blue-600 rounded focus:ring-blue-500 border-gray-300 cursor-pointer shrink-0"
+                      />
+                      <div>
+                        <div className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                          Select all colleges of selected districts
+                          <span className="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide bg-blue-600 text-white rounded-full">New</span>
+                        </div>
+                        <div className="text-xs text-gray-600 mt-1 leading-relaxed">
+                          When checked, displays <strong>all engineering colleges and departments</strong> within your selected district(s), automatically ordered by official ranks and your selected sort priority mode.
+                        </div>
+                      </div>
+                    </label>
+
+                    {/* Little Tabs for Selected Districts */}
+                    {selectedCities.length > 0 && (
+                      <div className="mt-4 p-3 bg-gray-50 border border-gray-200 rounded-xl">
+                        <div className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Selected District Tabs ({selectedCities.length}):</div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {selectedCities.map((city, idx) => (
+                            <span
+                              key={idx}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 border border-blue-200 shadow-xs"
+                            >
+                              <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center font-extrabold">{idx + 1}</span>
+                              📍 {city}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -1488,6 +1558,49 @@ export default function CollegeOptionsGenerator() {
                 </div>
               ) : (
                 <div className="relative">
+                  {/* Interactive District Filter Tabs */}
+                  {selectedCities.length > 0 && (
+                    <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-1.5 pt-1">
+                      <span className="text-xs font-bold text-gray-500 uppercase shrink-0">Filter District:</span>
+                      <button
+                        onClick={() => { setSelectedDistrictFilter('all'); setCurrentPage(1); }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+                          selectedDistrictFilter === 'all'
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
+                        }`}
+                      >
+                        All Selected Districts ({options.length})
+                      </button>
+                      {selectedCities.map((city, idx) => {
+                        const isAurangabadGroup = (name) => name.includes("aurangabad") || name.includes("sambhajinagar");
+                        const isOsmanabadGroup = (name) => name.includes("osmanabad") || name.includes("dharashiv");
+
+                        const count = options.filter(o => {
+                          const cCity = (o.city || "").toLowerCase();
+                          const sCity = city.toLowerCase();
+                          if (isAurangabadGroup(sCity)) return isAurangabadGroup(cCity);
+                          if (isOsmanabadGroup(sCity)) return isOsmanabadGroup(cCity);
+                          return cCity.includes(sCity) || sCity.includes(cCity);
+                        }).length;
+
+                        return (
+                          <button
+                            key={idx}
+                            onClick={() => { setSelectedDistrictFilter(city); setCurrentPage(1); }}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
+                              selectedDistrictFilter === city
+                                ? 'bg-blue-600 text-white shadow-sm'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
+                            }`}
+                          >
+                            📍 {city} <span className="opacity-80">({count})</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   <div className="overflow-x-auto rounded-xl border border-gray-100">
                     <table className="w-full text-sm">
                       <thead className="bg-gray-50">
@@ -1500,45 +1613,83 @@ export default function CollegeOptionsGenerator() {
                         </tr>
                       </thead>
                       <tbody>
-                        {(isPremium ? options.slice((currentPage - 1) * 10, currentPage * 10) : options.slice(0, 3)).map((option, idx) => (
-                          <tr key={idx} className="border-t border-gray-100">
-                            <td className="px-4 py-3 text-gray-500 font-semibold">{isPremium ? ((currentPage - 1) * 10 + idx + 1) : (idx + 1)}</td>
-                            <td className="px-4 py-3 text-gray-900 font-mono">{option.choice_code}</td>
-                            <td className="px-4 py-3 text-gray-900">{option.college_name}</td>
-                            <td className="px-4 py-3 text-gray-700">{option.department_name}</td>
-                            <td className="px-4 py-3 text-gray-700">{option.city}</td>
-                          </tr>
-                        ))}
+                        {(() => {
+                          const displayedOptions = options.filter(option => {
+                            if (selectedDistrictFilter === 'all') return true;
+                            const sCity = selectedDistrictFilter.toLowerCase();
+                            const cCity = (option.city || "").toLowerCase();
+                            const isAurangabadGroup = (name) => name.includes("aurangabad") || name.includes("sambhajinagar");
+                            const isOsmanabadGroup = (name) => name.includes("osmanabad") || name.includes("dharashiv");
+                            if (isAurangabadGroup(sCity)) return isAurangabadGroup(cCity);
+                            if (isOsmanabadGroup(sCity)) return isOsmanabadGroup(cCity);
+                            return cCity.includes(sCity) || sCity.includes(cCity);
+                          });
+
+                          const pageSlice = isPremium 
+                            ? displayedOptions.slice((currentPage - 1) * 10, currentPage * 10) 
+                            : displayedOptions.slice(0, 3);
+
+                          return pageSlice.map((option, idx) => (
+                            <tr key={idx} className="border-t border-gray-100 hover:bg-blue-50/20">
+                              <td className="px-4 py-3 text-gray-500 font-semibold">{isPremium ? ((currentPage - 1) * 10 + idx + 1) : (idx + 1)}</td>
+                              <td className="px-4 py-3 text-gray-900 font-mono font-semibold">{option.choice_code}</td>
+                              <td className="px-4 py-3 text-gray-900 font-medium">{option.college_name}</td>
+                              <td className="px-4 py-3 text-gray-700">{option.department_name}</td>
+                              <td className="px-4 py-3 text-gray-700">
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-800 border border-gray-200">
+                                  📍 {option.city}
+                                </span>
+                              </td>
+                            </tr>
+                          ));
+                        })()}
                       </tbody>
                     </table>
                   </div>
 
-                  {isPremium && options.length > 10 && (
-                    <div className="flex items-center justify-between mt-4 px-1 py-3 border-t border-gray-150">
-                      <div className="text-xs text-gray-500">
-                        Showing <strong>{(currentPage - 1) * 10 + 1}</strong> to{' '}
-                        <strong>{Math.min(currentPage * 10, options.length)}</strong> of{' '}
-                        <strong>{options.length}</strong> results
+                  {(() => {
+                    const filteredLength = options.filter(option => {
+                      if (selectedDistrictFilter === 'all') return true;
+                      const sCity = selectedDistrictFilter.toLowerCase();
+                      const cCity = (option.city || "").toLowerCase();
+                      const isAurangabadGroup = (name) => name.includes("aurangabad") || name.includes("sambhajinagar");
+                      const isOsmanabadGroup = (name) => name.includes("osmanabad") || name.includes("dharashiv");
+                      if (isAurangabadGroup(sCity)) return isAurangabadGroup(cCity);
+                      if (isOsmanabadGroup(sCity)) return isOsmanabadGroup(cCity);
+                      return cCity.includes(sCity) || sCity.includes(cCity);
+                    }).length;
+
+                    const totalPages = Math.max(1, Math.ceil(filteredLength / 10));
+
+                    if (!isPremium || filteredLength <= 10) return null;
+
+                    return (
+                      <div className="flex items-center justify-between mt-4 px-1 py-3 border-t border-gray-150">
+                        <div className="text-xs text-gray-500">
+                          Showing <strong>{(currentPage - 1) * 10 + 1}</strong> to{' '}
+                          <strong>{Math.min(currentPage * 10, filteredLength)}</strong> of{' '}
+                          <strong>{filteredLength}</strong> results
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                            disabled={currentPage === 1}
+                            className="px-3 py-1.5 text-xs font-semibold rounded-lg border bg-white text-gray-700 border-gray-300 disabled:opacity-40"
+                          >
+                            Previous
+                          </button>
+                          <span className="text-xs text-gray-600 font-medium">Page {currentPage} of {totalPages}</span>
+                          <button
+                            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                            disabled={currentPage === totalPages}
+                            className="px-3 py-1.5 text-xs font-semibold rounded-lg border bg-white text-gray-700 border-gray-300 disabled:opacity-40"
+                          >
+                            Next
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                          disabled={currentPage === 1}
-                          className="px-3 py-1.5 text-xs font-semibold rounded-lg border bg-white text-gray-700 border-gray-300"
-                        >
-                          Previous
-                        </button>
-                        <span className="text-xs text-gray-600 font-medium">Page {currentPage} of {Math.ceil(options.length / 10)}</span>
-                        <button
-                          onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(options.length / 10)))}
-                          disabled={currentPage === Math.ceil(options.length / 10)}
-                          className="px-3 py-1.5 text-xs font-semibold rounded-lg border bg-white text-gray-700 border-gray-300"
-                        >
-                          Next
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   {!isPremium && options.length > 3 && (
                     <div className="mt-6 p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-center">

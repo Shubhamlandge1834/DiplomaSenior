@@ -46,7 +46,11 @@ export default function AnnouncementBar() {
     }
   }
 
-  const badgeText = announcements.length > 0 ? (announcements[0]?.badge_text || 'IMPORTANT') : 'IMPORTANT';
+  if (announcements.length === 0) {
+    return null;
+  }
+
+  const badgeText = announcements[0]?.badge_text || 'IMPORTANT';
 
   return (
     <div className="w-full bg-slate-50/80 border-b border-gray-200/60 relative z-10 text-xs sm:text-sm font-sans py-1">
