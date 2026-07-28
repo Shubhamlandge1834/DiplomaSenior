@@ -1499,6 +1499,96 @@ app.post('/api/admin/upload', authMiddleware, adminMiddleware, async (req, res) 
   }
 });
 
+// Announcements Management API Routes
+app.get('/api/admin/announcements', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const db = await getDb();
+    const announcements = await db.all('SELECT * FROM announcements ORDER BY created_at DESC');
+    res.json({ announcements });
+  } catch (error) {
+    console.error('Error fetching admin announcements:', error);
+    res.status(500).json({ error: 'Failed to fetch announcements' });
+  }
+});
+
+app.post('/api/admin/announcements', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { title, message, linkUrl, linkLabel, badgeText, isActive } = req.body;
+    if (!title || !message) {
+      return res.status(400).json({ error: 'Title and message are required' });
+    }
+    const db = await getDb();
+    const result = await db.run(
+      'INSERT INTO announcements (title, message, link_url, link_label, badge_text, is_active) VALUES (?, ?, ?, ?, ?, ?)',
+      [
+        title.trim(),
+        message.trim(),
+        (linkUrl || '').trim(),
+        (linkLabel || '').trim(),
+        (badgeText || 'IMPORTANT').trim(),
+        isActive !== false ? 1 : 0
+      ]
+    );
+    res.json({ ok: true, id: result.lastID, message: 'Announcement created and published successfully!' });
+  } catch (error) {
+    console.error('Error creating announcement:', error);
+    res.status(500).json({ error: 'Failed to create announcement' });
+  }
+});
+
+app.put('/api/admin/announcements/:id', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, message, linkUrl, linkLabel, badgeText, isActive } = req.body;
+    const db = await getDb();
+
+    if (title !== undefined && message !== undefined) {
+      await db.run(
+        'UPDATE announcements SET title = ?, message = ?, link_url = ?, link_label = ?, badge_text = ?, is_active = ? WHERE id = ?',
+        [
+          title.trim(),
+          message.trim(),
+          (linkUrl || '').trim(),
+          (linkLabel || '').trim(),
+          (badgeText || 'IMPORTANT').trim(),
+          isActive !== false ? 1 : 0,
+          id
+        ]
+      );
+    } else if (isActive !== undefined) {
+      await db.run('UPDATE announcements SET is_active = ? WHERE id = ?', [isActive ? 1 : 0, id]);
+    }
+
+    res.json({ ok: true, message: 'Announcement updated successfully' });
+  } catch (error) {
+    console.error('Error updating announcement:', error);
+    res.status(500).json({ error: 'Failed to update announcement' });
+  }
+});
+
+app.delete('/api/admin/announcements/:id', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const db = await getDb();
+    await db.run('DELETE FROM announcements WHERE id = ?', [id]);
+    res.json({ ok: true, message: 'Announcement deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting announcement:', error);
+    res.status(500).json({ error: 'Failed to delete announcement' });
+  }
+});
+
+app.get('/api/announcements', async (req, res) => {
+  try {
+    const db = await getDb();
+    const announcements = await db.all('SELECT * FROM announcements WHERE is_active = 1 ORDER BY created_at DESC');
+    res.json({ announcements });
+  } catch (error) {
+    console.error('Error fetching public announcements:', error);
+    res.json({ announcements: [] });
+  }
+});
+
 function getLocalDateString() {
   try {
     return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
