@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import PaymentModal from '../components/PaymentModal';
 
 export default function Profile() {
   const { user, logout } = useAuth();
@@ -8,6 +9,11 @@ export default function Profile() {
   const [profile, setProfile] = useState(null);
   const [selectedYear, setSelectedYear] = useState('2024');
   const [refStats, setRefStats] = useState(null);
+  const [codeCopied, setCodeCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState(null);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const isPremium = !!user && (user.membershipType === 'silver' || user.membershipType === 'gold');
 
   const renderAvatar = () => {
@@ -238,7 +244,7 @@ export default function Profile() {
                 {memDetails.showUpgrade ? (
                   <button 
                     onClick={() => navigate('/subscription')}
-                    className="w-full px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transform hover:scale-105 transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                    className="w-full px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transform hover:scale-105 transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                   >
                     🚀 Upgrade Subscription
                   </button>
@@ -263,10 +269,16 @@ export default function Profile() {
                     <div className="flex items-center justify-between">
                       <span className="text-gray-700">Your referral code</span>
                       <button
-                        onClick={() => { if (refStats.referralCode) { navigator.clipboard.writeText(refStats.referralCode); } }}
-                        className="text-blue-600 text-xs hover:underline font-semibold"
+                        onClick={() => {
+                          if (refStats.referralCode) {
+                            navigator.clipboard.writeText(refStats.referralCode);
+                            setCodeCopied(true);
+                            setTimeout(() => setCodeCopied(false), 2000);
+                          }
+                        }}
+                        className={`text-xs font-semibold transition-colors ${codeCopied ? 'text-emerald-600 font-bold' : 'text-blue-600 hover:underline'}`}
                       >
-                        Copy Code
+                        {codeCopied ? '✓ Copied!' : 'Copy Code'}
                       </button>
                     </div>
                     <div className="text-2xl font-extrabold tracking-widest text-gray-900 mt-1">{refStats.referralCode || '—'}</div>
@@ -276,27 +288,33 @@ export default function Profile() {
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-gray-700">Invite link</span>
                       <button
-                        onClick={() => { if (refStats.link) { navigator.clipboard.writeText(refStats.link); } }}
-                        className="text-blue-600 text-xs hover:underline font-semibold"
+                        onClick={() => {
+                          if (refStats.link) {
+                            navigator.clipboard.writeText(refStats.link);
+                            setLinkCopied(true);
+                            setTimeout(() => setLinkCopied(false), 2000);
+                          }
+                        }}
+                        className={`text-xs font-semibold transition-colors ${linkCopied ? 'text-emerald-600 font-bold' : 'text-blue-600 hover:underline'}`}
                       >
-                        Copy Link
+                        {linkCopied ? '✓ Copied!' : 'Copy Link'}
                       </button>
                     </div>
                     <div className="text-gray-900 break-all select-all font-mono text-xs">{refStats.link || 'Generating...'}</div>
                   </div>
                   <button
                     onClick={() => {
-                      const baseSite = (refStats.link || '').split('?')[0] || (window?.location?.origin || '');
+                      const shareUrl = refStats.link || `${window?.location?.origin || 'https://diplomasenior.com'}/register?ref=${refStats.referralCode || ''}`;
                       const code = refStats.referralCode || '';
-                      const message = `✨ Your college journey starts here!\n\nI’m using DiplomaSenior to find the best colleges using real cut-offs, seat matrix, premium AI guidance, and reports. It’s accurate, fast, and super helpful.\n\n📌 Use my referral code: ${code}\n🔗 Create your account: ${baseSite}\n\nBonus: Use the code during signup to unlock rewards. Let’s secure your seat this year! 🎯📚`;
+                      const message = `✨ Your college journey starts here!\n\nI’m using DiplomaSenior to find the best colleges using real cut-offs, seat matrix, premium AI guidance, and reports. It’s accurate, fast, and super helpful.\n\n📌 Use my referral code: ${code}\n🔗 Create your account: ${shareUrl}\n\nBonus: Use the link or code during signup to unlock rewards. Let’s secure your seat this year! 🎯📚`;
                       if (navigator.share) {
-                        navigator.share({ title: 'Join DiplomaSenior', text: message, url: baseSite }).catch(() => {});
+                        navigator.share({ title: 'Join DiplomaSenior', text: message, url: shareUrl }).catch(() => {});
                       } else {
                         navigator.clipboard.writeText(message);
-                        alert('Share message copied to clipboard!');
+                        alert('Share message with referral link copied to clipboard!');
                       }
                     }}
-                    className="mt-3 w-full px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-xl hover:from-indigo-700 hover:to-purple-700 transform hover:scale-105 transition-all duration-200"
+                    className="mt-3 w-full px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-xl hover:from-indigo-700 hover:to-purple-700 transform hover:scale-105 transition-all duration-200 cursor-pointer"
                   >
                     Share with friends
                   </button>

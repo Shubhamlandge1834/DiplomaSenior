@@ -83,13 +83,18 @@ async function verifyTurnstileToken(token, ip) {
   }
   
   if (!token) {
+    console.warn('[TURNSTILE REJECTED] Turnstile token missing.');
     return false;
   }
 
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
+
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
       body: JSON.stringify({
         secret: secretKey,
         response: token,
@@ -97,11 +102,16 @@ async function verifyTurnstileToken(token, ip) {
       })
     });
 
+    clearTimeout(timeoutId);
     const data = await response.json();
-    return !!data.success;
-  } catch (error) {
-    console.error('Turnstile verification error:', error);
+    if (data.success) {
+      return true;
+    }
+    console.warn('[TURNSTILE REJECTED] Siteverify returned false:', data['error-codes']);
     return false;
+  } catch (error) {
+    console.error('[TURNSTILE REJECTED] Turnstile verification failed or timed out:', error.message);
+    return false; // Strict Security Enforcement: reject request if captcha cannot be verified
   }
 }
 
@@ -1041,13 +1051,13 @@ app.post('/api/profile', authMiddleware, async (req, res) => {
 });
 
 // Referral: get my referral link and stats
-app.get('/api/referrals/stats', authMiddleware, async (req, res) => {
+const getReferralStatsHandler = async (req, res) => {
   try {
     const db = await getDb();
     const me = await db.get('SELECT referral_code FROM users WHERE id = ?', req.user.id);
     const counts = await db.get('SELECT COUNT(*) as referredCount, COALESCE(SUM(reward_points),0) as rewardPoints FROM referral_rewards WHERE referrer_id = ?', req.user.id);
     const referred = await db.all('SELECT u.email, rr.created_at FROM referral_rewards rr JOIN users u ON u.id = rr.referred_user_id WHERE rr.referrer_id = ? ORDER BY rr.created_at DESC LIMIT 10', req.user.id);
-    const base = 'https://diplomasenior.vercel.app';
+    const base = process.env.FRONTEND_URL || 'https://diplomasenior.com';
     const link = me?.referral_code ? `${base}/register?ref=${me.referral_code}` : null;
 
     // Check referral limit
@@ -1068,9 +1078,12 @@ app.get('/api/referrals/stats', authMiddleware, async (req, res) => {
     });
   } catch (error) {
     console.error('Error in /api/referrals/stats:', error);
-    res.status(500).json({ error: 'Server error fetching referral stats' });
+    res.status(500).json({ error: 'Failed to load referral stats' });
   }
-});
+};
+
+app.get('/api/referrals/stats', authMiddleware, getReferralStatsHandler);
+app.get('/api/referral', authMiddleware, getReferralStatsHandler);
 
 
 // Change password (authenticated)
@@ -1132,7 +1145,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     );
 
     // Construct frontend reset link
-    const base = process.env.FRONTEND_URL || 'https://diplomasenior.vercel.app';
+    const base = process.env.FRONTEND_URL || 'https://diplomasenior.com';
     const resetLink = `${base}/reset-password?token=${token}`;
 
     // Send real email using configured transporter

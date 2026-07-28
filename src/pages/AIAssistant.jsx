@@ -629,33 +629,9 @@ export default function AIAssistant() {
 
         {/* Centered Initial Greeting Card in Idle State */}
         {!hasStartedChat && (
-          <div className="mt-6 max-w-lg mx-auto space-y-4 transition-all duration-500 animate-fade-in">
+          <div className="mt-6 max-w-lg mx-auto transition-all duration-500 animate-fade-in">
             <div className="bg-white border border-gray-100 shadow-sm p-4 md:p-5 rounded-2xl text-center text-sm md:text-base text-gray-700 leading-relaxed">
               👋 Hello{userName ? `, ${userName}` : ''}! I am your <span className="font-bold text-gray-900">Diploma Senior AI Mentor</span>. Ask me anything about college cutoffs, fee structures, and DSE admission guidance!
-            </div>
-
-            <div className="flex flex-wrap justify-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => handleSend('option form')}
-                className="px-3.5 py-2 bg-white hover:bg-blue-50 border border-gray-200 hover:border-blue-300 rounded-xl text-xs font-bold text-gray-700 hover:text-blue-700 shadow-2xs transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>🚀 Option Form Generator</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSend('documents checklist')}
-                className="px-3.5 py-2 bg-white hover:bg-indigo-50 border border-gray-200 hover:border-indigo-300 rounded-xl text-xs font-bold text-gray-700 hover:text-indigo-700 shadow-2xs transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>📜 Category Documents Checklist</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSend('Best Colleges in Pune')}
-                className="px-3.5 py-2 bg-white hover:bg-purple-50 border border-gray-200 hover:border-purple-300 rounded-xl text-xs font-bold text-gray-700 hover:text-purple-700 shadow-2xs transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>📍 Best Colleges in Pune</span>
-              </button>
             </div>
           </div>
         )}

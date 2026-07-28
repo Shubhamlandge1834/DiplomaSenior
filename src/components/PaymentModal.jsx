@@ -8,7 +8,46 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
   const [coinBalance, setCoinBalance] = useState(0);
   const [useCoins, setUseCoins] = useState(false);
   const [coinDiscount, setCoinDiscount] = useState(0);
-  const [finalAmount, setFinalAmount] = useState(plan.price);
+  const [referralCopied, setReferralCopied] = useState(false);
+  const [referralLoading, setReferralLoading] = useState(false);
+  const planPrice = plan?.price || 0;
+  const planName = plan?.name || 'Subscription';
+  const [finalAmount, setFinalAmount] = useState(planPrice);
+
+  const handleDirectShare = async () => {
+    setReferralLoading(true);
+    try {
+      let code = user?.referralCode || (user?.mobile ? user.mobile.slice(-6) : '');
+      let shareUrl = code ? `https://diplomasenior.com/register?ref=${code}` : '';
+
+      try {
+        const response = await fetch('/api/referrals/stats', { credentials: 'include' });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.referralCode) code = data.referralCode;
+          if (data.link) shareUrl = data.link;
+        }
+      } catch (e) {}
+
+      if (!shareUrl) {
+        shareUrl = `${window?.location?.origin || 'https://diplomasenior.com'}/register`;
+      }
+
+      const message = `✨ Your college journey starts here!\n\nI’m using DiplomaSenior to find the best colleges using real cut-offs, seat matrix, premium AI guidance, and reports. It’s accurate, fast, and super helpful.\n\n${code ? `📌 Use my referral code: ${code}\n` : ''}🔗 Create your account: ${shareUrl}\n\nBonus: Use the link or code during signup to unlock rewards. Let’s secure your seat this year! 🎯📚`;
+
+      if (navigator.share) {
+        await navigator.share({ title: 'Join DiplomaSenior', text: message, url: shareUrl }).catch(() => {});
+      } else {
+        await navigator.clipboard.writeText(shareUrl);
+        setReferralCopied(true);
+        setTimeout(() => setReferralCopied(false), 3000);
+      }
+    } catch (err) {
+      console.error('Error fetching referral link:', err);
+    } finally {
+      setReferralLoading(false);
+    }
+  };
 
   // Fetch coin balance when modal opens
   useEffect(() => {
@@ -35,12 +74,12 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
       // 1 coin = 1 rupee, maximum 50 coins can be used
       const maxCoinsToUse = Math.min(50, coinBalance);
       setCoinDiscount(maxCoinsToUse);
-      setFinalAmount(Math.max(0, plan.price - maxCoinsToUse));
+      setFinalAmount(Math.max(0, planPrice - maxCoinsToUse));
     } else {
       setCoinDiscount(0);
-      setFinalAmount(plan.price);
+      setFinalAmount(planPrice);
     }
-  }, [useCoins, coinBalance, plan.price]);
+  }, [useCoins, coinBalance, planPrice]);
 
   const loadRazorpayScript = () => {
     return new Promise((resolve) => {
@@ -180,7 +219,7 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || !plan) return null;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -189,7 +228,7 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
           <h3 className="text-xl font-bold text-gray-900">Complete Payment</h3>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-2xl"
+            className="text-gray-400 hover:text-gray-600 text-2xl cursor-pointer"
             disabled={loading}
           >
             ×
@@ -198,11 +237,11 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
 
         <div className="mb-6">
           <div className="bg-gray-50 rounded-lg p-4">
-            <h4 className="font-semibold text-gray-900 mb-2">{plan.name} Plan</h4>
+            <h4 className="font-semibold text-gray-900 mb-2">{planName} Plan</h4>
             <div className="space-y-2">
               <div className="flex justify-between items-center">
                 <span className="text-gray-600">Original Price</span>
-                <span className="text-lg text-gray-700">₹{plan.price}</span>
+                <span className="text-lg text-gray-700">₹{planPrice}</span>
               </div>
 
               {coinBalance > 0 && (
@@ -251,6 +290,23 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
                     You saved ₹{coinDiscount}!
                   </div>
                 )}
+              </div>
+
+              <div className="mt-3 pt-2.5 border-t border-gray-200 text-center">
+                <button
+                  type="button"
+                  onClick={handleDirectShare}
+                  disabled={referralLoading}
+                  className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors py-1 cursor-pointer"
+                >
+                  <span>
+                    {referralCopied
+                      ? '✓ Referral Link Copied to Clipboard!'
+                      : referralLoading
+                        ? '⏳ Generating Link...'
+                        : ' Refer Now & Get up to ₹50 off '}
+                  </span>
+                </button>
               </div>
             </div>
           </div>

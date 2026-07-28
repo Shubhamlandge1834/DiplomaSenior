@@ -1,21 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import PaymentModal from '../components/PaymentModal';
 import { useAuth } from '../auth/AuthContext';
 
 export default function Subscription() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
   const [coinBalance, setCoinBalance] = useState(0);
+  const [referralLink, setReferralLink] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [referralLoading, setReferralLoading] = useState(false);
 
   useEffect(() => {
-    if (!user) {
-      navigate('/login');
-      return;
+    if (user) {
+      fetchCoinBalance();
+      fetchReferralLink();
     }
-    fetchCoinBalance();
   }, [user]);
 
   const fetchCoinBalance = async () => {
@@ -27,6 +30,59 @@ export default function Subscription() {
       setCoinBalance(data.coins || 0);
     } catch (error) {
       console.error('Error fetching coin balance:', error);
+    }
+  };
+
+  const fetchReferralLink = async () => {
+    try {
+      const response = await fetch('/api/referral', {
+        credentials: 'include'
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.link) setReferralLink(data.link);
+      }
+    } catch (err) {
+      console.error('Error fetching referral link:', err);
+    }
+  };
+
+  const handleDirectShare = async () => {
+    if (!user) {
+      setShowLoginModal(true);
+      return;
+    }
+    setReferralLoading(true);
+    try {
+      let code = user?.referralCode || (user?.mobile ? user.mobile.slice(-6) : '');
+      let shareUrl = code ? `https://diplomasenior.com/register?ref=${code}` : '';
+
+      try {
+        const response = await fetch('/api/referrals/stats', { credentials: 'include' });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.referralCode) code = data.referralCode;
+          if (data.link) shareUrl = data.link;
+        }
+      } catch (e) {}
+
+      if (!shareUrl) {
+        shareUrl = `${window?.location?.origin || 'https://diplomasenior.com'}/register`;
+      }
+
+      const message = `✨ Your college journey starts here!\n\nI’m using DiplomaSenior to find the best colleges using real cut-offs, seat matrix, premium AI guidance, and reports. It’s accurate, fast, and super helpful.\n\n${code ? `📌 Use my referral code: ${code}\n` : ''}🔗 Create your account: ${shareUrl}\n\nBonus: Use the link or code during signup to unlock rewards. Let’s secure your seat this year! 🎯📚`;
+
+      if (navigator.share) {
+        await navigator.share({ title: 'Join DiplomaSenior', text: message, url: shareUrl }).catch(() => {});
+      } else {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 3000);
+      }
+    } catch (err) {
+      console.error('Error fetching referral link:', err);
+    } finally {
+      setReferralLoading(false);
     }
   };
 
@@ -48,7 +104,7 @@ export default function Subscription() {
         'Customized AI-based Option Form',
         'AI Interaction for doubts (Unlimited Prompts)'
       ],
-      offer: 'Get up to ₹50 off by referring friends',
+      offer: 'Refer Now & Get up to ₹50 off',
       color: 'from-blue-600 to-blue-800'
     }
   ];
@@ -63,6 +119,10 @@ export default function Subscription() {
   });
 
   const handlePlanSelect = (plan) => {
+    if (!user) {
+      setShowLoginModal(true);
+      return;
+    }
     setSelectedPlan(plan);
     setShowPaymentModal(true);
   };
@@ -71,13 +131,16 @@ export default function Subscription() {
     alert(`Payment successful! You now have access to the ${plan.name} plan.`);
     setShowPaymentModal(false);
     setSelectedPlan(null);
-    fetchCoinBalance(); // Refresh coin balance
-    // Instantly reload to refresh user premium session role throughout the UI
+    fetchCoinBalance();
     window.location.reload();
   };
 
-  if (!user) {
-    return null;
+  if (authLoading) {
+    return (
+      <div className="pt-20 min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
   }
 
   return (
@@ -151,7 +214,20 @@ export default function Subscription() {
                 </div>
                 <div>
                   <div className="p-3 rounded-lg bg-blue-50 border border-blue-100 text-blue-800 text-sm mb-4 text-center font-medium">
-                    {p.offer}
+                    <button
+                      type="button"
+                      onClick={handleDirectShare}
+                      disabled={referralLoading}
+                      className="w-full flex items-center justify-center gap-1.5 font-bold text-blue-700 hover:text-blue-900 transition-colors cursor-pointer"
+                    >
+                      <span>
+                        {copied
+                          ? '✓ Referral Link Copied to Clipboard!'
+                          : referralLoading
+                            ? '⏳ Generating Link...'
+                            : ` ${p.offer} `}
+                      </span>
+                    </button>
                   </div>
                   {isCurrentPlan ? (
                     <button disabled className="w-full px-4 py-3 rounded-xl text-white font-semibold bg-emerald-600 cursor-not-allowed opacity-90">
@@ -180,6 +256,37 @@ export default function Subscription() {
           plan={selectedPlan}
           onSuccess={handlePaymentSuccess}
         />
+      )}
+
+      {/* Login Required Modal Popup */}
+      {showLoginModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-all duration-300">
+          <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-gray-150 p-8 text-center space-y-6 transform scale-100 transition-all animate-fadeIn">
+            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-sm">
+              🔒
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-2xl font-extrabold text-gray-900">Login Required</h3>
+              <p className="text-gray-500 text-sm leading-relaxed">
+                Please log in or create an account to subscribe to a membership plan.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <button
+                onClick={() => navigate('/login', { state: { from: '/subscription' } })}
+                className="w-full py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-bold shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
+              >
+                Sign In to Continue
+              </button>
+              <button
+                onClick={() => setShowLoginModal(false)}
+                className="block w-full py-3 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl font-semibold text-sm transition-all border border-gray-200 cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
