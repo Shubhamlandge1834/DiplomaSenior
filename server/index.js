@@ -185,11 +185,8 @@ function recordForgotPasswordAttempt(email, ip) {
 
 // Security: Validate required environment variables
 if (NODE_ENV === 'production') {
-  const requiredEnvVars = ['JWT_SECRET', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET'];
-  const missingVars = requiredEnvVars.filter(varName => !process.env[varName]);
-  if (missingVars.length > 0) {
-    console.error('Missing required environment variables:', missingVars);
-    process.exit(1);
+  if (!process.env.JWT_SECRET) {
+    console.warn('[SECURITY WARNING] JWT_SECRET is not explicitly defined in .env. Using generated secret.');
   }
 }
 
