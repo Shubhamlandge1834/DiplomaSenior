@@ -27,8 +27,8 @@ import nodemailer from 'nodemailer';
 
 const app = express();
 app.set('trust proxy', 1);
-const PORT = process.env.SERVER_PORT || 4002;
-const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(64).toString('hex');
+const PORT = process.env.SERVER_PORT || 4000;
+const JWT_SECRET = process.env.JWT_SECRET || 'diploma_senior_secret_key_2026_fallback_secure';
 const COOKIE_NAME = 'auth_token';
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
@@ -81,7 +81,7 @@ async function verifyTurnstileToken(token, ip) {
     console.warn('[TURNSTILE WARNING] TURNSTILE_SECRET_KEY is missing. Bypassing Turnstile check.');
     return true;
   }
-  
+
   if (!token) {
     console.warn('[TURNSTILE REJECTED] Turnstile token missing.');
     return false;
@@ -139,20 +139,20 @@ function checkForgotPasswordRateLimit(email, ip) {
   const now = Date.now();
   const emailKey = `email:${email}`;
   const ipKey = `ip:${ip}`;
-  
+
   const emailRecord = forgotPasswordAttempts.get(emailKey);
   const ipRecord = forgotPasswordAttempts.get(ipKey);
-  
+
   if (emailRecord && emailRecord.lockoutUntil > now) {
     const minutesLeft = Math.ceil((emailRecord.lockoutUntil - now) / (60 * 1000));
     return { limited: true, reason: `Too many password reset requests for this email. Please try again after ${minutesLeft} minutes.` };
   }
-  
+
   if (ipRecord && ipRecord.lockoutUntil > now) {
     const minutesLeft = Math.ceil((ipRecord.lockoutUntil - now) / (60 * 1000));
     return { limited: true, reason: `Too many requests from this device. Please try again after ${minutesLeft} minutes.` };
   }
-  
+
   return { limited: false };
 }
 
@@ -160,25 +160,25 @@ function recordForgotPasswordAttempt(email, ip) {
   const now = Date.now();
   const emailKey = `email:${email}`;
   const ipKey = `ip:${ip}`;
-  
+
   const recordAttempt = (key) => {
     let record = forgotPasswordAttempts.get(key);
     if (!record || record.lockoutUntil <= now) {
       record = { attempts: [], lockoutUntil: 0 };
     }
-    
+
     // Keep only attempts in the last 2 minutes
     record.attempts = record.attempts.filter(t => now - t < 2 * 60 * 1000);
     record.attempts.push(now);
-    
+
     // If 3 or more attempts within 2 minutes, lock out for 30 minutes
     if (record.attempts.length >= 3) {
       record.lockoutUntil = now + 30 * 60 * 1000;
     }
-    
+
     forgotPasswordAttempts.set(key, record);
   };
-  
+
   recordAttempt(emailKey);
   recordAttempt(ipKey);
 }
@@ -267,9 +267,9 @@ app.use(cors({
     if (!origin) return callback(null, true);
 
     const lowerOrigin = origin.toLowerCase();
-    const isAllowed = allowedOrigins.includes(origin) || 
-                      lowerOrigin.includes('localhost') ||
-                      lowerOrigin.includes('diplomasenior');
+    const isAllowed = allowedOrigins.includes(origin) ||
+      lowerOrigin.includes('localhost') ||
+      lowerOrigin.includes('diplomasenior');
 
     if (isAllowed) {
       callback(null, true);
@@ -950,7 +950,7 @@ app.post('/api/auth/verify-admin-otp', authLimiter, async (req, res) => {
     }
 
     const db = await getDb();
-    
+
     // Check OTP in database
     const otpRecord = await db.get(
       'SELECT otp, expires_at FROM email_otps WHERE email = ?',
@@ -1423,7 +1423,7 @@ app.post('/api/admin/add-text', authMiddleware, adminMiddleware, async (req, res
   try {
     const response = await fetch('http://localhost:8000/api/add-text', {
       method: 'POST',
-      headers: { 
+      headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
       },
@@ -1823,7 +1823,7 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
     try {
       response = await fetch(`${aiBaseUrl}/main`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
         },
@@ -1838,7 +1838,7 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
         aiBaseUrl = 'https://puneri-diplomasenior.hf.space';
         response = await fetch(`${aiBaseUrl}/main`, {
           method: 'POST',
-          headers: { 
+          headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
           },
@@ -1909,7 +1909,7 @@ app.post('/api/payments/create-order', authMiddleware, async (req, res) => {
     }
 
     const db = await getDb();
-    
+
     // Map plans to their base prices in Rupees
     const planPrices = {
       'Starter': 149,
@@ -1955,8 +1955,8 @@ app.post('/api/payments/create-order', authMiddleware, async (req, res) => {
     res.json({ ...order, coinDiscount: coinDiscountInRupees, finalAmount: finalAmountInRupees });
   } catch (error) {
     console.error('Error creating order:', error);
-    res.status(500).json({ 
-      error: 'Failed to create order', 
+    res.status(500).json({
+      error: 'Failed to create order',
       details: error.message || (error.error && error.error.description) || String(error)
     });
   }
@@ -2035,8 +2035,8 @@ app.post('/api/payments/verify', authMiddleware, async (req, res) => {
     }
   } catch (error) {
     console.error('Error verifying payment:', error);
-    res.status(500).json({ 
-      error: 'Payment verification failed', 
+    res.status(500).json({
+      error: 'Payment verification failed',
       details: error.message || String(error)
     });
   }
@@ -2207,7 +2207,7 @@ app.post('/api/admin/alert', authMiddleware, adminMiddleware, async (req, res) =
     } else if (['subscription', 'silver', 'gold'].includes(targetGroup)) {
       const users = await db.all("SELECT id, email, role FROM users WHERE role != 'admin'");
       const payments = await db.all("SELECT user_id, plan_name, status, created_at FROM payments");
-      
+
       const userLatestPlan = {};
       if (payments && payments.length > 0) {
         const sortedPayments = [...payments].sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
@@ -2289,10 +2289,10 @@ app.post('/api/admin/premium-validity', authMiddleware, adminMiddleware, async (
     }
     const db = await getDb();
     await setSetting('premium_validity_date', validityDate, db);
-    
+
     // Run the downgrade check immediately in case the new date is already in the past
     await checkAndDowngradeAllPremiumUsers(db);
-    
+
     res.json({ success: true, validityDate });
   } catch (error) {
     console.error('Set premium validity error:', error);
@@ -2485,9 +2485,9 @@ app.post('/api/admin/upgrade-student', authMiddleware, adminMiddleware, async (r
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `, [userId, planType, amount, 'INR', 'ADMIN123', 'ADMIN123', 'admin_upgrade', 'completed']);
 
-    res.json({ 
-      success: true, 
-      message: `Successfully updated student's plan from ${currentPlan} to ${planType}. Price difference of ₹${amount} was recorded.` 
+    res.json({
+      success: true,
+      message: `Successfully updated student's plan from ${currentPlan} to ${planType}. Price difference of ₹${amount} was recorded.`
     });
   } catch (error) {
     console.error('Upgrade student error:', error);
