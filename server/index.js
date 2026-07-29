@@ -27,7 +27,7 @@ import nodemailer from 'nodemailer';
 
 const app = express();
 app.set('trust proxy', 1);
-const PORT = process.env.SERVER_PORT || 4000;
+const PORT = process.env.SERVER_PORT || 4002;
 const JWT_SECRET = process.env.JWT_SECRET || 'diploma_senior_secret_key_2026_fallback_secure';
 const COOKIE_NAME = 'auth_token';
 const NODE_ENV = process.env.NODE_ENV || 'development';
