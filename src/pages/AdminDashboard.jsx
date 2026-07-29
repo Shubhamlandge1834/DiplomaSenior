@@ -1297,6 +1297,165 @@ export default function AdminDashboard() {
                             </form>
                         </div>
                     )}
+
+                    {activeTab === 'announcements' && (
+                        <div className="bg-white rounded-xl shadow p-6">
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                                <div>
+                                    <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                                        📢 Important Messages & Announcements
+                                        <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800 border border-blue-200">
+                                            {announcements.filter(a => a.is_active === 1 || a.is_active === true).length} Active Live
+                                        </span>
+                                    </h2>
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        Create, edit, toggle, or delete ticker announcements and important links displayed live to all website visitors.
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={() => {
+                                        setEditingAnnouncement(null);
+                                        setAnnouncementForm({
+                                            title: '',
+                                            message: '',
+                                            linkUrl: '',
+                                            linkLabel: '',
+                                            badgeText: 'IMPORTANT',
+                                            isActive: true
+                                        });
+                                        setAnnouncementModalOpen(true);
+                                    }}
+                                    className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-2 text-sm shrink-0 active:scale-95"
+                                >
+                                    <span>➕</span> Add New Announcement
+                                </button>
+                            </div>
+
+                            {announcementsLoading ? (
+                                <div className="p-12 text-center text-gray-500 flex flex-col items-center justify-center gap-3">
+                                    <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                                    <p className="text-sm font-medium">Loading Announcements...</p>
+                                </div>
+                            ) : announcements.length === 0 ? (
+                                <div className="p-12 border-2 border-dashed border-gray-200 rounded-2xl text-center bg-gray-50/50">
+                                    <div className="text-4xl mb-3">📢</div>
+                                    <h3 className="font-bold text-gray-800 text-lg mb-1">No Announcements Added Yet</h3>
+                                    <p className="text-sm text-gray-500 max-w-md mx-auto mb-6">
+                                        Add your first announcement to highlight important updates, admission dates, option form links, or cutoffs to all site visitors.
+                                    </p>
+                                    <button
+                                        onClick={() => {
+                                            setEditingAnnouncement(null);
+                                            setAnnouncementForm({
+                                                title: '',
+                                                message: '',
+                                                linkUrl: '',
+                                                linkLabel: '',
+                                                badgeText: 'IMPORTANT',
+                                                isActive: true
+                                            });
+                                            setAnnouncementModalOpen(true);
+                                        }}
+                                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm transition shadow-md"
+                                    >
+                                        + Create First Announcement
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto border border-gray-200 rounded-xl">
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="bg-gray-100/80 border-b border-gray-200 text-xs font-bold text-gray-600 uppercase tracking-wider">
+                                                <th className="p-3.5">Status</th>
+                                                <th className="p-3.5">Badge</th>
+                                                <th className="p-3.5">Title & Message</th>
+                                                <th className="p-3.5">Target Link</th>
+                                                <th className="p-3.5">Date Added</th>
+                                                <th className="p-3.5 text-right">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-100 text-sm">
+                                            {announcements.map((item) => {
+                                                const isActive = item.is_active === 1 || item.is_active === true;
+                                                return (
+                                                    <tr key={item.id} className="hover:bg-gray-50/80 transition-colors">
+                                                        <td className="p-3.5">
+                                                            <button
+                                                                onClick={() => handleToggleAnnouncement(item.id, isActive)}
+                                                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all shadow-xs ${
+                                                                    isActive
+                                                                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
+                                                                        : 'bg-gray-100 text-gray-600 border border-gray-300 hover:bg-gray-200'
+                                                                }`}
+                                                                title="Click to toggle active/hidden status"
+                                                            >
+                                                                <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'}`}></span>
+                                                                {isActive ? 'Live on Site' : 'Paused'}
+                                                            </button>
+                                                        </td>
+                                                        <td className="p-3.5">
+                                                            <span className="px-2.5 py-1 text-xs font-extrabold uppercase bg-blue-600 text-white rounded shadow-xs">
+                                                                {item.badge_text || 'IMPORTANT'}
+                                                            </span>
+                                                        </td>
+                                                        <td className="p-3.5">
+                                                            <div className="font-bold text-gray-900 mb-0.5">{item.title}</div>
+                                                            <div className="text-xs text-gray-600 max-w-lg leading-relaxed">{item.message}</div>
+                                                        </td>
+                                                        <td className="p-3.5">
+                                                            {item.link_url ? (
+                                                                <a
+                                                                    href={item.link_url}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="inline-flex items-center gap-1 text-xs text-blue-600 font-semibold hover:underline bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200 max-w-xs truncate"
+                                                                    title={item.link_url}
+                                                                >
+                                                                    🔗 {item.link_label || item.link_url}
+                                                                </a>
+                                                            ) : (
+                                                                <span className="text-xs text-gray-400 italic">No link</span>
+                                                            )}
+                                                        </td>
+                                                        <td className="p-3.5 text-xs text-gray-500 whitespace-nowrap">
+                                                            {item.created_at ? new Date(item.created_at).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) : '-'}
+                                                        </td>
+                                                        <td className="p-3.5 text-right whitespace-nowrap">
+                                                            <div className="flex items-center justify-end gap-2">
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setEditingAnnouncement(item);
+                                                                        setAnnouncementForm({
+                                                                            title: item.title || '',
+                                                                            message: item.message || '',
+                                                                            linkUrl: item.link_url || '',
+                                                                            linkLabel: item.link_label || '',
+                                                                            badgeText: item.badge_text || 'IMPORTANT',
+                                                                            isActive: item.is_active === 1 || item.is_active === true
+                                                                        });
+                                                                        setAnnouncementModalOpen(true);
+                                                                    }}
+                                                                    className="px-3 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-all"
+                                                                >
+                                                                    Edit
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => handleDeleteAnnouncement(item.id)}
+                                                                    className="px-3 py-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-all"
+                                                                >
+                                                                    Delete
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </main>
 
@@ -1535,207 +1694,137 @@ export default function AdminDashboard() {
                     </div>
                 </div>
             )}
-            {/* Announcements Tab Content */}
-            {activeTab === 'announcements' && (
-                <div className="bg-white rounded-xl shadow p-6">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                        <h2 className="text-xl font-bold">Announcements ({announcements.length})</h2>
+            {/* Add / Edit Announcement Modal */}
+            {announcementModalOpen && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
+                    <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl border border-gray-100 p-6 relative">
                         <button
                             onClick={() => {
+                                setAnnouncementModalOpen(false);
                                 setEditingAnnouncement(null);
-                                setAnnouncementForm({ title: '', message: '', linkUrl: '', linkLabel: '', badgeText: 'IMPORTANT', isActive: true });
-                                setAnnouncementModalOpen(true);
                             }}
-                            className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg text-sm transition shadow flex items-center gap-1.5 self-start md:self-auto"
-                        >
-                            <span>+</span> Add Announcement
-                        </button>
-                    </div>
-
-                    {announcementsLoading ? (
-                        <div className="py-12 text-center text-gray-500 font-medium">Loading announcements...</div>
-                    ) : announcements.length === 0 ? (
-                        <div className="py-12 text-center text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-200">
-                            <p className="font-semibold text-gray-700 text-base mb-1">No announcements created yet</p>
-                            <p className="text-xs text-gray-500 mb-4">Click below to publish an important message banner on the site.</p>
-                            <button
-                                onClick={() => {
-                                    setEditingAnnouncement(null);
-                                    setAnnouncementForm({ title: '', message: '', linkUrl: '', linkLabel: '', badgeText: 'IMPORTANT', isActive: true });
-                                    setAnnouncementModalOpen(true);
-                                }}
-                                className="bg-blue-600 text-white font-bold px-4 py-2 rounded-lg text-sm hover:bg-blue-700"
-                            >
-                                Create Announcement
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse text-sm">
-                                <thead>
-                                    <tr className="bg-gray-100 border-b">
-                                        <th className="p-3">Status</th>
-                                        <th className="p-3">Badge</th>
-                                        <th className="p-3">Title</th>
-                                        <th className="p-3">Message</th>
-                                        <th className="p-3">Link URL</th>
-                                        <th className="p-3 text-right">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {announcements.map(item => (
-                                        <tr key={item.id} className="border-b hover:bg-gray-50">
-                                            <td className="p-3">
-                                                <button
-                                                    onClick={() => handleToggleAnnouncement(item.id, item.is_active)}
-                                                    className={`px-2.5 py-1 rounded-full text-xs font-semibold ${item.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}
-                                                >
-                                                    {item.is_active ? 'Active' : 'Hidden'}
-                                                </button>
-                                            </td>
-                                            <td className="p-3 font-semibold">{item.badge_text || 'IMPORTANT'}</td>
-                                            <td className="p-3 font-semibold">{item.title}</td>
-                                            <td className="p-3 text-gray-600">{item.message}</td>
-                                            <td className="p-3">
-                                                {item.link_url ? (
-                                                    <a
-                                                        href={item.link_url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="text-blue-600 hover:underline font-medium text-xs max-w-[200px] truncate block"
-                                                        title={item.link_url}
-                                                    >
-                                                        {item.link_url}
-                                                    </a>
-                                                ) : (
-                                                    <span className="text-gray-400 text-xs italic">No Link</span>
-                                                )}
-                                            </td>
-                                            <td className="p-3 text-right">
-                                                <div className="flex justify-end gap-2">
-                                                    <button
-                                                        onClick={() => {
-                                                            setEditingAnnouncement(item);
-                                                            setAnnouncementForm({
-                                                                title: item.title,
-                                                                message: item.message,
-                                                                linkUrl: item.link_url || '',
-                                                                linkLabel: item.link_label || '',
-                                                                badgeText: item.badge_text || 'IMPORTANT',
-                                                                isActive: !!item.is_active
-                                                            });
-                                                            setAnnouncementModalOpen(true);
-                                                        }}
-                                                        className="bg-gray-200 px-3 py-1 rounded text-sm hover:bg-gray-300"
-                                                    >
-                                                        Edit
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleDeleteAnnouncement(item.id)}
-                                                        className="bg-red-100 text-red-700 px-3 py-1 rounded text-sm hover:bg-red-200"
-                                                    >
-                                                        Delete
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
-            )}
-
-            {/* Create / Edit Announcement Modal */}
-            {announcementModalOpen && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl relative border border-gray-100">
-                        <button
-                            onClick={() => { setAnnouncementModalOpen(false); setEditingAnnouncement(null); }}
-                            className="absolute top-3.5 right-3.5 text-gray-400 hover:text-gray-600 text-lg font-bold p-1"
+                            className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 text-xl font-bold p-1 rounded-full hover:bg-gray-100 transition-all"
                         >
                             ✕
                         </button>
-                        <h2 className="text-lg font-bold text-gray-900 mb-0.5">
-                            {editingAnnouncement ? 'Edit Announcement' : 'Add New Announcement'}
+                        <h2 className="text-xl font-bold text-gray-900 mb-1 flex items-center gap-2">
+                            <span>📢</span> {editingAnnouncement ? 'Edit Announcement' : 'Create New Announcement'}
                         </h2>
-                        <p className="text-xs text-gray-500 mb-4">Configure top notification message and optional destination link.</p>
+                        <p className="text-xs text-gray-500 mb-5">
+                            This announcement will be displayed live in the top website banner for all students.
+                        </p>
 
-                        <form onSubmit={handleSaveAnnouncement} className="space-y-3">
+                        <form onSubmit={handleSaveAnnouncement} className="space-y-4">
                             <div>
-                                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Title</label>
+                                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                    Headline / Title *
+                                </label>
                                 <input
                                     type="text"
                                     required
+                                    placeholder="e.g. DSE Option Form 2026 Open!"
                                     value={announcementForm.title}
-                                    onChange={e => setAnnouncementForm({ ...announcementForm, title: e.target.value })}
-                                    placeholder="e.g. DSE 2024 Cutoffs Released"
-                                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                    onChange={(e) => setAnnouncementForm({ ...announcementForm, title: e.target.value })}
+                                    className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Message Text</label>
+                                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                    Message Content *
+                                </label>
                                 <textarea
                                     required
-                                    rows="2"
+                                    rows="3"
+                                    placeholder="e.g. Option form submission for Direct Second Year Engineering (DSE) has started. Generate your personalized college option list now."
                                     value={announcementForm.message}
-                                    onChange={e => setAnnouncementForm({ ...announcementForm, message: e.target.value })}
-                                    placeholder="Enter announcement text..."
-                                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                                />
+                                    onChange={(e) => setAnnouncementForm({ ...announcementForm, message: e.target.value })}
+                                    className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                                ></textarea>
                             </div>
 
-                            <div>
-                                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Badge Tag</label>
-                                <input
-                                    type="text"
-                                    value={announcementForm.badgeText}
-                                    onChange={e => setAnnouncementForm({ ...announcementForm, badgeText: e.target.value })}
-                                    placeholder="IMPORTANT"
-                                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                                />
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                        Badge Label Tag
+                                    </label>
+                                    <select
+                                        value={announcementForm.badgeText}
+                                        onChange={(e) => setAnnouncementForm({ ...announcementForm, badgeText: e.target.value })}
+                                        className="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white font-bold text-blue-700"
+                                    >
+                                        <option value="IMPORTANT">IMPORTANT 🚨</option>
+                                        <option value="NEW">NEW 💥</option>
+                                        <option value="URGENT">URGENT ⚠️</option>
+                                        <option value="GUIDE">GUIDE 🎓</option>
+                                        <option value="NOTICE">NOTICE 📢</option>
+                                        <option value="ALERT">ALERT 🔔</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                        Publish Status
+                                    </label>
+                                    <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-gray-300 bg-gray-50 cursor-pointer hover:bg-gray-100 transition-all h-[42px]">
+                                        <input
+                                            type="checkbox"
+                                            checked={announcementForm.isActive}
+                                            onChange={(e) => setAnnouncementForm({ ...announcementForm, isActive: e.target.checked })}
+                                            className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
+                                        />
+                                        <span className="text-xs font-bold text-gray-800">
+                                            {announcementForm.isActive ? 'Live on Site' : 'Hidden / Draft'}
+                                        </span>
+                                    </label>
+                                </div>
                             </div>
 
-                            <div>
-                                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Hyperlink URL (Optional)</label>
-                                <input
-                                    type="text"
-                                    value={announcementForm.linkUrl}
-                                    onChange={e => setAnnouncementForm({ ...announcementForm, linkUrl: e.target.value })}
-                                    placeholder="e.g. t.me/channel or /courses"
-                                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                                />
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                        Target Link URL (Optional)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="e.g. /about or https://mahacet.org"
+                                        value={announcementForm.linkUrl}
+                                        onChange={(e) => setAnnouncementForm({ ...announcementForm, linkUrl: e.target.value })}
+                                        className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                        Link Button Text (Optional)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="e.g. Generate Option Form ➔"
+                                        value={announcementForm.linkLabel}
+                                        onChange={(e) => setAnnouncementForm({ ...announcementForm, linkLabel: e.target.value })}
+                                        className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                                    />
+                                </div>
                             </div>
 
-                            <div className="flex items-center gap-2 pt-1">
-                                <input
-                                    type="checkbox"
-                                    id="isActiveCheckbox"
-                                    checked={announcementForm.isActive}
-                                    onChange={e => setAnnouncementForm({ ...announcementForm, isActive: e.target.checked })}
-                                    className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
-                                />
-                                <label htmlFor="isActiveCheckbox" className="text-xs font-semibold text-gray-800 cursor-pointer">
-                                    Publish immediately on website
-                                </label>
-                            </div>
-
-                            <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                            <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
                                 <button
                                     type="button"
-                                    onClick={() => { setAnnouncementModalOpen(false); setEditingAnnouncement(null); }}
-                                    className="px-4 py-2 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                                    onClick={() => {
+                                        setAnnouncementModalOpen(false);
+                                        setEditingAnnouncement(null);
+                                    }}
+                                    className="px-5 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-bold text-sm hover:bg-gray-100 transition-all"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={announcementSubmitting}
-                                    className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow disabled:opacity-50"
+                                    className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition-all disabled:opacity-50 flex items-center gap-2"
                                 >
-                                    {announcementSubmitting ? 'Saving...' : (editingAnnouncement ? 'Update Announcement' : 'Publish Announcement')}
+                                    {announcementSubmitting ? 'Publishing...' : (editingAnnouncement ? 'Update Announcement' : 'Publish Announcement')}
                                 </button>
                             </div>
                         </form>

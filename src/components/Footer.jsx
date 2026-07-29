@@ -26,7 +26,7 @@ export default function Footer() {
               </div>
               <div>
                 <h3 className="font-extrabold text-lg text-white">DiplomaSenior</h3>
-                <p className="text-xs font-medium text-blue-400">DSE & DSY Guidance Portal</p>
+                <p className="text-xs font-medium text-blue-400">Guidance Portal</p>
               </div>
             </div>
             <p className="text-sm text-gray-400 leading-relaxed mb-4">

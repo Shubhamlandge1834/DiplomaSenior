@@ -55,7 +55,7 @@ export default function Navbar() {
                 DiplomaSenior
               </span>
               <span className="text-[10px] font-semibold text-blue-600 uppercase tracking-wider -mt-0.5">
-                DSE & DSY Guidance Portal
+                Guidance Portal
               </span>
             </div>
           </Link>

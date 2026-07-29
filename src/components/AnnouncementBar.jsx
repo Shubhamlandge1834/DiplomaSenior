@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 function getValidHref(rawUrl) {
   if (!rawUrl) return '';
@@ -29,6 +30,7 @@ function getValidHref(rawUrl) {
 
 export default function AnnouncementBar() {
   const [announcements, setAnnouncements] = useState([]);
+  const location = useLocation();
 
   useEffect(() => {
     fetchAnnouncements();
@@ -46,7 +48,8 @@ export default function AnnouncementBar() {
     }
   }
 
-  if (announcements.length === 0) {
+  // Show announcements strictly on the homepage ('/') only
+  if (location.pathname !== '/' || announcements.length === 0) {
     return null;
   }
 
@@ -96,11 +99,13 @@ export default function AnnouncementBar() {
                 {announcements.map((item, idx) => {
                   const hasLink = item.link_url && item.link_url.trim().length > 0;
                   const href = hasLink ? getValidHref(item.link_url) : null;
+                  const badgeTag = item.badge_text || 'IMPORTANT';
+                  const linkBtnLabel = item.link_label || 'View Details ➔';
 
                   const content = (
                     <span className="inline-flex items-center gap-2">
                       <span className="animate-blue-blink px-1.5 py-0.5 text-[10px] font-extrabold uppercase bg-blue-600 text-white rounded tracking-wide shadow-xs shrink-0">
-                        NEW
+                        {badgeTag}
                       </span>
 
                       {item.title && (
@@ -114,20 +119,22 @@ export default function AnnouncementBar() {
                     </span>
                   );
 
+                  const isInternal = href && href.startsWith('/');
+
                   return (
                     <div key={item.id || idx} className="inline-flex items-center gap-6">
                       {hasLink ? (
                         <a
                           href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          target={isInternal ? "_self" : "_blank"}
+                          rel={isInternal ? "" : "noopener noreferrer"}
                           className="hover:underline hover:text-blue-700 transition-colors cursor-pointer text-blue-950 font-medium inline-flex items-center gap-1.5 group"
-                          title="Click to open link"
+                          title={`Open ${item.link_label || item.link_url}`}
                         >
                           {content}
-                          <svg className="w-3.5 h-3.5 text-blue-600 group-hover:text-blue-800 inline-block shrink-0 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                          </svg>
+                          <span className="px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-800 rounded border border-blue-200 group-hover:bg-blue-600 group-hover:text-white transition-all shrink-0">
+                            {linkBtnLabel}
+                          </span>
                         </a>
                       ) : (
                         <div className="text-blue-950 font-medium inline-flex items-center">
