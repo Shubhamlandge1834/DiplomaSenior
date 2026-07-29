@@ -46,7 +46,7 @@ export default function Navbar() {
             <img 
               src="/logo.png" 
               alt="DiplomaSenior Logo" 
-              className="w-10 h-10 object-contain rounded-full shadow-sm transform group-hover:scale-105 transition-transform duration-200"
+              className="w-10 h-10 object-contain rounded-xl shadow-sm transform group-hover:scale-105 transition-transform duration-200"
             />
             <div className="flex flex-col">
               <span className="font-extrabold text-lg text-gray-900 tracking-tight">

@@ -20,7 +20,7 @@ export default function Footer() {
               <img 
                 src="/logo.png" 
                 alt="DiplomaSenior Logo" 
-                className="w-10 h-10 object-contain rounded-full shadow-md"
+                className="w-10 h-10 object-contain rounded-xl shadow-md"
               />
               <div>
                 <h3 className="font-extrabold text-lg text-white">DiplomaSenior</h3>
