@@ -347,9 +347,14 @@ export default function AdminDashboard() {
         setAnnouncementsLoading(true);
         try {
             const res = await fetch('/api/admin/announcements', { credentials: 'include' });
-            if (res.ok) {
+            const contentType = res.headers.get('content-type');
+            if (res.ok && contentType && contentType.includes('application/json')) {
                 const data = await res.json();
-                setAnnouncements(data.announcements || []);
+                if (data.success) {
+                    setAnnouncements(data.announcements || []);
+                }
+            } else {
+                console.error('Failed to fetch admin announcements: Server returned non-JSON response', res.status);
             }
         } catch (e) {
             console.error('Failed to fetch announcements:', e);
@@ -377,19 +382,24 @@ export default function AdminDashboard() {
                 body: JSON.stringify(announcementForm)
             });
 
-            if (res.ok) {
-                alert(isEdit ? 'Announcement updated successfully!' : 'Announcement created & published!');
-                setAnnouncementModalOpen(false);
-                setEditingAnnouncement(null);
-                setAnnouncementForm({ title: '', message: '', linkUrl: '', linkLabel: '', badgeText: 'IMPORTANT', isActive: true });
-                fetchAdminAnnouncements();
+            const contentType = res.headers.get('content-type');
+            if (res.ok && contentType && contentType.includes('application/json')) {
+                const data = await res.json();
+                if (data.success || data.ok) {
+                    alert(isEdit ? 'Announcement updated successfully!' : 'Announcement created & published!');
+                    setAnnouncementModalOpen(false);
+                    setEditingAnnouncement(null);
+                    setAnnouncementForm({ title: '', message: '', linkUrl: '', linkLabel: '', badgeText: 'IMPORTANT', isActive: true });
+                    fetchAdminAnnouncements();
+                } else {
+                    alert(`Failed to save: ${data.error || 'Server error'}`);
+                }
             } else {
-                const err = await res.json().catch(() => ({ error: 'Failed to save announcement' }));
-                alert(`Failed: ${err.error}`);
+                alert(`Server Error (${res.status}): Make sure backend server is running on port 4002.`);
             }
         } catch (e) {
             console.error(e);
-            alert('Error connecting to server.');
+            alert('Error connecting to server. Please check backend server status.');
         } finally {
             setAnnouncementSubmitting(false);
         }
@@ -403,7 +413,8 @@ export default function AdminDashboard() {
                 credentials: 'include',
                 body: JSON.stringify({ isActive: !currentActive })
             });
-            if (res.ok) {
+            const contentType = res.headers.get('content-type');
+            if (res.ok && contentType && contentType.includes('application/json')) {
                 fetchAdminAnnouncements();
             }
         } catch (e) {
@@ -418,7 +429,8 @@ export default function AdminDashboard() {
                 method: 'DELETE',
                 credentials: 'include'
             });
-            if (res.ok) {
+            const contentType = res.headers.get('content-type');
+            if (res.ok && contentType && contentType.includes('application/json')) {
                 fetchAdminAnnouncements();
             }
         } catch (e) {

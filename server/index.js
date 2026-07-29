@@ -232,7 +232,7 @@ const limiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: getClientIp,
-  validate: { trustProxy: false }
+  validate: false
 });
 
 // Auth endpoints rate limiting (30 login/register attempts per 15 mins per IP)
@@ -243,7 +243,7 @@ const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: getClientIp,
-  validate: { trustProxy: false }
+  validate: false
 });
 
 // OTP / Forgot Password rate limiting (5 attempts per 15 mins per IP)
@@ -254,7 +254,7 @@ const otpLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: getClientIp,
-  validate: { trustProxy: false }
+  validate: false
 });
 
 app.use(limiter);

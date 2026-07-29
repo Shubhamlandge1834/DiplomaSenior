@@ -39,7 +39,8 @@ export default function AnnouncementBar() {
   async function fetchAnnouncements() {
     try {
       const res = await fetch('/api/announcements');
-      if (res.ok) {
+      const contentType = res.headers.get('content-type');
+      if (res.ok && contentType && contentType.includes('application/json')) {
         const data = await res.json();
         setAnnouncements(data.announcements || []);
       }
