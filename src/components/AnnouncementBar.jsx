@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { getApiUrl } from '../config/api';
 
 function getValidHref(rawUrl) {
   if (!rawUrl) return '';
@@ -38,7 +39,7 @@ export default function AnnouncementBar() {
 
   async function fetchAnnouncements() {
     try {
-      const res = await fetch('/api/announcements');
+      const res = await fetch(getApiUrl('/api/announcements'));
       const contentType = res.headers.get('content-type');
       if (res.ok && contentType && contentType.includes('application/json')) {
         const data = await res.json();

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { getApiUrl } from '../config/api';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -346,7 +347,7 @@ export default function AdminDashboard() {
     async function fetchAdminAnnouncements() {
         setAnnouncementsLoading(true);
         try {
-            const res = await fetch('/api/admin/announcements', { credentials: 'include' });
+            const res = await fetch(getApiUrl('/api/admin/announcements'), { credentials: 'include' });
             const contentType = res.headers.get('content-type');
             if (res.ok && contentType && contentType.includes('application/json')) {
                 const data = await res.json();
@@ -354,7 +355,7 @@ export default function AdminDashboard() {
                     setAnnouncements(data.announcements || []);
                 }
             } else {
-                console.error('Failed to fetch admin announcements: Server returned non-JSON response', res.status);
+                console.error(`Failed to fetch admin announcements: HTTP ${res.status} (${res.statusText})`);
             }
         } catch (e) {
             console.error('Failed to fetch announcements:', e);
@@ -372,10 +373,10 @@ export default function AdminDashboard() {
         setAnnouncementSubmitting(true);
         try {
             const isEdit = !!editingAnnouncement;
-            const url = isEdit ? `/api/admin/announcements/${editingAnnouncement.id}` : '/api/admin/announcements';
+            const path = isEdit ? `/api/admin/announcements/${editingAnnouncement.id}` : '/api/admin/announcements';
             const method = isEdit ? 'PUT' : 'POST';
 
-            const res = await fetch(url, {
+            const res = await fetch(getApiUrl(path), {
                 method,
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
@@ -394,12 +395,21 @@ export default function AdminDashboard() {
                 } else {
                     alert(`Failed to save: ${data.error || 'Server error'}`);
                 }
+            } else if (res.status === 401 || res.status === 403) {
+                alert(`Authentication Error (${res.status}): Your admin session has expired or admin privileges are required. Please log out and log in again as Admin.`);
+            } else if (contentType && contentType.includes('text/html')) {
+                alert(`Routing Error (HTTP ${res.status}): Server returned HTML page instead of JSON API response. Verify CloudFront / Nginx routes /api/* to backend server.`);
             } else {
-                alert(`Server Error (${res.status}): Make sure backend server is running on port 4002.`);
+                let errText = res.statusText;
+                try {
+                    const data = await res.json();
+                    if (data.error) errText = data.error;
+                } catch (e) {}
+                alert(`Server Error (${res.status}): ${errText || 'Failed to process announcement request.'}`);
             }
         } catch (e) {
             console.error(e);
-            alert('Error connecting to server. Please check backend server status.');
+            alert('Network Error: Unable to reach backend server.');
         } finally {
             setAnnouncementSubmitting(false);
         }
@@ -407,7 +417,7 @@ export default function AdminDashboard() {
 
     async function handleToggleAnnouncement(id, currentActive) {
         try {
-            const res = await fetch(`/api/admin/announcements/${id}`, {
+            const res = await fetch(getApiUrl(`/api/admin/announcements/${id}`), {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
@@ -416,6 +426,8 @@ export default function AdminDashboard() {
             const contentType = res.headers.get('content-type');
             if (res.ok && contentType && contentType.includes('application/json')) {
                 fetchAdminAnnouncements();
+            } else {
+                alert(`Failed to toggle announcement status: HTTP ${res.status}`);
             }
         } catch (e) {
             console.error(e);
@@ -425,13 +437,15 @@ export default function AdminDashboard() {
     async function handleDeleteAnnouncement(id) {
         if (!window.confirm('Are you sure you want to delete this announcement?')) return;
         try {
-            const res = await fetch(`/api/admin/announcements/${id}`, {
+            const res = await fetch(getApiUrl(`/api/admin/announcements/${id}`), {
                 method: 'DELETE',
                 credentials: 'include'
             });
             const contentType = res.headers.get('content-type');
             if (res.ok && contentType && contentType.includes('application/json')) {
                 fetchAdminAnnouncements();
+            } else {
+                alert(`Failed to delete announcement: HTTP ${res.status}`);
             }
         } catch (e) {
             console.error(e);
