@@ -43,11 +43,13 @@ export default function Navbar() {
             <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to={hasNoProfile ? "/onboarding" : "/"} className="flex items-center space-x-2.5 group">
-            <img 
-              src="/logo.png" 
-              alt="DiplomaSenior Logo" 
-              className="w-10 h-10 object-contain rounded-xl shadow-sm transform group-hover:scale-105 transition-transform duration-200"
-            />
+            <div className="w-10 h-10 rounded-xl overflow-hidden shadow-sm flex items-center justify-center border border-gray-100 transform group-hover:scale-105 transition-transform duration-200 shrink-0">
+              <img 
+                src="/logo.png" 
+                alt="DiplomaSenior Logo" 
+                className="w-full h-full object-cover"
+              />
+            </div>
             <div className="flex flex-col">
               <span className="font-extrabold text-lg text-gray-900 tracking-tight">
                 DiplomaSenior

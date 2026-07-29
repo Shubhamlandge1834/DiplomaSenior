@@ -17,11 +17,13 @@ export default function Footer() {
           {/* Company Info */}
           <div className="lg:col-span-2">
             <div className="flex items-center space-x-2.5 mb-4">
-              <img 
-                src="/logo.png" 
-                alt="DiplomaSenior Logo" 
-                className="w-10 h-10 object-contain rounded-xl shadow-md"
-              />
+              <div className="w-10 h-10 rounded-xl overflow-hidden shadow-md flex items-center justify-center border border-gray-800 shrink-0">
+                <img 
+                  src="/logo.png" 
+                  alt="DiplomaSenior Logo" 
+                  className="w-full h-full object-cover"
+                />
+              </div>
               <div>
                 <h3 className="font-extrabold text-lg text-white">DiplomaSenior</h3>
                 <p className="text-xs font-medium text-blue-400">DSE & DSY Guidance Portal</p>
