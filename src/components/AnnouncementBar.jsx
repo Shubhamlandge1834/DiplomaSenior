@@ -39,9 +39,8 @@ export default function AnnouncementBar() {
 
   async function fetchAnnouncements() {
     try {
-      const res = await fetch(getApiUrl('/api/announcements'));
-      const contentType = res.headers.get('content-type');
-      if (res.ok && contentType && contentType.includes('application/json')) {
+      const res = await fetch('/api/announcements');
+      if (res.ok) {
         const data = await res.json();
         const list = (data.announcements || []).filter(a => a.is_active === 1 || a.is_active === true || a.is_active === '1');
         setAnnouncements(list);

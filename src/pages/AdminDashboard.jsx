@@ -347,15 +347,10 @@ export default function AdminDashboard() {
     async function fetchAdminAnnouncements() {
         setAnnouncementsLoading(true);
         try {
-            const res = await fetch(getApiUrl('/api/admin/announcements'), { credentials: 'include' });
-            const contentType = res.headers.get('content-type');
-            if (res.ok && contentType && contentType.includes('application/json')) {
+            const res = await fetch('/api/admin/announcements', { credentials: 'include' });
+            if (res.ok) {
                 const data = await res.json();
-                if (data.success) {
-                    setAnnouncements(data.announcements || []);
-                }
-            } else {
-                console.error(`Failed to fetch admin announcements: HTTP ${res.status} (${res.statusText})`);
+                setAnnouncements(data.announcements || []);
             }
         } catch (e) {
             console.error('Failed to fetch announcements:', e);
@@ -371,42 +366,31 @@ export default function AdminDashboard() {
             return;
         }
         setAnnouncementSubmitting(true);
-
         try {
             const isEdit = !!editingAnnouncement;
-            const path = isEdit ? `/api/admin/announcements/${editingAnnouncement.id}` : '/api/admin/announcements';
+            const url = isEdit ? `/api/admin/announcements/${editingAnnouncement.id}` : '/api/admin/announcements';
             const method = isEdit ? 'PUT' : 'POST';
 
-            const res = await fetch(getApiUrl(path), {
+            const res = await fetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
                 body: JSON.stringify(announcementForm)
             });
 
-            const contentType = res.headers.get('content-type');
-
-            if (res.ok && contentType && contentType.includes('application/json')) {
-                const data = await res.json();
-                if (data.success || data.ok) {
-                    alert(isEdit ? 'Announcement updated successfully!' : 'Announcement published globally to all users!');
-                    setAnnouncementModalOpen(false);
-                    setEditingAnnouncement(null);
-                    setAnnouncementForm({ title: '', message: '', linkUrl: '', linkLabel: '', badgeText: 'IMPORTANT', isActive: true });
-                    fetchAdminAnnouncements();
-                } else {
-                    alert(`Failed to save: ${data.error || 'Server error'}`);
-                }
-            } else if (contentType && contentType.includes('text/html')) {
-                alert('EC2 Server Update Required: Your EC2 backend is running an older server/index.js. Please copy server/index.js to EC2 and run "pm2 restart all".');
-            } else if (res.status === 401 || res.status === 403) {
-                alert(`Session Expired (${res.status}): Please log out and log in again as Admin.`);
+            if (res.ok) {
+                alert(isEdit ? 'Announcement updated successfully!' : 'Announcement created and published successfully!');
+                setAnnouncementModalOpen(false);
+                setEditingAnnouncement(null);
+                setAnnouncementForm({ title: '', message: '', linkUrl: '', linkLabel: '', badgeText: 'IMPORTANT', isActive: true });
+                fetchAdminAnnouncements();
             } else {
-                alert(`Server Error (${res.status}): Failed to save announcement to global database.`);
+                const data = await res.json().catch(() => ({ error: 'Unknown server error' }));
+                alert(`Failed to save announcement: ${data.error || res.statusText}`);
             }
         } catch (e) {
             console.error(e);
-            alert('Network Error: Unable to reach backend server.');
+            alert(`Error: ${e.message || 'Server connection failed'}`);
         } finally {
             setAnnouncementSubmitting(false);
         }
@@ -414,17 +398,17 @@ export default function AdminDashboard() {
 
     async function handleToggleAnnouncement(id, currentActive) {
         try {
-            const res = await fetch(getApiUrl(`/api/admin/announcements/${id}`), {
+            const res = await fetch(`/api/admin/announcements/${id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
                 body: JSON.stringify({ isActive: !currentActive })
             });
-            const contentType = res.headers.get('content-type');
-            if (res.ok && contentType && contentType.includes('application/json')) {
+            if (res.ok) {
                 fetchAdminAnnouncements();
             } else {
-                alert('Failed to update status on server.');
+                const data = await res.json().catch(() => ({ error: 'Failed to update' }));
+                alert(`Failed: ${data.error}`);
             }
         } catch (e) {
             console.error(e);
@@ -434,15 +418,15 @@ export default function AdminDashboard() {
     async function handleDeleteAnnouncement(id) {
         if (!window.confirm('Are you sure you want to delete this announcement?')) return;
         try {
-            const res = await fetch(getApiUrl(`/api/admin/announcements/${id}`), {
+            const res = await fetch(`/api/admin/announcements/${id}`, {
                 method: 'DELETE',
                 credentials: 'include'
             });
-            const contentType = res.headers.get('content-type');
-            if (res.ok && contentType && contentType.includes('application/json')) {
+            if (res.ok) {
                 fetchAdminAnnouncements();
             } else {
-                alert('Failed to delete from server.');
+                const data = await res.json().catch(() => ({ error: 'Failed to delete' }));
+                alert(`Failed: ${data.error}`);
             }
         } catch (e) {
             console.error(e);
