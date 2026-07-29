@@ -1669,9 +1669,9 @@ app.get('/api/chat/status', authMiddleware, async (req, res) => {
 
     let limit = 0;
     if (membershipType === 'gold') {
-      limit = 'unlimited';
+      limit = 100;
     } else if (membershipType === 'silver') {
-      limit = 60;
+      limit = 30;
     }
 
     res.json({
@@ -1766,12 +1766,12 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
     const record = await db.get('SELECT count FROM daily_chat_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
     const chatsSent = record ? record.count : 0;
 
-    if (membershipType === 'silver' && chatsSent >= 60) {
-      return res.status(403).json({ error: 'Daily chat limit reached (60 chats/day). Upgrade to Gold for higher limits!' });
+    if (membershipType === 'silver' && chatsSent >= 30) {
+      return res.status(403).json({ error: 'Daily chat limit reached for Silver plan. Upgrade to Gold for higher limits!' });
     }
 
-    if (membershipType === 'gold' && chatsSent >= 300) {
-      return res.status(403).json({ error: 'Daily chat limit reached (300 chats/day) for Gold plan. Please try again tomorrow!' });
+    if (membershipType === 'gold' && chatsSent >= 100) {
+      return res.status(403).json({ error: 'Daily chat limit reached for Gold plan. Please try again tomorrow!' });
     }
 
     // Create or locate chat session
@@ -1912,11 +1912,11 @@ app.post('/api/payments/create-order', authMiddleware, async (req, res) => {
 
     // Map plans to their base prices in Rupees
     const planPrices = {
-      'Starter': 149,
-      'Silver': 149,
-      'Pro Counseling': 549,
-      'Gold': 549,
-      'Gold Premium': 549
+      'Starter': 89,
+      'Silver': 89,
+      'Pro Counseling': 149,
+      'Gold': 149,
+      'Gold Premium': 149
     };
 
     const coinRecord = await db.get('SELECT coins FROM user_coins WHERE user_id = ?', req.user.id);
@@ -2435,10 +2435,10 @@ app.post('/api/admin/upgrade-student', authMiddleware, adminMiddleware, async (r
 
     const planPrices = {
       'Free': 0,
-      'Starter': 149,
-      'Pro Counseling': 549,
-      'Silver': 149,
-      'Gold': 549
+      'Starter': 89,
+      'Pro Counseling': 149,
+      'Silver': 89,
+      'Gold': 149
     };
 
     const newPrice = planPrices[planType];

@@ -1617,7 +1617,7 @@ export default function AdminDashboard() {
                                             className="sr-only"
                                         />
                                         <span className="font-bold text-xs text-gray-900">Silver</span>
-                                        <span className="text-xs text-gray-500 mt-1">₹149</span>
+                                        <span className="text-xs text-gray-500 mt-1">₹89</span>
                                     </label>
                                     <label className={`border-2 rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedUpgradePlan === 'Gold' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`}>
                                         <input
@@ -1629,7 +1629,7 @@ export default function AdminDashboard() {
                                             className="sr-only"
                                         />
                                         <span className="font-bold text-xs text-indigo-700">Gold</span>
-                                        <span className="text-xs text-gray-500 mt-1">₹549</span>
+                                        <span className="text-xs text-gray-500 mt-1">₹149</span>
                                     </label>
                                 </div>
                             </div>

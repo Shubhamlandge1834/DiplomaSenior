@@ -64,7 +64,7 @@ export default function Subscription() {
           if (data.referralCode) code = data.referralCode;
           if (data.link) shareUrl = data.link;
         }
-      } catch (e) {}
+      } catch (e) { }
 
       if (!shareUrl) {
         shareUrl = `https://diplomasenior.com/register`;
@@ -73,7 +73,7 @@ export default function Subscription() {
       const message = `✨ Your college journey starts here!\n\nI’m using DiplomaSenior to find the best colleges using real cut-offs, seat matrix, premium AI guidance, and reports. It’s accurate, fast, and super helpful.\n\n${code ? `📌 Use my referral code: ${code}\n` : ''}🔗 Create your account: ${shareUrl}\n\nBonus: Use the link or code during signup to unlock rewards. Let’s secure your seat this year! 🎯📚`;
 
       if (navigator.share) {
-        await navigator.share({ title: 'Join DiplomaSenior', text: message, url: shareUrl }).catch(() => {});
+        await navigator.share({ title: 'Join DiplomaSenior', text: message, url: shareUrl }).catch(() => { });
       } else {
         await navigator.clipboard.writeText(shareUrl);
         setCopied(true);
@@ -89,20 +89,20 @@ export default function Subscription() {
   const plans = [
     {
       name: 'Silver',
-      price: 149,
+      price: 89,
       features: [
         'Customized AI-based Option Form',
-        'AI Interaction for doubts (limited prompts)'
+        'AI Interaction for doubts'
       ],
-      offer: 'Get up to ₹50 off by referring friends',
+      offer: 'Refer Now & Get up to ₹50 off',
       color: 'from-sky-400 to-blue-500'
     },
     {
       name: 'Gold',
-      price: 549,
+      price: 149,
       features: [
         'Customized AI-based Option Form',
-        'AI Interaction for doubts (Unlimited Prompts)'
+        'AI Interaction for doubts'
       ],
       offer: 'Refer Now & Get up to ₹50 off',
       color: 'from-blue-600 to-blue-800'
