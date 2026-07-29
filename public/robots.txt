@@ -12,7 +12,10 @@ Allow: /cookies
 Allow: /terms
 Allow: /refund-policy
 
-# Disallow secure or authenticated pages
+# Public API endpoints allowed for Googlebot rendering
+Allow: /api/announcements
+
+# Disallow secure or authenticated pages and APIs
 Disallow: /login
 Disallow: /register
 Disallow: /onboarding
@@ -23,6 +26,9 @@ Disallow: /profile
 Disallow: /about
 Disallow: /ai
 Disallow: /admin
-Disallow: /api/
+Disallow: /api/auth/
+Disallow: /api/admin/
+Disallow: /api/user/
+Disallow: /api/payments/
 
 Sitemap: https://diplomasenior.com/sitemap.xml

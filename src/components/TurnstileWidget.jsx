@@ -6,6 +6,18 @@ export default function TurnstileWidget({ onVerify }) {
   const DEFAULT_SITE_KEY = '0x4AAAAAADs5cR1eMaxQwFsF';
   const [siteKey, setSiteKey] = useState(DEFAULT_SITE_KEY);
 
+  // Dynamically inject Turnstile script on demand
+  useEffect(() => {
+    if (!document.getElementById('turnstile-script') && typeof window !== 'undefined') {
+      const script = document.createElement('script');
+      script.id = 'turnstile-script';
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+  }, []);
+
   // Fetch site key from backend config
   useEffect(() => {
     fetch('/api/auth/turnstile-config')

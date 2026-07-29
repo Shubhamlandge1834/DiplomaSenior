@@ -39,38 +39,38 @@ function ScrollToTop() {
   React.useEffect(() => {
     window.scrollTo(0, 0);
 
-    // Set page title dynamically for browser tabs and Analytics tracking
+    // Set page title dynamically for browser tabs, Google Search crawlers, and Analytics tracking
     const titles = {
-      '/': 'Home | DiplomaSenior',
-      '/login': 'Login | DiplomaSenior',
-      '/register': 'Register | DiplomaSenior',
-      '/onboarding': 'Onboarding | DiplomaSenior',
-      '/forgot-password': 'Forgot Password | DiplomaSenior',
-      '/reset-password': 'Reset Password | DiplomaSenior',
-      '/ai': 'AI Assistant | DiplomaSenior',
-      '/subscription': 'Subscription Plans | DiplomaSenior',
-      '/change-password': 'Change Password | DiplomaSenior',
-      '/profile': 'My Profile | DiplomaSenior',
-      '/colleges': 'Colleges | DiplomaSenior',
-      '/seat-matrix': 'Seat Matrix | DiplomaSenior',
-      '/courses': 'College Cutoffs | DiplomaSenior',
-      '/guide': 'Admission Guide | DiplomaSenior',
-      '/about': 'College Option List | DiplomaSenior',
-      '/admin': 'Admin Dashboard | DiplomaSenior',
-      '/privacy': 'Privacy Policy | DiplomaSenior',
-      '/cookies': 'Cookie Policy | DiplomaSenior',
-      '/terms': 'Terms of Service | DiplomaSenior',
-      '/refund-policy': 'Refund Policy | DiplomaSenior',
-      '/about-us': 'About Us | DiplomaSenior',
-      '/contact': 'Contact Us | DiplomaSenior'
+      '/': 'DiplomaSenior: Home ✔️ | Direct Second Year Engineering (DSE/DSY) Admission Guidance Portal',
+      '/login': 'Login ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/register': 'Register ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/onboarding': 'Onboarding ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/forgot-password': 'Forgot Password ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/reset-password': 'Reset Password ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/ai': 'AI Assistant ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/subscription': 'Subscription Plans ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/change-password': 'Change Password ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/profile': 'My Profile ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/colleges': 'Engineering Colleges ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/seat-matrix': 'DSE Seat Matrix ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/courses': 'College Cutoffs ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/guide': 'DSE Admission Guide ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/about': 'College Option Generator ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/admin': 'Admin Dashboard ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/privacy': 'Privacy Policy ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/cookies': 'Cookie Policy ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/terms': 'Terms of Service ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/refund-policy': 'Refund Policy ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/about-us': 'About Us ✔️ | DiplomaSenior DSE Guidance Portal',
+      '/contact': 'Contact Us ✔️ | DiplomaSenior DSE Guidance Portal'
     };
 
     let title = titles[pathname];
     if (!title && pathname.startsWith('/colleges/')) {
-      title = 'College Details | DiplomaSenior';
+      title = 'College Details ✔️ | DiplomaSenior DSE Guidance Portal';
     }
 
-    document.title = title || 'DiplomaSenior - DSE Guidance';
+    document.title = title || 'DiplomaSenior ✔️ | DSE & DSY Admission Guidance Portal';
   }, [pathname]);
 
   return null;
