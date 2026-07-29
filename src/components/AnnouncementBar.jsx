@@ -45,26 +45,9 @@ export default function AnnouncementBar() {
         const data = await res.json();
         const list = (data.announcements || []).filter(a => a.is_active === 1 || a.is_active === true || a.is_active === '1');
         setAnnouncements(list);
-        try { localStorage.setItem('cached_announcements', JSON.stringify(list)); } catch(e){}
-      } else {
-        // Fallback to locally cached announcements
-        try {
-          const cached = localStorage.getItem('cached_announcements');
-          if (cached) {
-            const list = JSON.parse(cached).filter(a => a.is_active === 1 || a.is_active === true || a.is_active === '1');
-            setAnnouncements(list);
-          }
-        } catch(e){}
       }
     } catch (error) {
       console.error('Failed to load announcements:', error);
-      try {
-        const cached = localStorage.getItem('cached_announcements');
-        if (cached) {
-          const list = JSON.parse(cached).filter(a => a.is_active === 1 || a.is_active === true || a.is_active === '1');
-          setAnnouncements(list);
-        }
-      } catch(e){}
     }
   }
 
