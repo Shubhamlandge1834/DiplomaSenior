@@ -16,13 +16,15 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
           {/* Company Info */}
           <div className="lg:col-span-2">
-            <div className="flex items-center space-x-2 mb-4">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                <span className="text-white text-xl font-bold">🎓</span>
-              </div>
+            <div className="flex items-center space-x-2.5 mb-4">
+              <img 
+                src="/logo.png" 
+                alt="DiplomaSenior Logo" 
+                className="w-10 h-10 object-contain rounded-full shadow-md"
+              />
               <div>
-                <h3 className="font-bold text-lg text-white">DiplomaSenior</h3>
-                <p className="text-xs text-gray-400">Guidance Portal</p>
+                <h3 className="font-extrabold text-lg text-white">DiplomaSenior</h3>
+                <p className="text-xs font-medium text-blue-400">DSE & DSY Guidance Portal</p>
               </div>
             </div>
             <p className="text-sm text-gray-400 leading-relaxed mb-4">

@@ -523,8 +523,8 @@ export default function CollegeOptionsGenerator() {
           if (!isMatched) return false;
         }
 
-        // Filter by selected courses (Bypassed if "Select all colleges of selected districts" is checked)
-        if (!selectAllDistrictColleges && selectedCourses.length > 0) {
+        // Filter by selected courses (strictly respects user's department selections if any are selected)
+        if (selectedCourses.length > 0) {
           if (!selectedCourses.includes(item.course)) {
             return false;
           }
@@ -945,7 +945,7 @@ export default function CollegeOptionsGenerator() {
                       Select all colleges of selected districts
                     </div>
                     <div className="text-[11px] text-gray-600 mt-0.5 leading-tight">
-                      Includes all colleges & departments across your selected district(s), ordered by ranks & priority.
+                      Includes all engineering colleges across your selected district(s) matching your chosen department(s), ordered by ranks & priority.
                     </div>
                   </div>
                 </label>
@@ -1335,7 +1335,7 @@ export default function CollegeOptionsGenerator() {
                           <span className="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide bg-blue-600 text-white rounded-full">New</span>
                         </div>
                         <div className="text-xs text-gray-600 mt-1 leading-relaxed">
-                          When checked, displays <strong>all engineering colleges and departments</strong> within your selected district(s), automatically ordered by official ranks and your selected sort priority mode.
+                          When checked, displays <strong>all engineering colleges</strong> within your selected district(s) matching your chosen department(s), automatically ordered by official ranks and your selected sort priority mode.
                         </div>
                       </div>
                     </label>

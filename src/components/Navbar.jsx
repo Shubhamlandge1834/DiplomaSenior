@@ -41,20 +41,22 @@ export default function Navbar() {
         <nav className="relative z-50 bg-white/95 backdrop-blur-md shadow-lg border-b border-gray-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              {/* Logo */}
-              <Link to={hasNoProfile ? "/onboarding" : "/"} className="flex items-center space-x-2 group">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center transform group-hover:scale-110 transition-transform duration-200">
-                  <span className="text-white text-xl font-bold">🎓</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-bold text-lg text-gray-900">
-                    DiplomaSenior
-                  </span>
-                  <span className="text-xs text-gray-600">
-                    Guidence Portal
-                  </span>
-                </div>
-              </Link>
+          {/* Logo */}
+          <Link to={hasNoProfile ? "/onboarding" : "/"} className="flex items-center space-x-2.5 group">
+            <img 
+              src="/logo.png" 
+              alt="DiplomaSenior Logo" 
+              className="w-10 h-10 object-contain rounded-full shadow-sm transform group-hover:scale-105 transition-transform duration-200"
+            />
+            <div className="flex flex-col">
+              <span className="font-extrabold text-lg text-gray-900 tracking-tight">
+                DiplomaSenior
+              </span>
+              <span className="text-[10px] font-semibold text-blue-600 uppercase tracking-wider -mt-0.5">
+                DSE & DSY Guidance Portal
+              </span>
+            </div>
+          </Link>
 
               {/* Desktop Navigation */}
               <div className="hidden md:flex items-center space-x-6">

@@ -6,7 +6,7 @@ export default function CookieConsent() {
   const [isVisible, setIsVisible] = useState(false);
   const location = useLocation();
 
-  const GA_MEASUREMENT_ID = 'G-C3ESR4Y2K7'; // Your Google Analytics ID
+  const GA_MEASUREMENT_ID = import.meta.env.VITE_GA_MEASUREMENT_ID || 'G-C3ESR4Y2K7';
 
   const initializeGA = () => {
     try {
