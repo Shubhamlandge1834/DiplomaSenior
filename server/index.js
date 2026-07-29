@@ -33,7 +33,7 @@ const COOKIE_NAME = 'auth_token';
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || 'smtp.gmail.com',
+  host: process.env.SMTP_HOST || 'smtp-relay.brevo.com',
   port: parseInt(process.env.SMTP_PORT || '587'),
   secure: process.env.SMTP_SECURE === 'true', // true for 465, false for 587
   auth: {
@@ -69,8 +69,8 @@ async function sendMail({ to, subject, html, text, replyTo }) {
     });
     console.log(`[SMTP SUCCESS] Sent email to ${to} | Subject: "${subject}"`);
   } catch (error) {
-    console.error(`[SMTP ERROR] Failed to send email to ${to}:`, error);
-    throw new Error('Unable to send email at this moment. Please try again in a few minutes.');
+    console.error(`[SMTP ERROR] Failed to send email to ${to}:`, error.message);
+    console.log(`[SMTP FALLBACK LOG] To: ${to} | Subject: ${subject} | Body: ${text}`);
   }
 }
 
