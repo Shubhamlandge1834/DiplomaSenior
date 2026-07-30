@@ -179,6 +179,8 @@ export default function CollegeOptionsGenerator() {
   const [allData, setAllData] = useState([]);
   const [availableCities, setAvailableCities] = useState([]);
   const [availableCourses, setAvailableCourses] = useState([]);
+  const [departmentSearchQuery, setDepartmentSearchQuery] = useState('');
+  const [districtSearchQuery, setDistrictSearchQuery] = useState('');
 
   const isPremium = !!user && (user.membershipType === 'silver' || user.membershipType === 'gold');
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -226,7 +228,7 @@ export default function CollegeOptionsGenerator() {
   // URL Query Parameters pre-fill effect from AI Chat link
   useEffect(() => {
     if (availableCities.length === 0 && availableCourses.length === 0) return;
-    
+
     const params = new URLSearchParams(window.location.search);
     const paramDistricts = params.get('districts');
     const paramCourses = params.get('courses');
@@ -240,7 +242,7 @@ export default function CollegeOptionsGenerator() {
       if (exactDists.length > 0) {
         setSelectedCities(exactDists);
       } else {
-        const matchedDists = availableCities.filter(ac => 
+        const matchedDists = availableCities.filter(ac =>
           inputDists.some(id => ac.toLowerCase().includes(id) || id.includes(ac.toLowerCase()))
         );
         if (matchedDists.length > 0) {
@@ -1175,8 +1177,8 @@ export default function CollegeOptionsGenerator() {
             <button
               onClick={() => setDesktopActiveTab(3)}
               className={`border rounded-xl p-4 text-center transition-all ${desktopActiveTab === 3
-                  ? 'border-blue-500 bg-blue-50/30 ring-2 ring-blue-100'
-                  : 'border-gray-200 bg-white hover:border-blue-300'
+                ? 'border-blue-500 bg-blue-50/30 ring-2 ring-blue-100'
+                : 'border-gray-200 bg-white hover:border-blue-300'
                 }`}
             >
               <div className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">3. Districts</div>
@@ -1184,8 +1186,8 @@ export default function CollegeOptionsGenerator() {
                 {selectedCities.length > 0 ? `${selectedCities.length} Selected` : 'Select Districts'}
               </div>
               <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold mx-auto mt-2 transition-all ${desktopActiveTab === 3
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'bg-white border-2 border-blue-600 text-blue-600'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'bg-white border-2 border-blue-600 text-blue-600'
                 }`}>
                 3
               </div>
@@ -1195,8 +1197,8 @@ export default function CollegeOptionsGenerator() {
             <button
               onClick={() => setDesktopActiveTab(4)}
               className={`border rounded-xl p-4 text-center transition-all ${desktopActiveTab === 4
-                  ? 'border-blue-500 bg-blue-50/30 ring-2 ring-blue-100'
-                  : 'border-gray-200 bg-white hover:border-blue-300'
+                ? 'border-blue-500 bg-blue-50/30 ring-2 ring-blue-100'
+                : 'border-gray-200 bg-white hover:border-blue-300'
                 }`}
             >
               <div className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">4. Departments</div>
@@ -1204,8 +1206,8 @@ export default function CollegeOptionsGenerator() {
                 {selectedCourses.length > 0 ? `${selectedCourses.length} Selected` : 'Select Courses'}
               </div>
               <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold mx-auto mt-2 transition-all ${desktopActiveTab === 4
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'bg-white border-2 border-blue-600 text-blue-600'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'bg-white border-2 border-blue-600 text-blue-600'
                 }`}>
                 4
               </div>
@@ -1215,8 +1217,8 @@ export default function CollegeOptionsGenerator() {
             <button
               onClick={() => setDesktopActiveTab(5)}
               className={`border rounded-xl p-4 text-center transition-all ${desktopActiveTab === 5
-                  ? 'border-blue-500 bg-blue-50/30 ring-2 ring-blue-100'
-                  : 'border-gray-200 bg-white hover:border-blue-300'
+                ? 'border-blue-500 bg-blue-50/30 ring-2 ring-blue-100'
+                : 'border-gray-200 bg-white hover:border-blue-300'
                 }`}
             >
               <div className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">5. Sort Priority</div>
@@ -1224,8 +1226,8 @@ export default function CollegeOptionsGenerator() {
                 {priorityMode === 'district' ? 'District-wise' : priorityMode === 'course' ? 'Department-wise' : priorityMode === 'mix' ? 'DiplomaSenior Suggestion' : 'Select Priority'}
               </div>
               <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold mx-auto mt-2 transition-all ${desktopActiveTab === 5
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'bg-white border-2 border-blue-600 text-blue-600'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'bg-white border-2 border-blue-600 text-blue-600'
                 }`}>
                 5
               </div>
@@ -1253,33 +1255,59 @@ export default function CollegeOptionsGenerator() {
                     )}
                   </div>
 
+                  {/* Search Input for Districts */}
+                  <div className="relative mb-4">
+                    <input
+                      type="text"
+                      value={districtSearchQuery}
+                      onChange={(e) => setDistrictSearchQuery(e.target.value)}
+                      placeholder="Search districts..."
+                      className="w-full px-4 py-2.5 pl-10 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-gray-900 placeholder-gray-400 font-medium"
+                    />
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none">🔍</span>
+                    {districtSearchQuery && (
+                      <button
+                        onClick={() => setDistrictSearchQuery('')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs bg-gray-200 hover:bg-gray-300 w-5 h-5 rounded-full flex items-center justify-center transition-all cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[30rem] overflow-y-auto pr-1">
-                    {availableCities.map((city, idx) => {
-                      const rankIndex = selectedCities.indexOf(city);
-                      const isSelected = rankIndex !== -1;
-                      return (
-                        <button
-                          key={idx}
-                          onClick={() => {
-                            if (isSelected) {
-                              setSelectedCities(selectedCities.filter(c => c !== city));
-                            } else {
-                              setSelectedCities([...selectedCities, city]);
-                            }
-                          }}
-                          className={`flex items-center px-4 py-3 rounded-xl border text-sm font-semibold transition-all active:scale-95 text-left ${isSelected
+                    {availableCities.filter(city => city.toLowerCase().includes(districtSearchQuery.toLowerCase().trim())).length === 0 ? (
+                      <div className="col-span-full py-8 text-center text-sm text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                        No districts matching "{districtSearchQuery}"
+                      </div>
+                    ) : (
+                      availableCities.filter(city => city.toLowerCase().includes(districtSearchQuery.toLowerCase().trim())).map((city, idx) => {
+                        const rankIndex = selectedCities.indexOf(city);
+                        const isSelected = rankIndex !== -1;
+                        return (
+                          <button
+                            key={idx}
+                            onClick={() => {
+                              if (isSelected) {
+                                setSelectedCities(selectedCities.filter(c => c !== city));
+                              } else {
+                                setSelectedCities([...selectedCities, city]);
+                              }
+                            }}
+                            className={`flex items-center px-4 py-3 rounded-xl border text-sm font-semibold transition-all active:scale-95 text-left ${isSelected
                               ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-transparent shadow-sm'
                               : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
-                            }`}
-                        >
-                          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-extrabold mr-2.5 shrink-0 transition-all ${isSelected ? 'bg-white text-blue-600 shadow-sm' : 'bg-gray-200 text-gray-500'
-                            }`}>
-                            {isSelected ? rankIndex + 1 : '+'}
-                          </span>
-                          <span className="leading-tight text-left break-words">{city}</span>
-                        </button>
-                      );
-                    })}
+                              }`}
+                          >
+                            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-extrabold mr-2.5 shrink-0 transition-all ${isSelected ? 'bg-white text-blue-600 shadow-sm' : 'bg-gray-200 text-gray-500'
+                              }`}>
+                              {isSelected ? rankIndex + 1 : '+'}
+                            </span>
+                            <span className="leading-tight text-left break-words">{city}</span>
+                          </button>
+                        );
+                      })
+                    )}
                   </div>
 
                   <div className="flex justify-end mt-6 pt-4 border-t border-gray-100">
@@ -1310,33 +1338,59 @@ export default function CollegeOptionsGenerator() {
                     )}
                   </div>
 
+                  {/* Search Input for Departments */}
+                  <div className="relative mb-4">
+                    <input
+                      type="text"
+                      value={departmentSearchQuery}
+                      onChange={(e) => setDepartmentSearchQuery(e.target.value)}
+                      placeholder="Search departments..."
+                      className="w-full px-4 py-2.5 pl-10 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-gray-900 placeholder-gray-400 font-medium"
+                    />
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none">🔍</span>
+                    {departmentSearchQuery && (
+                      <button
+                        onClick={() => setDepartmentSearchQuery('')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs bg-gray-200 hover:bg-gray-300 w-5 h-5 rounded-full flex items-center justify-center transition-all cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[30rem] overflow-y-auto pr-1">
-                    {availableCourses.map((course, idx) => {
-                      const rankIndex = selectedCourses.indexOf(course);
-                      const isSelected = rankIndex !== -1;
-                      return (
-                        <button
-                          key={idx}
-                          onClick={() => {
-                            if (isSelected) {
-                              setSelectedCourses(selectedCourses.filter(c => c !== course));
-                            } else {
-                              setSelectedCourses([...selectedCourses, course]);
-                            }
-                          }}
-                          className={`flex items-center px-4 py-3 rounded-xl border text-sm font-semibold transition-all active:scale-95 text-left ${isSelected
+                    {availableCourses.filter(course => course.toLowerCase().includes(departmentSearchQuery.toLowerCase().trim())).length === 0 ? (
+                      <div className="col-span-full py-8 text-center text-sm text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                        No departments matching "{departmentSearchQuery}"
+                      </div>
+                    ) : (
+                      availableCourses.filter(course => course.toLowerCase().includes(departmentSearchQuery.toLowerCase().trim())).map((course, idx) => {
+                        const rankIndex = selectedCourses.indexOf(course);
+                        const isSelected = rankIndex !== -1;
+                        return (
+                          <button
+                            key={idx}
+                            onClick={() => {
+                              if (isSelected) {
+                                setSelectedCourses(selectedCourses.filter(c => c !== course));
+                              } else {
+                                setSelectedCourses([...selectedCourses, course]);
+                              }
+                            }}
+                            className={`flex items-center px-4 py-3 rounded-xl border text-sm font-semibold transition-all active:scale-95 text-left ${isSelected
                               ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-transparent shadow-sm'
                               : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
-                            }`}
-                        >
-                          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-extrabold mr-2.5 shrink-0 transition-all ${isSelected ? 'bg-white text-blue-600 shadow-sm' : 'bg-gray-200 text-gray-500'
-                            }`}>
-                            {isSelected ? rankIndex + 1 : '+'}
-                          </span>
-                          <span className="leading-tight text-left break-words" title={course}>{course}</span>
-                        </button>
-                      );
-                    })}
+                              }`}
+                          >
+                            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-extrabold mr-2.5 shrink-0 transition-all ${isSelected ? 'bg-white text-blue-600 shadow-sm' : 'bg-gray-200 text-gray-500'
+                              }`}>
+                              {isSelected ? rankIndex + 1 : '+'}
+                            </span>
+                            <span className="leading-tight text-left break-words" title={course}>{course}</span>
+                          </button>
+                        );
+                      })
+                    )}
                   </div>
 
                   <div className="flex justify-end mt-6 pt-4 border-t border-gray-100">
@@ -1360,8 +1414,8 @@ export default function CollegeOptionsGenerator() {
                     <button
                       onClick={() => setPriorityMode('district')}
                       className={`flex flex-col items-center p-5 rounded-2xl border text-center transition-all active:scale-95 ${priorityMode === 'district'
-                          ? 'border-blue-500 bg-blue-50/40 ring-4 ring-blue-50 shadow-sm'
-                          : 'border-gray-200 hover:bg-gray-50 bg-white'
+                        ? 'border-blue-500 bg-blue-50/40 ring-4 ring-blue-50 shadow-sm'
+                        : 'border-gray-200 hover:bg-gray-50 bg-white'
                         }`}
                     >
                       <span className="text-3xl mb-3">📍</span>
@@ -1375,8 +1429,8 @@ export default function CollegeOptionsGenerator() {
                     <button
                       onClick={() => setPriorityMode('course')}
                       className={`flex flex-col items-center p-5 rounded-2xl border text-center transition-all active:scale-95 ${priorityMode === 'course'
-                          ? 'border-blue-500 bg-blue-50/40 ring-4 ring-blue-50 shadow-sm'
-                          : 'border-gray-200 hover:bg-gray-50 bg-white'
+                        ? 'border-blue-500 bg-blue-50/40 ring-4 ring-blue-50 shadow-sm'
+                        : 'border-gray-200 hover:bg-gray-50 bg-white'
                         }`}
                     >
                       <span className="text-3xl mb-3">💻</span>
@@ -1390,8 +1444,8 @@ export default function CollegeOptionsGenerator() {
                     <button
                       onClick={() => setPriorityMode('mix')}
                       className={`flex flex-col items-center p-5 rounded-2xl border text-center transition-all active:scale-95 ${priorityMode === 'mix'
-                          ? 'border-blue-500 bg-blue-50/40 ring-4 ring-blue-50 shadow-sm'
-                          : 'border-gray-200 hover:bg-gray-50 bg-white'
+                        ? 'border-blue-500 bg-blue-50/40 ring-4 ring-blue-50 shadow-sm'
+                        : 'border-gray-200 hover:bg-gray-50 bg-white'
                         }`}
                     >
                       <span className="text-3xl mb-3">💡</span>
@@ -1646,8 +1700,8 @@ export default function CollegeOptionsGenerator() {
               {/* AI Disclaimer Tip Banner */}
               <div className="mb-4 px-3.5 py-2.5 bg-amber-50/90 border border-amber-200/90 rounded-xl text-amber-900 text-xs font-medium flex items-center justify-between gap-2 shadow-xs">
                 <div className="flex items-center gap-2">
-                  <span className="text-base shrink-0">⚠️</span>
-                  <span><strong>AI Notice:</strong> This list is AI-generated for reference. Please cross-verify choice codes before final CAP submission.</span>
+                  <span className="text-base shrink-0"></span>
+                  <span><strong>AI Note:</strong> This list is AI-generated for reference. Please cross-verify choice codes before final CAP submission.</span>
                 </div>
               </div>
 
@@ -1663,11 +1717,10 @@ export default function CollegeOptionsGenerator() {
                       <span className="text-xs font-bold text-gray-500 uppercase shrink-0">Filter District:</span>
                       <button
                         onClick={() => { setSelectedDistrictFilter('all'); setCurrentPage(1); }}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
-                          selectedDistrictFilter === 'all'
-                            ? 'bg-blue-600 text-white shadow-sm'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
-                        }`}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${selectedDistrictFilter === 'all'
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
+                          }`}
                       >
                         All Selected Districts ({options.length})
                       </button>
@@ -1687,11 +1740,10 @@ export default function CollegeOptionsGenerator() {
                           <button
                             key={idx}
                             onClick={() => { setSelectedDistrictFilter(city); setCurrentPage(1); }}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
-                              selectedDistrictFilter === city
-                                ? 'bg-blue-600 text-white shadow-sm'
-                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
-                            }`}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${selectedDistrictFilter === city
+                              ? 'bg-blue-600 text-white shadow-sm'
+                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
+                              }`}
                           >
                             📍 {city} <span className="opacity-80">({count})</span>
                           </button>
@@ -1724,8 +1776,8 @@ export default function CollegeOptionsGenerator() {
                             return cCity.includes(sCity) || sCity.includes(cCity);
                           });
 
-                          const pageSlice = isPremium 
-                            ? displayedOptions.slice((currentPage - 1) * 10, currentPage * 10) 
+                          const pageSlice = isPremium
+                            ? displayedOptions.slice((currentPage - 1) * 10, currentPage * 10)
                             : displayedOptions.slice(0, 3);
 
                           return pageSlice.map((option, idx) => (

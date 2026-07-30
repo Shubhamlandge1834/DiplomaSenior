@@ -563,10 +563,10 @@ export default function AIAssistant() {
   };
 
   const isLimitReached = useMemo(() => {
-    if (!user) return false;
+    if (!user || !isPremium) return false;
     if (chatStatus.limit === 'unlimited') return false;
     return chatStatus.chatsLeft <= 0;
-  }, [user, chatStatus]);
+  }, [user, isPremium, chatStatus]);
 
   const hasStartedChat = useMemo(() => messages.some(m => m.role === 'user'), [messages]);
 

@@ -5,17 +5,22 @@ Allow: /courses
 Allow: /seat-matrix
 Allow: /guide
 Allow: /subscription
+Allow: /about
 Allow: /about-us
 Allow: /contact
 Allow: /privacy
 Allow: /cookies
 Allow: /terms
 Allow: /refund-policy
+Allow: /favicon.ico
+Allow: /favicon.png
+Allow: /logo.png
+Allow: /logo.svg
 
 # Public API endpoints allowed for Googlebot rendering
 Allow: /api/announcements
 
-# Disallow secure or authenticated pages and APIs
+# Disallow secure or authenticated user/admin pages
 Disallow: /login
 Disallow: /register
 Disallow: /onboarding
@@ -23,8 +28,6 @@ Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /change-password
 Disallow: /profile
-Disallow: /about
-Disallow: /ai
 Disallow: /admin
 Disallow: /api/auth/
 Disallow: /api/admin/

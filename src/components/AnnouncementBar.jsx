@@ -130,13 +130,10 @@ export default function AnnouncementBar() {
                           href={href}
                           target={isInternal ? "_self" : "_blank"}
                           rel={isInternal ? "" : "noopener noreferrer"}
-                          className="hover:underline hover:text-blue-700 transition-colors cursor-pointer text-blue-950 font-medium inline-flex items-center gap-1.5 group"
-                          title={`Open ${item.link_label || item.link_url}`}
+                          className="hover:underline hover:text-blue-700 transition-colors cursor-pointer text-blue-950 font-medium inline-flex items-center gap-1.5"
+                          title={`Open ${item.link_url}`}
                         >
                           {content}
-                          <span className="px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-800 rounded border border-blue-200 group-hover:bg-blue-600 group-hover:text-white transition-all shrink-0">
-                            {linkBtnLabel}
-                          </span>
                         </a>
                       ) : (
                         <div className="text-blue-950 font-medium inline-flex items-center">

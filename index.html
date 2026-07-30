@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <!-- Favicon & Website Brand Logo Assets for Google Search & Browsers -->
+    <link rel="icon" type="image/png" sizes="512x512" href="/logo.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/logo.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/logo.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/logo.png" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
@@ -37,27 +41,89 @@
     <meta name="twitter:description" content="Direct Second Year Engineering (DSE/DSY) Admission Guidance Portal for Maharashtra." />
     <meta name="twitter:image" content="https://diplomasenior.com/og-image.png" />
 
-    <!-- Google Structured Data (JSON-LD Schema Markup) -->
+    <!-- Google Structured Data (JSON-LD Schema Markup for Organization, WebSite & Sitelinks) -->
     <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "EducationalOrganization",
-      "name": "DiplomaSenior",
-      "legalName": "DiplomaSenior DSE & DSY Admission Guidance Portal",
-      "url": "https://diplomasenior.com",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "https://diplomasenior.com/logo.png",
-        "width": 512,
-        "height": 512
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "EducationalOrganization",
+        "name": "DiplomaSenior",
+        "legalName": "DiplomaSenior DSE & DSY Admission Guidance Portal",
+        "url": "https://diplomasenior.com",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://diplomasenior.com/logo.png",
+          "width": 512,
+          "height": 512
+        },
+        "image": "https://diplomasenior.com/og-image.png",
+        "sameAs": [
+          "https://instagram.com/diplomaseniors",
+          "https://t.me/diplomasenior"
+        ],
+        "description": "Maharashtra's leading Direct Second Year Engineering (DSE/DSY) admission guidance portal, cutoff finder, option form generator, and AI counseling platform."
       },
-      "image": "https://diplomasenior.com/og-image.png",
-      "sameAs": [
-        "https://instagram.com/diplomaseniors",
-        "https://t.me/diplomasenior"
-      ],
-      "description": "Maharashtra's leading Direct Second Year Engineering (DSE/DSY) admission guidance portal, cutoff finder, option form generator, and AI counseling platform."
-    }
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "DiplomaSenior",
+        "url": "https://diplomasenior.com/",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://diplomasenior.com/colleges?search={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": "DiplomaSenior Primary Navigation",
+        "itemListElement": [
+          {
+            "@type": "SiteNavigationElement",
+            "position": 1,
+            "name": "Engineering Colleges",
+            "url": "https://diplomasenior.com/colleges"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "position": 2,
+            "name": "DSE Cutoff Search",
+            "url": "https://diplomasenior.com/courses"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "position": 3,
+            "name": "Option Form Generator",
+            "url": "https://diplomasenior.com/about"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "position": 4,
+            "name": "Seat Matrix",
+            "url": "https://diplomasenior.com/seat-matrix"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "position": 5,
+            "name": "Subscription Plans",
+            "url": "https://diplomasenior.com/subscription"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "position": 6,
+            "name": "About Us",
+            "url": "https://diplomasenior.com/about-us"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "position": 7,
+            "name": "Contact Us",
+            "url": "https://diplomasenior.com/contact"
+          }
+        ]
+      }
+    ]
     </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
