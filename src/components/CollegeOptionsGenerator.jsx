@@ -181,6 +181,7 @@ export default function CollegeOptionsGenerator() {
   const [availableCourses, setAvailableCourses] = useState([]);
   const [departmentSearchQuery, setDepartmentSearchQuery] = useState('');
   const [districtSearchQuery, setDistrictSearchQuery] = useState('');
+  const [aiGeneratingStep, setAiGeneratingStep] = useState('');
 
   const isPremium = !!user && (user.membershipType === 'silver' || user.membershipType === 'gold');
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -506,9 +507,19 @@ export default function CollegeOptionsGenerator() {
     }
 
     setIsGenerating(true);
+    setAiGeneratingStep("⚡ AI Analyzing cutoffs & district preferences...");
     setCurrentPage(1);
     setSelectedDistrictFilter('all');
+
     try {
+      // 3-second AI generation simulation
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      setAiGeneratingStep("🤖 Calculating optimal college priority ranks...");
+
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      setAiGeneratingStep("✨ Finalizing your personalized Option Form...");
+
+      await new Promise(resolve => setTimeout(resolve, 1000));
       // Safe userMarks computation
       let userMarks = Number(profile?.percentage || 0);
       if ((!userMarks || userMarks > 100) && profile?.obtained_marks && profile?.total_marks) {
@@ -701,6 +712,7 @@ export default function CollegeOptionsGenerator() {
       generateMockOptions();
     } finally {
       setIsGenerating(false);
+      setAiGeneratingStep('');
     }
   };
 
@@ -1655,11 +1667,25 @@ export default function CollegeOptionsGenerator() {
                   disabled={isGenerating}
                   className={`w-full mt-6 px-4 py-3.5 rounded-xl text-white font-bold transition-all shadow-md hover:shadow-lg ${isGenerating
                     ? 'bg-gray-400 cursor-not-allowed'
-                    : 'bg-blue-600 hover:bg-blue-700 active:scale-95'
+                    : 'bg-blue-600 hover:bg-blue-700 active:scale-95 cursor-pointer'
                     }`}
                 >
-                  {isGenerating ? 'Generating Option Form...' : 'Generate Option Form'}
+                  {isGenerating ? (aiGeneratingStep || 'Generating Option Form...') : 'Generate Option Form'}
                 </button>
+
+                {isGenerating && (
+                  <div className="mt-4 p-4 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/90 rounded-2xl text-center shadow-xs transition-all">
+                    <div className="flex items-center justify-center gap-2.5 mb-1.5">
+                      <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin shrink-0"></div>
+                      <span className="text-xs font-extrabold text-blue-900 tracking-wide uppercase">
+                        🤖 AI Option Form Generator
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-blue-800">
+                      {aiGeneratingStep || "Analyzing cutoff trends & ranking optimal colleges..."}
+                    </p>
+                  </div>
+                )}
 
                 {user && user.membershipType === 'silver' && optionFormStatus && (
                   <div className="mt-3 p-2.5 bg-blue-50/80 border border-blue-200 rounded-xl text-center text-xs font-semibold text-blue-800 flex items-center justify-center gap-1.5">
