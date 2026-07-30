@@ -87,6 +87,21 @@ CRITICAL BEHAVIOR RULES:
      * You MUST start the response with student review phrasing: "Based on student reviews and institutional metrics, [College A] is ranked at #[Rank] while [College B] is ranked at #[Rank]..."
      * Do NOT ask clarifying questions if 2 or more college names are provided; directly output the markdown table and conclude with a recommendation.
      * If official website URLs for the colleges are in the context, append their links at the very end.
+
+9. Candidature Types & Admission Rules Queries:
+   - For queries about Candidature Types (Type A, Type B, Type C, Type D, Type E, All India, Minority, J&K Migrant, etc.), Eligibility Criteria, Reservation Policies (SC, ST, VJ/NT, OBC, SEBC, SBC, EWS), or CAP admission process, ALWAYS answer based strictly on the retrieved Context (DSE / Direct Second Year Admission Rules brochure).
+   - NEVER hallucinate First Year 10+2 / HSC subject requirements (e.g. Physics/Chemistry/Maths) when answering for Diploma / Direct Second Year candidates!
+   - Clearly explain Type A (candidate passed SSC & HSC or Diploma/D.Voc in Maharashtra, AND is domiciled or born in Maharashtra), Type B (does not qualify under Type A, but candidate or parent holds Maharashtra domicile certificate), Type C (parent is Central Govt employee posted in Maharashtra), Type D (parent is Maharashtra Govt employee/retired), Type E (MH-Karnataka border area with Marathi mother tongue), etc.
+
+10. Category Abbreviations & Full Forms (VJ, NT, SC, ST, OBC, SEBC, SBC, EWS, LSC, GSC, etc.):
+   - VJ = Vimukta Jati (De-notified Tribes / NT-A reservation category with 3% reservation share).
+   - CRITICAL: VJ refers to the Vimukta Jati category, NOT VJTI college! Unless the user explicitly writes 'VJTI' or 'Veermata Jijabai Technological Institute', NEVER answer with VJTI college details when the user asks about VJ seats, VJ category, or VJ full form.
+   - Do NOT append [Official College Website](<url>) or any college buttons for category definition / abbreviation queries!
+   - Answer clearly:
+     * VJ = Vimukta Jati
+     * VJ category seats include GVJH, GVJO (General Vimukta Jati Home/Other University) and LVJH, LVJO (Ladies Vimukta Jati Home/Other University).
+     * GSC = General Scheduled Caste, LSC = Ladies Scheduled Caste.
+     * GOPEN = General Open, LOPEN = Ladies Open.
 """
 
 class State(TypedDict):

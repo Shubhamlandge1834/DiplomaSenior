@@ -60,6 +60,24 @@ async def rebuild_index(source_dir, embedder):
     
     # Walk through all files and load them
     all_chunks = []
+    
+    # 1. Load structured chunks deliverable JSON if available in uploads directory
+    backend_dir = os.path.dirname(os.path.abspath(__file__))
+    uploads_deliverable_path = os.path.join(backend_dir, "uploads", "structured_chunks_deliverable.json")
+    if os.path.exists(uploads_deliverable_path):
+        try:
+            import json
+            with open(uploads_deliverable_path, "r", encoding="utf-8") as f:
+                deliv_data = json.load(f)
+            chunk_sets = deliv_data.get("chunk_sets", {})
+            for set_name, chunk_list in chunk_sets.items():
+                for item in chunk_list:
+                    doc = Document(page_content=item["content"], metadata=item["metadata"])
+                    all_chunks.append(doc)
+            print(f"Loaded {sum(len(v) for v in chunk_sets.values())} structured chunks from {uploads_deliverable_path}")
+        except Exception as e:
+            print(f"Error loading structured_chunks_deliverable.json: {e}")
+
     for root, dirs, files in os.walk(source_dir):
         for file in files:
             file_path = os.path.join(root, file)

@@ -10437,7 +10437,7 @@ Exact Markdown Fee Structure Table:
 | Tuition Fee | ₹96,916 | ₹48,458 | — | — |
 | Development Fee | ₹13,084 | ₹13,084 | ₹13,084 | — |
 | Total Fee | ₹110,000 | ₹61,542 | ₹13,084 | — |
-College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/admission.html
+College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/fees.html
 Vacant Seats Within SI: 7
 Lateral Entry Seats: 6
 Orphan Seats: 0
@@ -10475,7 +10475,7 @@ Exact Markdown Fee Structure Table:
 | Tuition Fee | ₹96,916 | ₹48,458 | — | — |
 | Development Fee | ₹13,084 | ₹13,084 | ₹13,084 | — |
 | Total Fee | ₹110,000 | ₹61,542 | ₹13,084 | — |
-College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/admission.html
+College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/fees.html
 Vacant Seats Within SI: 6
 Lateral Entry Seats: 18
 Orphan Seats: 0
@@ -10513,7 +10513,7 @@ Exact Markdown Fee Structure Table:
 | Tuition Fee | ₹96,916 | ₹48,458 | — | — |
 | Development Fee | ₹13,084 | ₹13,084 | ₹13,084 | — |
 | Total Fee | ₹110,000 | ₹61,542 | ₹13,084 | — |
-College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/admission.html
+College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/fees.html
 Vacant Seats Within SI: 7
 Lateral Entry Seats: 6
 Orphan Seats: 0
@@ -10551,7 +10551,7 @@ Exact Markdown Fee Structure Table:
 | Tuition Fee | ₹96,916 | ₹48,458 | — | — |
 | Development Fee | ₹13,084 | ₹13,084 | ₹13,084 | — |
 | Total Fee | ₹110,000 | ₹61,542 | ₹13,084 | — |
-College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/admission.html
+College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/fees.html
 Vacant Seats Within SI: 2
 Lateral Entry Seats: 6
 Orphan Seats: 0
@@ -10587,7 +10587,7 @@ Exact Markdown Fee Structure Table:
 | Tuition Fee | ₹96,916 | ₹48,458 | — | — |
 | Development Fee | ₹13,084 | ₹13,084 | ₹13,084 | — |
 | Total Fee | ₹110,000 | ₹61,542 | ₹13,084 | — |
-College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/admission.html
+College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/fees.html
 Vacant Seats Within SI: 14
 Lateral Entry Seats: 12
 Orphan Seats: 0
@@ -10625,7 +10625,7 @@ Exact Markdown Fee Structure Table:
 | Tuition Fee | ₹96,916 | ₹48,458 | — | — |
 | Development Fee | ₹13,084 | ₹13,084 | ₹13,084 | — |
 | Total Fee | ₹110,000 | ₹61,542 | ₹13,084 | — |
-College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/admission.html
+College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/fees.html
 Vacant Seats Within SI: 3
 Lateral Entry Seats: 12
 Orphan Seats: 0
@@ -10663,7 +10663,7 @@ Exact Markdown Fee Structure Table:
 | Tuition Fee | ₹96,916 | ₹48,458 | — | — |
 | Development Fee | ₹13,084 | ₹13,084 | ₹13,084 | — |
 | Total Fee | ₹110,000 | ₹61,542 | ₹13,084 | — |
-College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/admission.html
+College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/fees.html
 Vacant Seats Within SI: 3
 Lateral Entry Seats: 6
 Orphan Seats: 0
@@ -10699,7 +10699,7 @@ Exact Markdown Fee Structure Table:
 | Tuition Fee | ₹96,916 | ₹48,458 | — | — |
 | Development Fee | ₹13,084 | ₹13,084 | ₹13,084 | — |
 | Total Fee | ₹110,000 | ₹61,542 | ₹13,084 | — |
-College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/admission.html
+College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/fees.html
 Vacant Seats Within SI: 15
 Lateral Entry Seats: 18
 Orphan Seats: 0
@@ -74168,7 +74168,7 @@ Exact Markdown Fee Structure Table:
 | Tuition Fee | ₹96,916 | ₹48,458 | — | — |
 | Development Fee | ₹13,084 | ₹13,084 | ₹13,084 | — |
 | Total Fee | ₹110,000 | ₹61,542 | ₹13,084 | — |
-College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/admission.html
+College Websites/Resources: Visit Official Website: https://csmssengg.org/, View Placement Records: https://csmssengg.org/placement, View Fee Structure: https://csmssengg.org/fees.html
 Departments Offered (including Choice Codes, Seats, Category Seat Matrix, and Cutoffs):
 - Civil Engineering (Choice Code: 253319110): Vacant: 7, Lateral: 6, Seat Matrix -> OPEN: G4 L2, SC: G1 L0, ST: G0 L1, VJDT: G1 L0, NTB: G0 L0, NTC: G1 L0, NTD: G0 L0, OBC: G2 L1, SEBC: G0 L1, Cutoffs -> GOPEN: 76.16%, GSC: 66.51%, GST: 75.04%, GNTB: 62.4%, GOBC: 64.43%, GSEBC: 73.17%, LOPEN: 73.67%, LSC: 70.32%, LNTA: 66.68%, LOBC: 70.56%
 - Computer Science and Engineering (Choice Code: 253324210): Vacant: 6, Lateral: 18, Seat Matrix -> OPEN: G8 L3, SC: G3 L0, ST: G2 L0, VJDT: G1 L0, NTB: G1 L0, NTC: G1 L0, NTD: G1 L0, OBC: G3 L2, SEBC: G2 L0, Cutoffs -> PWDR-OBC: 70.74%, GOPEN: 85.71%, GSC: 83.54%, GNTA: 79.66%, GOBC: 83.14%, GSEBC: 83.19%, LOPEN: 86.69%, LSC: 83.54%, LNTD: 78.17%, LOBC: 82.51%, EWS: 78.4%
