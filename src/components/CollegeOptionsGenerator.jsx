@@ -183,13 +183,29 @@ export default function CollegeOptionsGenerator() {
   const isPremium = !!user && (user.membershipType === 'silver' || user.membershipType === 'gold');
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
+  const [showLimitModal, setShowLimitModal] = useState(null); // { message, type }
+  const [optionFormStatus, setOptionFormStatus] = useState(null);
   const [showMobileTip, setShowMobileTip] = useState(true);
   const [desktopActiveTab, setDesktopActiveTab] = useState(3);
+
+  const fetchOptionFormStatus = async () => {
+    if (!user) return;
+    try {
+      const res = await fetch('/api/option-form/status', { credentials: 'include' });
+      if (res.ok) {
+        const data = await res.json();
+        setOptionFormStatus(data);
+      }
+    } catch (e) {
+      console.error('Error fetching option form status:', e);
+    }
+  };
 
   useEffect(() => {
     const init = async () => {
       if (user) {
         await fetchProfile();
+        await fetchOptionFormStatus();
       } else {
         setLoading(false);
       }
@@ -458,6 +474,35 @@ export default function CollegeOptionsGenerator() {
       return;
     }
 
+    if (!user) {
+      setShowLoginModal(true);
+      return;
+    }
+    if (!isPremium) {
+      setShowPremiumModal(true);
+      return;
+    }
+
+    // Check & track option form generation limit for Silver members
+    try {
+      const trackRes = await fetch('/api/option-form/track-generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include'
+      });
+      const trackData = await trackRes.json().catch(() => ({}));
+      if (!trackRes.ok) {
+        setShowLimitModal({
+          type: 'generation',
+          message: trackData.error || 'Option form generation limit reached (5/5) for Silver plan. Upgrade to Gold for unlimited option forms!'
+        });
+        return;
+      }
+      fetchOptionFormStatus();
+    } catch (e) {
+      console.error('Option form generation tracking error:', e);
+    }
+
     setIsGenerating(true);
     setCurrentPage(1);
     setSelectedDistrictFilter('all');
@@ -695,11 +740,35 @@ export default function CollegeOptionsGenerator() {
     setHasGenerated(true);
   };
 
-  const downloadPdf = () => {
+  const downloadPdf = async () => {
+    if (!user) {
+      setShowLoginModal(true);
+      return;
+    }
     // Standard users are blocked from downloading PDFs
     if (!isPremium) {
       setShowPremiumModal(true);
       return;
+    }
+
+    // Check & track option form download limit for Silver members
+    try {
+      const trackRes = await fetch('/api/option-form/track-download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include'
+      });
+      const trackData = await trackRes.json().catch(() => ({}));
+      if (!trackRes.ok) {
+        setShowLimitModal({
+          type: 'download',
+          message: trackData.error || 'Option form PDF download limit reached (5/5) for Silver plan. Upgrade to Gold for unlimited downloads!'
+        });
+        return;
+      }
+      fetchOptionFormStatus();
+    } catch (e) {
+      console.error('Option form download tracking error:', e);
     }
 
     try {
@@ -772,6 +841,17 @@ export default function CollegeOptionsGenerator() {
       doc.text(`Diploma Percentage: ${profile?.percentage ? `${profile.percentage}%` : (profile ? `${profile?.obtained_marks}/${profile?.total_marks}` : 'N/A')}`, 110, 54);
       doc.text(`Generated On: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}`, 15, 59);
 
+      // AI Disclaimer Box in PDF
+      doc.setFillColor(254, 243, 199);
+      doc.rect(10, 66, 190, 7, 'F');
+      doc.setDrawColor(251, 191, 36);
+      doc.rect(10, 66, 190, 7, 'S');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(146, 64, 14);
+      doc.text("NOTE: This list is AI-generated for guidance. Please cross-verify choice codes before final CAP submission.", 13, 70.5);
+
       // Table columns & rows - hiding Cutoff and Rank as requested
       const headers = [["S.No.", "Choice Code", "College Name", "Department / Course", "District"]];
       const rows = options.map((opt, idx) => [
@@ -785,7 +865,7 @@ export default function CollegeOptionsGenerator() {
       autoTable(doc, {
         head: headers,
         body: rows,
-        startY: 70,
+        startY: 76,
         theme: 'striped',
         headStyles: {
           fillColor: [37, 99, 235],
@@ -1526,6 +1606,15 @@ export default function CollegeOptionsGenerator() {
                 >
                   {isGenerating ? 'Generating Option Form...' : 'Generate Option Form'}
                 </button>
+
+                {user && user.membershipType === 'silver' && optionFormStatus && (
+                  <div className="mt-3 p-2.5 bg-blue-50/80 border border-blue-200 rounded-xl text-center text-xs font-semibold text-blue-800 flex items-center justify-center gap-1.5">
+                    <span>✨ Silver Plan Usage:</span>
+                    <span className="font-extrabold text-blue-900">{optionFormStatus.generationsLeft}/5 Generations Left</span>
+                    <span>•</span>
+                    <span className="font-extrabold text-blue-900">{optionFormStatus.downloadsLeft}/5 Downloads Left</span>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1533,13 +1622,13 @@ export default function CollegeOptionsGenerator() {
           {/* Results Table (Visible only when hasGenerated is true) */}
           {hasGenerated && (
             <div id="results-section" className="mt-8 bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <h2 className="text-xl font-bold text-gray-900">Your Option Form</h2>
                 <div className="flex items-center gap-2">
                   {options.length > 0 && (
                     <button
                       onClick={downloadPdf}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 active:scale-95"
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer"
                     >
                       📥 Download Option List
                     </button>
@@ -1551,6 +1640,14 @@ export default function CollegeOptionsGenerator() {
                           'DiplomaSenior Suggestion'
                     }
                   </span>
+                </div>
+              </div>
+
+              {/* AI Disclaimer Tip Banner */}
+              <div className="mb-4 px-3.5 py-2.5 bg-amber-50/90 border border-amber-200/90 rounded-xl text-amber-900 text-xs font-medium flex items-center justify-between gap-2 shadow-xs">
+                <div className="flex items-center gap-2">
+                  <span className="text-base shrink-0">⚠️</span>
+                  <span><strong>AI Notice:</strong> This list is AI-generated for reference. Please cross-verify choice codes before final CAP submission.</span>
                 </div>
               </div>
 
@@ -1734,6 +1831,36 @@ export default function CollegeOptionsGenerator() {
             </p>
             <button onClick={() => navigate('/subscription')} className="w-full py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-bold">Upgrade to Premium</button>
             <button onClick={() => setShowPremiumModal(false)} className="w-full py-3 bg-gray-50 text-gray-600 rounded-xl font-semibold">Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {/* Silver Plan Limit Reached Modal */}
+      {showLimitModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center space-y-6 shadow-2xl border border-gray-100">
+            <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto text-3xl">⚠️</div>
+            <h2 className="text-2xl font-bold text-gray-900">Limit Reached</h2>
+            <p className="text-gray-600 text-sm leading-relaxed">
+              {showLimitModal.message}
+            </p>
+            <div className="space-y-3 pt-2">
+              <button
+                onClick={() => {
+                  setShowLimitModal(null);
+                  navigate('/subscription');
+                }}
+                className="w-full py-3.5 bg-gradient-to-r from-yellow-500 via-amber-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all transform hover:scale-[1.02]"
+              >
+                👑 Upgrade to Gold Plan (Unlimited)
+              </button>
+              <button
+                onClick={() => setShowLimitModal(null)}
+                className="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition-all"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

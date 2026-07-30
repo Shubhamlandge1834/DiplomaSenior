@@ -91,8 +91,8 @@ export default function Subscription() {
       name: 'Silver',
       price: 89,
       features: [
-        'Customized AI-based Option Form',
-        'AI Interaction for doubts'
+        'Customized AI Option Form (5 Generations & Downloads)',
+        'AI Interaction for doubts(Limited)'
       ],
       offer: 'Refer Now & Get up to ₹50 off',
       color: 'from-sky-400 to-blue-500'
@@ -101,8 +101,8 @@ export default function Subscription() {
       name: 'Gold',
       price: 149,
       features: [
-        'Customized AI-based Option Form',
-        'AI Interaction for doubts'
+        'Customized AI Option Form (Unlimited Generations & Downloads)',
+        'AI Interaction for doubts (Higher daily limit)'
       ],
       offer: 'Refer Now & Get up to ₹50 off',
       color: 'from-blue-600 to-blue-800'

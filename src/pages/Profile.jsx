@@ -84,7 +84,7 @@ export default function Profile() {
         return {
           icon: '👑',
           title: 'Gold Member',
-          desc: 'All premium features unlocked including unlimited AI prompts!',
+          desc: 'All premium features unlocked including unlimited AI option forms & high prompt limits!',
           badgeBg: 'bg-gradient-to-r from-yellow-400 via-amber-500 to-orange-500 text-white',
           showUpgrade: false
         };
@@ -92,7 +92,7 @@ export default function Profile() {
         return {
           icon: '🥉',
           title: 'Silver Member',
-          desc: 'Customized AI Option form & AI doubt assistant unlocked.',
+          desc: 'Customized AI Option form (5 Generations & Downloads) & AI doubt assistant unlocked.',
           badgeBg: 'bg-gradient-to-r from-slate-300 via-slate-400 to-slate-500 text-white',
           showUpgrade: true
         };

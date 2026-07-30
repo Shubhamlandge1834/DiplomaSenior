@@ -1058,12 +1058,12 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
 
     const profile = await db.get('SELECT user_id FROM profiles WHERE user_id = ?', req.user.id);
 
-    const payments = await db.all("SELECT plan_name, status, created_at FROM payments WHERE user_id = ?", req.user.id);
+    const payments = await db.all("SELECT id, plan_name, status, created_at FROM payments WHERE user_id = ? ORDER BY id DESC, created_at DESC", req.user.id);
     let planName = null;
     if (payments && payments.length > 0) {
       const completed = payments.filter(p => p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null);
       if (completed.length > 0) {
-        completed.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        completed.sort((a, b) => (new Date(b.created_at || 0) - new Date(a.created_at || 0)) || ((b.id || 0) - (a.id || 0)));
         planName = completed[0].plan_name || null;
       }
     }
@@ -1072,7 +1072,8 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
     if (row.role === 'admin') {
       membershipType = 'gold';
     } else if (row.role === 'premium') {
-      if (planName === 'Gold' || planName === 'Pro Counseling' || planName === 'Gold Premium') {
+      const pNorm = (planName || '').trim().toLowerCase();
+      if (['gold', 'pro counseling', 'gold premium'].includes(pNorm)) {
         membershipType = 'gold';
       } else {
         membershipType = 'silver';
@@ -1643,13 +1644,14 @@ async function getUserMembershipType(userId, db) {
 
   if (row.role === 'admin') return 'gold';
   if (row.role === 'premium') {
-    const payments = await db.all("SELECT plan_name, status, created_at FROM payments WHERE user_id = ?", userId);
+    const payments = await db.all("SELECT id, plan_name, status, created_at FROM payments WHERE user_id = ? ORDER BY id DESC, created_at DESC", userId);
     if (payments && payments.length > 0) {
       const completed = payments.filter(p => p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null);
       if (completed.length > 0) {
-        completed.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        completed.sort((a, b) => (new Date(b.created_at || 0) - new Date(a.created_at || 0)) || ((b.id || 0) - (a.id || 0)));
         const planName = completed[0].plan_name || '';
-        if (planName === 'Gold' || planName === 'Pro Counseling' || planName === 'Gold Premium') {
+        const pNorm = planName.trim().toLowerCase();
+        if (['gold', 'pro counseling', 'gold premium'].includes(pNorm)) {
           return 'gold';
         }
       }
@@ -1683,6 +1685,125 @@ app.get('/api/chat/status', authMiddleware, async (req, res) => {
   } catch (error) {
     console.error('Error fetching chat status:', error);
     res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Option Form Limits & Tracking Endpoints (Silver Plan: Max 5 generations & 5 downloads)
+app.get('/api/option-form/status', authMiddleware, async (req, res) => {
+  try {
+    const db = await getDb();
+    const membershipType = await getUserMembershipType(req.user.id, db);
+
+    const record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
+    const generationCount = record ? (record.generation_count || 0) : 0;
+    const downloadCount = record ? (record.download_count || 0) : 0;
+
+    let generationLimit = 0;
+    let downloadLimit = 0;
+
+    if (membershipType === 'gold') {
+      generationLimit = 'unlimited';
+      downloadLimit = 'unlimited';
+    } else if (membershipType === 'silver') {
+      generationLimit = 5;
+      downloadLimit = 5;
+    }
+
+    const generationsLeft = generationLimit === 'unlimited' ? 'unlimited' : Math.max(0, generationLimit - generationCount);
+    const downloadsLeft = downloadLimit === 'unlimited' ? 'unlimited' : Math.max(0, downloadLimit - downloadCount);
+
+    res.json({
+      membershipType,
+      generationCount,
+      downloadCount,
+      generationLimit,
+      downloadLimit,
+      generationsLeft,
+      downloadsLeft
+    });
+  } catch (error) {
+    console.error('Error fetching option form status:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+app.post('/api/option-form/track-generate', authMiddleware, async (req, res) => {
+  try {
+    const db = await getDb();
+    const membershipType = await getUserMembershipType(req.user.id, db);
+
+    if (membershipType === 'free') {
+      return res.status(403).json({ error: 'Option form generation is a premium feature. Please upgrade your plan.' });
+    }
+
+    const record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
+    const generationCount = record ? (record.generation_count || 0) : 0;
+
+    if (membershipType === 'silver' && generationCount >= 5) {
+      return res.status(403).json({
+        error: 'Option form generation limit reached (5/5) for Silver plan. Upgrade to Gold for unlimited option form generations!',
+        limitReached: true
+      });
+    }
+
+    if (record) {
+      await db.run('UPDATE option_form_counts SET generation_count = ? WHERE user_id = ?', [generationCount + 1, req.user.id]);
+    } else {
+      await db.run('INSERT INTO option_form_counts (user_id, generation_count, download_count) VALUES (?, ?, ?)', [req.user.id, 1, 0]);
+    }
+
+    const updatedRecord = await db.get('SELECT generation_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
+    const newCount = updatedRecord ? updatedRecord.generation_count : generationCount + 1;
+    const remaining = membershipType === 'gold' ? 'unlimited' : Math.max(0, 5 - newCount);
+
+    res.json({
+      success: true,
+      generationCount: newCount,
+      generationsLeft: remaining
+    });
+  } catch (error) {
+    console.error('Error tracking option form generation:', error);
+    res.status(500).json({ error: 'Failed to update generation count' });
+  }
+});
+
+app.post('/api/option-form/track-download', authMiddleware, async (req, res) => {
+  try {
+    const db = await getDb();
+    const membershipType = await getUserMembershipType(req.user.id, db);
+
+    if (membershipType === 'free') {
+      return res.status(403).json({ error: 'Option form PDF download is a premium feature. Please upgrade your plan.' });
+    }
+
+    const record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
+    const downloadCount = record ? (record.download_count || 0) : 0;
+
+    if (membershipType === 'silver' && downloadCount >= 5) {
+      return res.status(403).json({
+        error: 'Option form PDF download limit reached (5/5) for Silver plan. Upgrade to Gold for unlimited downloads!',
+        limitReached: true
+      });
+    }
+
+    if (record) {
+      await db.run('UPDATE option_form_counts SET download_count = ? WHERE user_id = ?', [downloadCount + 1, req.user.id]);
+    } else {
+      await db.run('INSERT INTO option_form_counts (user_id, generation_count, download_count) VALUES (?, ?, ?)', [req.user.id, 0, 1]);
+    }
+
+    const updatedRecord = await db.get('SELECT download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
+    const newCount = updatedRecord ? updatedRecord.download_count : downloadCount + 1;
+    const remaining = membershipType === 'gold' ? 'unlimited' : Math.max(0, 5 - newCount);
+
+    res.json({
+      success: true,
+      downloadCount: newCount,
+      downloadsLeft: remaining
+    });
+  } catch (error) {
+    console.error('Error tracking option form download:', error);
+    res.status(500).json({ error: 'Failed to update download count' });
   }
 });
 
@@ -2076,11 +2197,11 @@ app.get('/api/admin/users', authMiddleware, adminMiddleware, async (req, res) =>
     const users = await db.all(query);
 
     // Fetch payments to map latest subscription plans for displaying in the dashboard
-    const payments = await db.all("SELECT user_id, plan_name, status, created_at FROM payments");
+    const payments = await db.all("SELECT id, user_id, plan_name, status, created_at FROM payments ORDER BY id ASC, created_at ASC");
     const userLatestPlan = {};
     if (payments && payments.length > 0) {
-      // Sort payments by created_at ascending so later ones overwrite
-      const sortedPayments = [...payments].sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+      // Sort payments by created_at / id ascending so later ones overwrite
+      const sortedPayments = [...payments].sort((a, b) => (new Date(a.created_at || 0) - new Date(b.created_at || 0)) || ((a.id || 0) - (b.id || 0)));
       sortedPayments.forEach(p => {
         const isCompleted = p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null;
         if (isCompleted) {
@@ -2091,11 +2212,12 @@ app.get('/api/admin/users', authMiddleware, adminMiddleware, async (req, res) =>
 
     const usersWithMembership = users.map(u => {
       const planName = userLatestPlan[u.id] || null;
+      const pNorm = (planName || '').trim().toLowerCase();
       let membershipType = 'free';
       if (u.role === 'admin') {
         membershipType = 'gold';
       } else if (u.role === 'premium') {
-        if (planName === 'Gold' || planName === 'Pro Counseling' || planName === 'Gold Premium') {
+        if (['gold', 'pro counseling', 'gold premium'].includes(pNorm)) {
           membershipType = 'gold';
         } else {
           membershipType = 'silver';
@@ -2206,11 +2328,11 @@ app.post('/api/admin/alert', authMiddleware, adminMiddleware, async (req, res) =
       emails = rows.map(r => r.email);
     } else if (['subscription', 'silver', 'gold'].includes(targetGroup)) {
       const users = await db.all("SELECT id, email, role FROM users WHERE role != 'admin'");
-      const payments = await db.all("SELECT user_id, plan_name, status, created_at FROM payments");
+      const payments = await db.all("SELECT id, user_id, plan_name, status, created_at FROM payments ORDER BY id ASC, created_at ASC");
 
       const userLatestPlan = {};
       if (payments && payments.length > 0) {
-        const sortedPayments = [...payments].sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+        const sortedPayments = [...payments].sort((a, b) => (new Date(a.created_at || 0) - new Date(b.created_at || 0)) || ((a.id || 0) - (b.id || 0)));
         sortedPayments.forEach(p => {
           const isCompleted = p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null;
           if (isCompleted) {
@@ -2223,8 +2345,9 @@ app.post('/api/admin/alert', authMiddleware, adminMiddleware, async (req, res) =
         if (u.role !== 'premium') return false;
 
         const planName = userLatestPlan[u.id] || null;
+        const pNorm = (planName || '').trim().toLowerCase();
         let plan = 'silver';
-        if (planName === 'Gold' || planName === 'Pro Counseling' || planName === 'Gold Premium') {
+        if (['gold', 'pro counseling', 'gold premium'].includes(pNorm)) {
           plan = 'gold';
         }
 
@@ -2454,12 +2577,12 @@ app.post('/api/admin/upgrade-student', authMiddleware, adminMiddleware, async (r
     }
 
     // Retrieve all completed payments to find their active plan
-    const payments = await db.all("SELECT plan_name, status, created_at FROM payments WHERE user_id = ?", userId);
+    const payments = await db.all("SELECT id, plan_name, status, created_at FROM payments WHERE user_id = ? ORDER BY id DESC, created_at DESC", userId);
     let currentPlan = 'Free';
     if (student.role === 'premium' && payments && payments.length > 0) {
       const completed = payments.filter(p => p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null);
       if (completed.length > 0) {
-        completed.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        completed.sort((a, b) => (new Date(b.created_at || 0) - new Date(a.created_at || 0)) || ((b.id || 0) - (a.id || 0)));
         currentPlan = completed[0].plan_name || 'Free';
       }
     }

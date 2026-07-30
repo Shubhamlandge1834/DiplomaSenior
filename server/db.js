@@ -61,6 +61,20 @@ class FirestoreAdapter {
         }
       }
 
+      if (cleanSqlLower.includes('from option_form_counts')) {
+        const coll = this.fs.collection('option_form_counts');
+        if (cleanSqlLower.includes('where user_id = ?')) {
+          const userId = String(params[0]);
+          const doc = await coll.doc(userId).get();
+          if (doc.exists) {
+            return { id: doc.id, ...doc.data() };
+          }
+          const snap = await coll.where('user_id', '==', userId).get();
+          if (snap.empty) return null;
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+      }
+
       if (cleanSqlLower.includes('from user_coins')) {
         const coll = this.fs.collection('user_coins');
         if (cleanSqlLower.includes('where user_id = ?')) {
@@ -947,6 +961,15 @@ export async function getDb() {
     date TEXT NOT NULL,
     count INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, date)
+  );`);
+
+  await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS option_form_counts (
+    user_id INTEGER PRIMARY KEY,
+    generation_count INTEGER NOT NULL DEFAULT 0,
+    download_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY(user_id) REFERENCES users(id)
   );`);
 
   await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS announcements (
