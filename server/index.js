@@ -2097,7 +2097,6 @@ app.post('/api/payments/verify', authMiddleware, async (req, res) => {
 
     // Only verify Razorpay payment if amount > 0
     if (req.body.amount > 0) {
-      const crypto = require('crypto');
       const body = razorpay_order_id + '|' + razorpay_payment_id;
       const expectedSignature = crypto
         .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || 'test_secret_1234567890')
@@ -2147,7 +2146,7 @@ app.post('/api/payments/verify', authMiddleware, async (req, res) => {
 
       res.json({
         success: true,
-        message: 'Payment verified successfully',
+        message: 'Payment verified successfully! Premium Access activated.',
         paymentId: razorpay_payment_id || 'coin_payment',
         paymentMethod: useCoins ? 'coins' : 'razorpay'
       });
@@ -2158,6 +2157,96 @@ app.post('/api/payments/verify', authMiddleware, async (req, res) => {
     console.error('Error verifying payment:', error);
     res.status(500).json({
       error: 'Payment verification failed',
+      details: error.message || String(error)
+    });
+  }
+});
+
+// Admin-only Razorpay Payment Sync & Verification endpoint
+app.post('/api/admin/sync-razorpay', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { userId, paymentId } = req.body;
+    if (!userId || !paymentId || typeof paymentId !== 'string') {
+      return res.status(400).json({ error: 'User ID and Razorpay Payment ID are required' });
+    }
+
+    const cleanPaymentId = paymentId.trim();
+    if (!cleanPaymentId.startsWith('pay_')) {
+      return res.status(400).json({ error: 'Invalid Razorpay Payment ID format. It should start with "pay_"' });
+    }
+
+    const db = await getDb();
+    const targetUser = await db.get("SELECT id FROM users WHERE id = ?", userId);
+    if (!targetUser) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    // Fetch payment details directly from Razorpay SDK API
+    let razorpayPayment;
+    try {
+      razorpayPayment = await razorpay.payments.fetch(cleanPaymentId);
+    } catch (rzpErr) {
+      console.error('Razorpay fetch error:', rzpErr);
+      return res.status(400).json({
+        error: 'Unable to verify payment with Razorpay API. Please verify the Payment ID.',
+        details: rzpErr.message || (rzpErr.error && rzpErr.error.description)
+      });
+    }
+
+    if (!razorpayPayment || (razorpayPayment.status !== 'captured' && razorpayPayment.status !== 'authorized')) {
+      return res.status(400).json({
+        error: `Payment status is '${razorpayPayment?.status || 'unknown'}'. Only captured/authorized payments can activate Premium Access.`
+      });
+    }
+
+    // Determine plan name from Razorpay notes or amount
+    let planName = razorpayPayment.notes?.planName || 'Gold';
+    const amountInRupees = Math.round((razorpayPayment.amount || 0) / 100);
+    if (amountInRupees <= 90 && amountInRupees > 0) {
+      planName = 'Silver';
+    }
+
+    // Check existing payment record for security
+    const existing = await db.get('SELECT id, user_id FROM payments WHERE razorpay_payment_id = ?', cleanPaymentId);
+    if (existing && Number(existing.user_id) !== Number(userId)) {
+      return res.status(400).json({ error: 'This Payment ID has already been assigned to another user account.' });
+    }
+
+    if (!existing) {
+      await db.run(`
+        CREATE TABLE IF NOT EXISTS payments (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL,
+          plan_name TEXT NOT NULL,
+          amount INTEGER NOT NULL,
+          currency TEXT NOT NULL,
+          razorpay_order_id TEXT,
+          razorpay_payment_id TEXT,
+          payment_method TEXT NOT NULL DEFAULT 'razorpay',
+          status TEXT NOT NULL DEFAULT 'completed',
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          FOREIGN KEY(user_id) REFERENCES users(id)
+        )
+      `);
+
+      await db.run(`
+        INSERT INTO payments (user_id, plan_name, amount, currency, razorpay_order_id, razorpay_payment_id, payment_method)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `, [userId, planName, amountInRupees, 'INR', razorpayPayment.order_id || null, cleanPaymentId, 'admin_sync']);
+    }
+
+    // Grant premium role in DB
+    await db.run("UPDATE users SET role = 'premium' WHERE id = ?", userId);
+
+    res.json({
+      success: true,
+      message: `Successfully verified Payment ID ${cleanPaymentId} and granted Premium Access (${planName} Plan) to user #${userId}.`,
+      planName
+    });
+  } catch (error) {
+    console.error('Error in admin payment sync:', error);
+    res.status(500).json({
+      error: 'Failed to sync payment',
       details: error.message || String(error)
     });
   }

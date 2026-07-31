@@ -188,7 +188,7 @@ const PaymentModal = ({ isOpen, onClose, plan, onSuccess }) => {
               onSuccess(plan);
               onClose();
             } else {
-              alert('Payment verification failed: ' + verifyData.error);
+              alert('Payment verification failed: ' + (verifyData.error || 'Server error'));
             }
           } catch (error) {
             console.error('Payment verification error:', error);
