@@ -30,9 +30,11 @@
   animation-delay: 4s;
 }
 
-/* Smooth scrolling */
-html {
+/* Smooth scrolling and prevent mobile horizontal overflow */
+html, body, #root {
   scroll-behavior: smooth;
+  overflow-x: hidden;
+  max-width: 100vw;
 }
 
 ::-webkit-scrollbar {

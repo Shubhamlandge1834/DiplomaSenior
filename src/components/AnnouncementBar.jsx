@@ -90,7 +90,7 @@ export default function AnnouncementBar() {
           `}</style>
 
           {/* Solid Royal Blue Badge Block on Left matching Website Blue Theme */}
-          <div className="bg-blue-600 text-white font-extrabold px-4 flex items-center justify-center tracking-wider uppercase shrink-0 text-xs sm:text-sm shadow-xs z-10">
+          <div className="bg-blue-600 text-white font-extrabold px-2 sm:px-4 flex items-center justify-center tracking-wider uppercase shrink-0 text-[10px] sm:text-xs shadow-xs z-10">
             {badgeText}
           </div>
 
