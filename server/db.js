@@ -63,6 +63,14 @@ class FirestoreAdapter {
 
       if (cleanSqlLower.includes('from option_form_counts')) {
         const coll = this.fs.collection('option_form_counts');
+        if (cleanSqlLower.includes('where user_id = ? and date = ?')) {
+          const docId = `${params[0]}_${params[1]}`;
+          const doc = await coll.doc(docId).get();
+          if (doc.exists) return { id: doc.id, ...doc.data() };
+          const snap = await coll.where('user_id', '==', String(params[0])).where('date', '==', String(params[1])).get();
+          if (snap.empty) return null;
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
         if (cleanSqlLower.includes('where user_id = ?')) {
           const userId = String(params[0]);
           const doc = await coll.doc(userId).get();
@@ -964,13 +972,20 @@ export async function getDb() {
   );`);
 
   await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS option_form_counts (
-    user_id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    date TEXT NOT NULL DEFAULT '',
     generation_count INTEGER NOT NULL DEFAULT 0,
     download_count INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-    FOREIGN KEY(user_id) REFERENCES users(id)
+    PRIMARY KEY (user_id, date)
   );`);
+
+  try {
+    await sqliteDb.exec("ALTER TABLE option_form_counts ADD COLUMN date TEXT NOT NULL DEFAULT '';");
+  } catch (e) {
+    // Column already exists or primary key handles date
+  }
 
   await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS announcements (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -1688,13 +1688,26 @@ app.get('/api/chat/status', authMiddleware, async (req, res) => {
   }
 });
 
-// Option Form Limits & Tracking Endpoints (Silver Plan: Max 5 generations & 5 downloads)
+// Option Form Limits & Tracking Endpoints (Silver Plan: Max 5 generations & 5 downloads per day, Gold: Unlimited)
 app.get('/api/option-form/status', authMiddleware, async (req, res) => {
   try {
     const db = await getDb();
     const membershipType = await getUserMembershipType(req.user.id, db);
+    const today = getLocalDateString();
 
-    const record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
+    let record;
+    try {
+      record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
+    } catch (e) {
+      record = await db.get('SELECT generation_count, download_count, updated_at FROM option_form_counts WHERE user_id = ?', [req.user.id]);
+      if (record && record.updated_at) {
+        const recordDate = String(record.updated_at).split('T')[0].split(' ')[0];
+        if (recordDate !== today) {
+          record = { generation_count: 0, download_count: 0 };
+        }
+      }
+    }
+
     const generationCount = record ? (record.generation_count || 0) : 0;
     const downloadCount = record ? (record.download_count || 0) : 0;
 
@@ -1731,29 +1744,44 @@ app.post('/api/option-form/track-generate', authMiddleware, async (req, res) => 
   try {
     const db = await getDb();
     const membershipType = await getUserMembershipType(req.user.id, db);
+    const today = getLocalDateString();
 
     if (membershipType === 'free') {
       return res.status(403).json({ error: 'Option form generation is a premium feature. Please upgrade your plan.' });
     }
 
-    const record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
+    let record;
+    try {
+      record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
+    } catch (e) {
+      record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
+    }
+
     const generationCount = record ? (record.generation_count || 0) : 0;
+    const downloadCount = record ? (record.download_count || 0) : 0;
 
     if (membershipType === 'silver' && generationCount >= 5) {
       return res.status(403).json({
-        error: 'Option form generation limit reached (5/5) for Silver plan. Upgrade to Gold for unlimited option form generations!',
+        error: 'Daily option form generation limit reached (5/5) for Silver plan. Resets tomorrow or upgrade to Gold for unlimited generations!',
         limitReached: true
       });
     }
 
     if (record) {
-      await db.run('UPDATE option_form_counts SET generation_count = ? WHERE user_id = ?', [generationCount + 1, req.user.id]);
+      try {
+        await db.run('UPDATE option_form_counts SET generation_count = ?, updated_at = datetime("now") WHERE user_id = ? AND date = ?', [generationCount + 1, req.user.id, today]);
+      } catch (e) {
+        await db.run('UPDATE option_form_counts SET generation_count = ?, updated_at = datetime("now") WHERE user_id = ?', [generationCount + 1, req.user.id]);
+      }
     } else {
-      await db.run('INSERT INTO option_form_counts (user_id, generation_count, download_count) VALUES (?, ?, ?)', [req.user.id, 1, 0]);
+      try {
+        await db.run('INSERT INTO option_form_counts (user_id, date, generation_count, download_count) VALUES (?, ?, ?, ?)', [req.user.id, today, 1, downloadCount]);
+      } catch (e) {
+        await db.run('INSERT INTO option_form_counts (user_id, generation_count, download_count) VALUES (?, ?, ?)', [req.user.id, 1, 0]);
+      }
     }
 
-    const updatedRecord = await db.get('SELECT generation_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
-    const newCount = updatedRecord ? updatedRecord.generation_count : generationCount + 1;
+    const newCount = generationCount + 1;
     const remaining = membershipType === 'gold' ? 'unlimited' : Math.max(0, 5 - newCount);
 
     res.json({
@@ -1771,29 +1799,44 @@ app.post('/api/option-form/track-download', authMiddleware, async (req, res) => 
   try {
     const db = await getDb();
     const membershipType = await getUserMembershipType(req.user.id, db);
+    const today = getLocalDateString();
 
     if (membershipType === 'free') {
       return res.status(403).json({ error: 'Option form PDF download is a premium feature. Please upgrade your plan.' });
     }
 
-    const record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
+    let record;
+    try {
+      record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
+    } catch (e) {
+      record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
+    }
+
     const downloadCount = record ? (record.download_count || 0) : 0;
+    const generationCount = record ? (record.generation_count || 0) : 0;
 
     if (membershipType === 'silver' && downloadCount >= 5) {
       return res.status(403).json({
-        error: 'Option form PDF download limit reached (5/5) for Silver plan. Upgrade to Gold for unlimited downloads!',
+        error: 'Daily option form PDF download limit reached (5/5) for Silver plan. Resets tomorrow or upgrade to Gold for unlimited downloads!',
         limitReached: true
       });
     }
 
     if (record) {
-      await db.run('UPDATE option_form_counts SET download_count = ? WHERE user_id = ?', [downloadCount + 1, req.user.id]);
+      try {
+        await db.run('UPDATE option_form_counts SET download_count = ?, updated_at = datetime("now") WHERE user_id = ? AND date = ?', [downloadCount + 1, req.user.id, today]);
+      } catch (e) {
+        await db.run('UPDATE option_form_counts SET download_count = ?, updated_at = datetime("now") WHERE user_id = ?', [downloadCount + 1, req.user.id]);
+      }
     } else {
-      await db.run('INSERT INTO option_form_counts (user_id, generation_count, download_count) VALUES (?, ?, ?)', [req.user.id, 0, 1]);
+      try {
+        await db.run('INSERT INTO option_form_counts (user_id, date, generation_count, download_count) VALUES (?, ?, ?, ?)', [req.user.id, today, generationCount, 1]);
+      } catch (e) {
+        await db.run('INSERT INTO option_form_counts (user_id, generation_count, download_count) VALUES (?, ?, ?)', [req.user.id, 0, 1]);
+      }
     }
 
-    const updatedRecord = await db.get('SELECT download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
-    const newCount = updatedRecord ? updatedRecord.download_count : downloadCount + 1;
+    const newCount = downloadCount + 1;
     const remaining = membershipType === 'gold' ? 'unlimited' : Math.max(0, 5 - newCount);
 
     res.json({
