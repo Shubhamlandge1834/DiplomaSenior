@@ -675,19 +675,19 @@ export default function CollegeOptionsGenerator() {
           return b.last_year_cutoff - a.last_year_cutoff;
         } else if (priorityMode === 'mix') {
           // DiplomaSenior Suggestion Mode:
-          // 1. Preferred District index (if districts selected)
-          if (aCityRank !== bCityRank) return aCityRank - bCityRank;
+          // 1. Official College Rank (ascending: Rank 1 COEP/VJTI top, Rank 2...) across all selected districts
+          if (a.college_rank !== b.college_rank) return a.college_rank - b.college_rank;
 
-          // 2. Branch Tier (Tier 1: CS/IT -> Tier 2: AI/DS/Cyber -> Tier 3: E&TC/Electrical -> Tier 4: Mechanical -> Tier 5: Civil -> Tier 6: Other)
+          // 2. Preferred Course index (if specific courses selected by user)
+          if (aCourseRank !== bCourseRank) return aCourseRank - bCourseRank;
+
+          // 3. Branch Tier sequence rule (Tier 1: CS/IT -> Tier 2: AI/DS/Cyber -> Tier 3: E&TC/Electrical -> Tier 4: Mechanical -> Tier 5: Civil -> Tier 6: Other)
           const aBranchTier = getBranchTier(a.department_name);
           const bBranchTier = getBranchTier(b.department_name);
           if (aBranchTier !== bBranchTier) return aBranchTier - bBranchTier;
 
-          // 3. Official College Rank (ascending: Rank 1 COEP/VJTI, Rank 2...)
-          if (a.college_rank !== b.college_rank) return a.college_rank - b.college_rank;
-
-          // 4. Preferred Course index (if courses selected)
-          if (aCourseRank !== bCourseRank) return aCourseRank - bCourseRank;
+          // 4. Preferred District index as tie-breaker
+          if (aCityRank !== bCityRank) return aCityRank - bCityRank;
 
           // 5. Cutoff percentage (descending)
           return b.last_year_cutoff - a.last_year_cutoff;

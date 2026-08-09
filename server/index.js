@@ -1057,28 +1057,7 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
     }
 
     const profile = await db.get('SELECT user_id FROM profiles WHERE user_id = ?', req.user.id);
-
-    const payments = await db.all("SELECT id, plan_name, status, created_at FROM payments WHERE user_id = ? ORDER BY id DESC, created_at DESC", req.user.id);
-    let planName = null;
-    if (payments && payments.length > 0) {
-      const completed = payments.filter(p => p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null);
-      if (completed.length > 0) {
-        completed.sort((a, b) => (new Date(b.created_at || 0) - new Date(a.created_at || 0)) || ((b.id || 0) - (a.id || 0)));
-        planName = completed[0].plan_name || null;
-      }
-    }
-
-    let membershipType = 'free';
-    if (row.role === 'admin') {
-      membershipType = 'gold';
-    } else if (row.role === 'premium') {
-      const pNorm = (planName || '').trim().toLowerCase();
-      if (['gold', 'pro counseling', 'gold premium'].includes(pNorm)) {
-        membershipType = 'gold';
-      } else {
-        membershipType = 'silver';
-      }
-    }
+    const membershipType = await getUserMembershipType(req.user.id, db);
 
     const user = {
       id: row.id,
@@ -1631,7 +1610,7 @@ async function checkAndDowngradeAllPremiumUsers(db) {
 }
 
 async function getUserMembershipType(userId, db) {
-  const row = await db.get('SELECT role FROM users WHERE id = ?', userId);
+  const row = await db.get('SELECT id, role FROM users WHERE id = ?', userId);
   if (!row) return 'free';
 
   // Enforce validity expiration check dynamically
@@ -1644,14 +1623,18 @@ async function getUserMembershipType(userId, db) {
 
   if (row.role === 'admin') return 'gold';
   if (row.role === 'premium') {
-    const payments = await db.all("SELECT id, plan_name, status, created_at FROM payments WHERE user_id = ? ORDER BY id DESC, created_at DESC", userId);
+    const payments = await db.all("SELECT id, plan_name, status, created_at FROM payments WHERE user_id = ?", userId);
     if (payments && payments.length > 0) {
       const completed = payments.filter(p => p.status === 'completed' || p.status === 'Success' || p.status === undefined || p.status === null);
       if (completed.length > 0) {
-        completed.sort((a, b) => (new Date(b.created_at || 0) - new Date(a.created_at || 0)) || ((b.id || 0) - (a.id || 0)));
-        const planName = completed[0].plan_name || '';
-        const pNorm = planName.trim().toLowerCase();
-        if (['gold', 'pro counseling', 'gold premium'].includes(pNorm)) {
+        const isGoldPlan = (pName) => {
+          if (!pName) return false;
+          const norm = String(pName).trim().toLowerCase();
+          return norm.includes('gold') || norm.includes('pro counseling');
+        };
+
+        // If ANY completed payment record for this user is Gold, they are Gold
+        if (completed.some(p => isGoldPlan(p.plan_name))) {
           return 'gold';
         }
       }
@@ -1695,18 +1678,7 @@ app.get('/api/option-form/status', authMiddleware, async (req, res) => {
     const membershipType = await getUserMembershipType(req.user.id, db);
     const today = getLocalDateString();
 
-    let record;
-    try {
-      record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
-    } catch (e) {
-      record = await db.get('SELECT generation_count, download_count, updated_at FROM option_form_counts WHERE user_id = ?', [req.user.id]);
-      if (record && record.updated_at) {
-        const recordDate = String(record.updated_at).split('T')[0].split(' ')[0];
-        if (recordDate !== today) {
-          record = { generation_count: 0, download_count: 0 };
-        }
-      }
-    }
+    const record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
 
     const generationCount = record ? (record.generation_count || 0) : 0;
     const downloadCount = record ? (record.download_count || 0) : 0;
@@ -1750,12 +1722,7 @@ app.post('/api/option-form/track-generate', authMiddleware, async (req, res) => 
       return res.status(403).json({ error: 'Option form generation is a premium feature. Please upgrade your plan.' });
     }
 
-    let record;
-    try {
-      record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
-    } catch (e) {
-      record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
-    }
+    const record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
 
     const generationCount = record ? (record.generation_count || 0) : 0;
     const downloadCount = record ? (record.download_count || 0) : 0;
@@ -1768,17 +1735,9 @@ app.post('/api/option-form/track-generate', authMiddleware, async (req, res) => 
     }
 
     if (record) {
-      try {
-        await db.run('UPDATE option_form_counts SET generation_count = ?, updated_at = datetime("now") WHERE user_id = ? AND date = ?', [generationCount + 1, req.user.id, today]);
-      } catch (e) {
-        await db.run('UPDATE option_form_counts SET generation_count = ?, updated_at = datetime("now") WHERE user_id = ?', [generationCount + 1, req.user.id]);
-      }
+      await db.run('UPDATE option_form_counts SET generation_count = ?, updated_at = datetime("now") WHERE user_id = ? AND date = ?', [generationCount + 1, req.user.id, today]);
     } else {
-      try {
-        await db.run('INSERT INTO option_form_counts (user_id, date, generation_count, download_count) VALUES (?, ?, ?, ?)', [req.user.id, today, 1, downloadCount]);
-      } catch (e) {
-        await db.run('INSERT INTO option_form_counts (user_id, generation_count, download_count) VALUES (?, ?, ?)', [req.user.id, 1, 0]);
-      }
+      await db.run('INSERT INTO option_form_counts (user_id, date, generation_count, download_count) VALUES (?, ?, ?, ?)', [req.user.id, today, 1, downloadCount]);
     }
 
     const newCount = generationCount + 1;
@@ -1805,12 +1764,7 @@ app.post('/api/option-form/track-download', authMiddleware, async (req, res) => 
       return res.status(403).json({ error: 'Option form PDF download is a premium feature. Please upgrade your plan.' });
     }
 
-    let record;
-    try {
-      record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
-    } catch (e) {
-      record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ?', [req.user.id]);
-    }
+    const record = await db.get('SELECT generation_count, download_count FROM option_form_counts WHERE user_id = ? AND date = ?', [req.user.id, today]);
 
     const downloadCount = record ? (record.download_count || 0) : 0;
     const generationCount = record ? (record.generation_count || 0) : 0;
@@ -1823,17 +1777,9 @@ app.post('/api/option-form/track-download', authMiddleware, async (req, res) => 
     }
 
     if (record) {
-      try {
-        await db.run('UPDATE option_form_counts SET download_count = ?, updated_at = datetime("now") WHERE user_id = ? AND date = ?', [downloadCount + 1, req.user.id, today]);
-      } catch (e) {
-        await db.run('UPDATE option_form_counts SET download_count = ?, updated_at = datetime("now") WHERE user_id = ?', [downloadCount + 1, req.user.id]);
-      }
+      await db.run('UPDATE option_form_counts SET download_count = ?, updated_at = datetime("now") WHERE user_id = ? AND date = ?', [downloadCount + 1, req.user.id, today]);
     } else {
-      try {
-        await db.run('INSERT INTO option_form_counts (user_id, date, generation_count, download_count) VALUES (?, ?, ?, ?)', [req.user.id, today, generationCount, 1]);
-      } catch (e) {
-        await db.run('INSERT INTO option_form_counts (user_id, generation_count, download_count) VALUES (?, ?, ?)', [req.user.id, 0, 1]);
-      }
+      await db.run('INSERT INTO option_form_counts (user_id, date, generation_count, download_count) VALUES (?, ?, ?, ?)', [req.user.id, today, generationCount, 1]);
     }
 
     const newCount = downloadCount + 1;

@@ -310,7 +310,21 @@ class FirestoreAdapter {
             date: String(params[1]),
             count: params[2] || 0,
             updated_at: new Date().toISOString()
-          });
+          }, { merge: true });
+          return { lastID: docId, changes: 1 };
+        }
+
+        if (cleanSqlLower.includes('into option_form_counts')) {
+          const docId = `${params[0]}_${params[1]}`;
+          const ref = this.fs.collection('option_form_counts').doc(docId);
+          await ref.set({
+            user_id: String(params[0]),
+            date: String(params[1]),
+            generation_count: params[2] || 0,
+            download_count: params[3] || 0,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }, { merge: true });
           return { lastID: docId, changes: 1 };
         }
 
@@ -359,10 +373,37 @@ class FirestoreAdapter {
             const userId = String(params[1]);
             const dateVal = String(params[2]);
             const docId = `${userId}_${dateVal}`;
-            await this.fs.collection('daily_chat_counts').doc(docId).update({
+            await this.fs.collection('daily_chat_counts').doc(docId).set({
+              user_id: userId,
+              date: dateVal,
               count: countVal,
               updated_at: new Date().toISOString()
-            });
+            }, { merge: true });
+            return { changes: 1 };
+          }
+        }
+
+        if (cleanSqlLower.includes('option_form_counts')) {
+          const userId = String(params[1]);
+          const dateVal = String(params[2] || '');
+          const docId = dateVal ? `${userId}_${dateVal}` : userId;
+          const ref = this.fs.collection('option_form_counts').doc(docId);
+          if (cleanSqlLower.includes('set generation_count = ?')) {
+            await ref.set({
+              user_id: userId,
+              date: dateVal,
+              generation_count: params[0],
+              updated_at: new Date().toISOString()
+            }, { merge: true });
+            return { changes: 1 };
+          }
+          if (cleanSqlLower.includes('set download_count = ?')) {
+            await ref.set({
+              user_id: userId,
+              date: dateVal,
+              download_count: params[0],
+              updated_at: new Date().toISOString()
+            }, { merge: true });
             return { changes: 1 };
           }
         }
@@ -985,6 +1026,30 @@ export async function getDb() {
     await sqliteDb.exec("ALTER TABLE option_form_counts ADD COLUMN date TEXT NOT NULL DEFAULT '';");
   } catch (e) {
     // Column already exists or primary key handles date
+  }
+
+  try {
+    const colsOptionForm = await sqliteDb.all("PRAGMA table_info(option_form_counts)");
+    const pkCols = colsOptionForm.filter(c => c.pk > 0);
+    if (pkCols.length === 1 && pkCols[0].name === 'user_id') {
+      await sqliteDb.exec(`
+        CREATE TABLE IF NOT EXISTS option_form_counts_new (
+          user_id INTEGER NOT NULL,
+          date TEXT NOT NULL DEFAULT '',
+          generation_count INTEGER NOT NULL DEFAULT 0,
+          download_count INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          PRIMARY KEY (user_id, date)
+        );
+        INSERT OR IGNORE INTO option_form_counts_new (user_id, date, generation_count, download_count, created_at, updated_at)
+        SELECT user_id, date, generation_count, download_count, created_at, updated_at FROM option_form_counts;
+        DROP TABLE option_form_counts;
+        ALTER TABLE option_form_counts_new RENAME TO option_form_counts;
+      `);
+    }
+  } catch (e) {
+    console.error('Error migrating option_form_counts schema:', e);
   }
 
   await sqliteDb.exec(`CREATE TABLE IF NOT EXISTS announcements (

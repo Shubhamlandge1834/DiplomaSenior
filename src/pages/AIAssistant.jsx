@@ -612,7 +612,7 @@ export default function AIAssistant() {
       return;
     }
     if (isLimitReached) {
-      alert("You have reached your daily chat limit of 60 messages. Please upgrade to Gold for unlimited chats.");
+      alert(`You have reached your daily chat limit of ${chatStatus.limit || 30} messages. Please upgrade to Gold for higher limits!`);
       return;
     }
 
