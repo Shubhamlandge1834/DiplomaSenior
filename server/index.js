@@ -145,15 +145,17 @@ app.get('/api/auth/turnstile-config', (req, res) => {
   res.json({ siteKey: process.env.TURNSTILE_SITE_KEY || '' });
 });
 
-// In-memory store for forgot password rate limiting
+// In-memory store for per-email forgot password rate limiting
+const FORGOT_PASSWORD_WINDOW_MS = 15 * 60 * 1000;
+const FORGOT_PASSWORD_MAX_ATTEMPTS = 3;
 const forgotPasswordAttempts = new Map();
 
 // Periodically clean up expired rate limiting entries to prevent memory leaks
 setInterval(() => {
   const now = Date.now();
   for (const [key, record] of forgotPasswordAttempts.entries()) {
-    const activeAttempts = record.attempts.filter(t => now - t < 2 * 60 * 1000);
-    if (record.lockoutUntil <= now && activeAttempts.length === 0) {
+    const activeAttempts = record.attempts.filter(t => now - t < FORGOT_PASSWORD_WINDOW_MS);
+    if (activeAttempts.length === 0) {
       forgotPasswordAttempts.delete(key);
     } else {
       record.attempts = activeAttempts;
@@ -161,52 +163,40 @@ setInterval(() => {
   }
 }, 60 * 60 * 1000); // run every hour
 
-function checkForgotPasswordRateLimit(email, ip) {
+function checkForgotPasswordRateLimit(email) {
   const now = Date.now();
   const emailKey = `email:${email}`;
-  const ipKey = `ip:${ip}`;
-
   const emailRecord = forgotPasswordAttempts.get(emailKey);
-  const ipRecord = forgotPasswordAttempts.get(ipKey);
 
-  if (emailRecord && emailRecord.lockoutUntil > now) {
-    const minutesLeft = Math.ceil((emailRecord.lockoutUntil - now) / (60 * 1000));
-    return { limited: true, reason: `Too many password reset requests for this email. Please try again after ${minutesLeft} minutes.` };
-  }
-
-  if (ipRecord && ipRecord.lockoutUntil > now) {
-    const minutesLeft = Math.ceil((ipRecord.lockoutUntil - now) / (60 * 1000));
-    return { limited: true, reason: `Too many requests from this device. Please try again after ${minutesLeft} minutes.` };
+  if (emailRecord) {
+    emailRecord.attempts = emailRecord.attempts.filter(t => now - t < FORGOT_PASSWORD_WINDOW_MS);
+    if (emailRecord.attempts.length >= FORGOT_PASSWORD_MAX_ATTEMPTS) {
+      const oldestAttempt = emailRecord.attempts[0];
+      const msLeft = Math.max(1000, FORGOT_PASSWORD_WINDOW_MS - (now - oldestAttempt));
+      const minutesLeft = Math.ceil(msLeft / (60 * 1000));
+      return {
+        limited: true,
+        reason: `Too many password reset requests for ${email}. Please wait ${minutesLeft} minute${minutesLeft === 1 ? '' : 's'} before trying again.`
+      };
+    }
+    if (emailRecord.attempts.length === 0) {
+      forgotPasswordAttempts.delete(emailKey);
+    }
   }
 
   return { limited: false };
 }
 
-function recordForgotPasswordAttempt(email, ip) {
+function recordForgotPasswordAttempt(email) {
   const now = Date.now();
   const emailKey = `email:${email}`;
-  const ipKey = `ip:${ip}`;
-
-  const recordAttempt = (key) => {
-    let record = forgotPasswordAttempts.get(key);
-    if (!record || record.lockoutUntil <= now) {
-      record = { attempts: [], lockoutUntil: 0 };
-    }
-
-    // Keep only attempts in the last 2 minutes
-    record.attempts = record.attempts.filter(t => now - t < 2 * 60 * 1000);
-    record.attempts.push(now);
-
-    // If 3 or more attempts within 2 minutes, lock out for 30 minutes
-    if (record.attempts.length >= 3) {
-      record.lockoutUntil = now + 30 * 60 * 1000;
-    }
-
-    forgotPasswordAttempts.set(key, record);
-  };
-
-  recordAttempt(emailKey);
-  recordAttempt(ipKey);
+  let record = forgotPasswordAttempts.get(emailKey);
+  if (!record) {
+    record = { attempts: [] };
+  }
+  record.attempts = record.attempts.filter(t => now - t < FORGOT_PASSWORD_WINDOW_MS);
+  record.attempts.push(now);
+  forgotPasswordAttempts.set(emailKey, record);
 }
 
 // Security: Validate required environment variables
@@ -242,8 +232,14 @@ app.set('trust proxy', 1);
 
 // Client IP extractor helper
 const getClientIp = (req) => {
+  const cfIp = req.headers['cf-connecting-ip'];
+  if (cfIp) return String(cfIp).split(',')[0].trim();
+  const vercelIp = req.headers['x-vercel-forwarded-for'];
+  if (vercelIp) return String(vercelIp).split(',')[0].trim();
+  const realIp = req.headers['x-real-ip'];
+  if (realIp) return String(realIp).split(',')[0].trim();
   const forwarded = req.headers['x-forwarded-for'];
-  if (forwarded) return forwarded.split(',')[0].trim();
+  if (forwarded) return String(forwarded).split(',')[0].trim();
   return req.ip || req.socket.remoteAddress || '127.0.0.1';
 };
 
@@ -844,12 +840,12 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
   }
 });
 
-// Forgot Password Endpoint
-app.post('/api/auth/forgot-password', otpLimiter, async (req, res) => {
+// Forgot Password Endpoint (rate-limited per email address, not globally per proxy IP)
+app.post('/api/auth/forgot-password', async (req, res) => {
   try {
     const { email, turnstileToken } = req.body;
 
-    const isHuman = await verifyTurnstileToken(turnstileToken, req.ip);
+    const isHuman = await verifyTurnstileToken(turnstileToken, getClientIp(req));
     if (!isHuman) {
       return res.status(400).json({ error: 'Security captcha verification failed. Please complete the captcha challenge.' });
     }
@@ -862,6 +858,12 @@ app.post('/api/auth/forgot-password', otpLimiter, async (req, res) => {
     if (!validateEmail(sanitizedEmail)) {
       return res.status(400).json({ error: 'Invalid email format' });
     }
+
+    const rateCheck = checkForgotPasswordRateLimit(sanitizedEmail);
+    if (rateCheck.limited) {
+      return res.status(429).json({ error: rateCheck.reason });
+    }
+    recordForgotPasswordAttempt(sanitizedEmail);
 
     const db = await getDb();
     const user = await db.get('SELECT id, email, full_name FROM users WHERE email = ?', sanitizedEmail);
@@ -942,6 +944,7 @@ async function handleResetPassword(req, res) {
 
     const passwordHash = await bcrypt.hash(passwordValue, 12);
     await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, record.user_id]);
+    await db.run('UPDATE users SET session_id = ? WHERE id = ?', [null, record.user_id]);
     await db.run('DELETE FROM password_resets WHERE token = ?', [token]);
 
     res.json({ ok: true, message: 'Password reset successfully! You can now log in.' });
@@ -1211,141 +1214,6 @@ app.post('/api/auth/change-password', authMiddleware, async (req, res) => {
   await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [newHash, req.user.id]);
   await db.run('UPDATE users SET session_id = ? WHERE id = ?', [null, req.user.id]);
   res.json({ ok: true });
-});
-
-// Secure Direct Password Reset via Mail Reset Link (Forgot Password Flow)
-app.post('/api/auth/forgot-password', async (req, res) => {
-  try {
-    const { email, turnstileToken } = req.body;
-
-    const isHuman = await verifyTurnstileToken(turnstileToken, req.ip);
-    if (!isHuman) {
-      return res.status(400).json({ error: 'Security verification failed. Please solve the captcha.' });
-    }
-
-    if (!email) {
-      return res.status(400).json({ error: 'Email is required' });
-    }
-
-    const sanitizedEmail = sanitizeInput(email).toLowerCase();
-
-    // Check rate limiting (max 3 requests per 2 mins, lock for 30 mins)
-    const rateCheck = checkForgotPasswordRateLimit(sanitizedEmail, req.ip);
-    if (rateCheck.limited) {
-      return res.status(429).json({ error: rateCheck.reason });
-    }
-
-    // Record the attempt
-    recordForgotPasswordAttempt(sanitizedEmail, req.ip);
-
-    const db = await getDb();
-
-    // Verify user exists
-    const userRow = await db.get('SELECT id FROM users WHERE email = ?', sanitizedEmail);
-    if (!userRow) {
-      return res.json({ ok: true, message: 'If the email exists, we will send a reset link.' });
-    }
-
-    // Generate unique crypto token
-    const token = crypto.randomBytes(32).toString('hex');
-    const expiresAt = Date.now() + 3600000; // 1 hour validity
-
-    // Store in password_resets
-    await db.run(
-      'INSERT OR REPLACE INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)',
-      [userRow.id, token, expiresAt]
-    );
-
-    // Construct frontend reset link
-    const base = 'https://diplomasenior.com';
-    const resetLink = `${base}/reset-password?token=${token}`;
-
-    // Send real email using configured transporter
-    const subject = '🔐 Password Reset Request - DiplomaSenior';
-    const text = `To reset your password, please click the following link: ${resetLink}. This link is valid for 1 hour.`;
-    const html = `
-      <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; rounded-corners: 8px;">
-        <div style="background: linear-gradient(135deg, #2563eb, #7c3aed); padding: 20px; text-align: center; border-radius: 8px 8px 0 0; color: white;">
-          <h1 style="margin: 0; font-size: 24px; font-weight: bold; letter-spacing: 0.5px;">DiplomaSenior</h1>
-          <p style="margin: 5px 0 0; font-size: 14px; opacity: 0.9;">Secure Account Recovery</p>
-        </div>
-        <div style="padding: 24px; background-color: #ffffff; color: #333333; line-height: 1.6;">
-          <p style="font-size: 16px; margin-top: 0;">Hello,</p>
-          <p style="font-size: 14px; color: #666666;">We received a request to reset your password for your DiplomaSenior account. Please click the button below to complete the action:</p>
-          <div style="margin: 28px 0; text-align: center;">
-            <a href="${resetLink}" style="display: inline-block; padding: 14px 28px; background: linear-gradient(135deg, #2563eb, #7c3aed); color: #ffffff; text-decoration: none; font-size: 15px; font-weight: bold; border-radius: 8px; box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2); transition: all 0.2s;">Reset Password Now</a>
-          </div>
-          <p style="font-size: 12px; color: #666666; word-break: break-all; text-align: center; margin: 15px 0 25px;">
-            Or copy and paste this link in your browser:<br />
-            <a href="${resetLink}" style="color: #2563eb; text-decoration: underline;">${resetLink}</a>
-          </p>
-          <p style="font-size: 12px; color: #ef4444; font-weight: bold; margin-bottom: 24px;">⚠️ This link will expire in 1 hour. If you did not request this, you can safely ignore this email.</p>
-          <hr style="border: 0; border-top: 1px solid #eeeeee; margin: 20px 0;" />
-          <p style="font-size: 11px; color: #888888; text-align: center; margin-bottom: 0;">DiplomaSenior Security Team</p>
-        </div>
-      </div>
-    `;
-
-    try {
-      await sendMail({ to: sanitizedEmail, subject, text, html });
-      res.json({ ok: true, message: 'If the email exists, we will send a reset link.' });
-    } catch (emailError) {
-      console.warn('[SANDBOX] SMTP forgot password failed, using local fallback:', emailError.message);
-      if (NODE_ENV !== 'production') {
-        return res.json({ ok: true, message: 'If the email exists, we will send a reset link. (sandbox mode)', resetLink });
-      }
-      throw emailError;
-    }
-  } catch (error) {
-    console.error('Forgot password error:', error);
-    res.status(500).json({ error: 'Failed to process password reset request. Please try again later.' });
-  }
-});
-
-// Perform actual password reset
-app.post('/api/auth/reset', async (req, res) => {
-  try {
-    const { token, password } = req.body;
-
-    if (!token || !password) {
-      return res.status(400).json({ error: 'Token and new password are required' });
-    }
-
-    if (password.length < 8) {
-      return res.status(400).json({ error: 'Password must be at least 8 characters long' });
-    }
-
-    const db = await getDb();
-
-    // Verify reset token
-    const resetRecord = await db.get(
-      'SELECT user_id, expires_at FROM password_resets WHERE token = ?',
-      token
-    );
-
-    if (!resetRecord) {
-      return res.status(400).json({ error: 'Invalid or expired password reset link' });
-    }
-
-    if (Date.now() > resetRecord.expires_at) {
-      // Clean up expired token
-      await db.run('DELETE FROM password_resets WHERE token = ?', token);
-      return res.status(400).json({ error: 'This password reset link has expired' });
-    }
-
-    // Hash and update the password
-    const passwordHash = await bcrypt.hash(password, 12);
-    await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, resetRecord.user_id]);
-    await db.run('UPDATE users SET session_id = ? WHERE id = ?', [null, resetRecord.user_id]);
-
-    // Clean up used token
-    await db.run('DELETE FROM password_resets WHERE token = ?', token);
-
-    res.json({ ok: true });
-  } catch (error) {
-    console.error('Password reset action error:', error);
-    res.status(500).json({ error: 'Server error updating password' });
-  }
 });
 
 // Payment endpoints deleted (using coin-aware endpoints below)
