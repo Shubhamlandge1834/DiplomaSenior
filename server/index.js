@@ -59,6 +59,9 @@ const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp-relay.brevo.com',
   port: parseInt(process.env.SMTP_PORT || '587'),
   secure: process.env.SMTP_SECURE === 'true', // true for 465, false for 587
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 15000,
   auth: {
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || ''
@@ -867,13 +870,15 @@ app.post('/api/auth/forgot-password', otpLimiter, async (req, res) => {
       const resetToken = crypto.randomBytes(32).toString('hex');
       const expiresAt = Date.now() + 60 * 60 * 1000; // 1 hour
 
-      await db.run('DELETE FROM password_resets WHERE email = ?', sanitizedEmail);
+      await db.run('DELETE FROM password_resets WHERE user_id = ?', [user.id]);
       await db.run(
-        'INSERT INTO password_resets (email, token, expires_at) VALUES (?, ?, ?)',
-        [sanitizedEmail, resetToken, expiresAt]
+        'INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)',
+        [user.id, resetToken, expiresAt]
       );
 
-      const resetUrl = `https://diplomasenior.com/reset-password?token=${resetToken}`;
+      const rawOrigin = (process.env.FRONTEND_URL || req.headers.origin || 'https://diplomasenior.com').trim().replace(/\/+$/, '');
+      const baseFrontendUrl = /^https?:\/\//i.test(rawOrigin) ? rawOrigin : 'https://diplomasenior.com';
+      const resetUrl = `${baseFrontendUrl}/reset-password?token=${resetToken}`;
       const subject = '🔑 Password Reset Request - DiplomaSenior';
       const text = `Reset your password by opening this link: ${resetUrl}`;
       const html = `
@@ -908,42 +913,46 @@ app.post('/api/auth/forgot-password', otpLimiter, async (req, res) => {
   }
 });
 
-// Reset Password Endpoint
-app.post('/api/auth/reset-password', authLimiter, async (req, res) => {
+// Reset Password Endpoint (shared handler for /api/auth/reset-password and /api/auth/reset)
+async function handleResetPassword(req, res) {
   try {
-    const { token, newPassword } = req.body;
-    if (!token || !newPassword) {
+    const token = req.body?.token;
+    const passwordValue = req.body?.newPassword || req.body?.password;
+    if (!token || !passwordValue) {
       return res.status(400).json({ error: 'Token and new password are required' });
     }
 
-    if (!validatePassword(newPassword)) {
+    if (!validatePassword(passwordValue)) {
       return res.status(400).json({
-        error: 'Password must be 8-128 characters with uppercase, lowercase, number, and special character'
+        error: 'Password must be 8-128 characters with uppercase, lowercase, number, and special character (@$!%*?&)'
       });
     }
 
     const db = await getDb();
-    const record = await db.get('SELECT email, expires_at FROM password_resets WHERE token = ?', token);
+    const record = await db.get('SELECT user_id, expires_at FROM password_resets WHERE token = ?', [token]);
 
     if (!record) {
       return res.status(400).json({ error: 'Invalid or expired password reset token' });
     }
 
     if (Date.now() > record.expires_at) {
-      await db.run('DELETE FROM password_resets WHERE token = ?', token);
+      await db.run('DELETE FROM password_resets WHERE token = ?', [token]);
       return res.status(400).json({ error: 'Reset link has expired. Please request a new one.' });
     }
 
-    const passwordHash = await bcrypt.hash(newPassword, 12);
-    await db.run('UPDATE users SET password_hash = ? WHERE email = ?', [passwordHash, record.email]);
-    await db.run('DELETE FROM password_resets WHERE token = ?', token);
+    const passwordHash = await bcrypt.hash(passwordValue, 12);
+    await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, record.user_id]);
+    await db.run('DELETE FROM password_resets WHERE token = ?', [token]);
 
     res.json({ ok: true, message: 'Password reset successfully! You can now log in.' });
   } catch (error) {
     console.error('Reset password error:', error);
     res.status(500).json({ error: 'Failed to reset password. Please try again later.' });
   }
-});
+}
+
+app.post('/api/auth/reset-password', authLimiter, handleResetPassword);
+app.post('/api/auth/reset', authLimiter, handleResetPassword);
 
 app.post('/api/auth/verify-admin-otp', authLimiter, async (req, res) => {
   try {
