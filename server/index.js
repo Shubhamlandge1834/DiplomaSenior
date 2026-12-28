@@ -1945,7 +1945,7 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
+            'Authorization': `Bearer ${(process.env.API_TOKEN || '12345678').trim()}`
           },
           signal: controller.signal,
           body: JSON.stringify({
@@ -1960,6 +1960,11 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
 
     try {
       response = await callAiRag(aiBaseUrl);
+      if (!response.ok && aiBaseUrl !== DEFAULT_AI_BACKEND_URL) {
+        console.warn(`[AI BACKEND FALLBACK] Primary RAG at ${aiBaseUrl} returned ${response.status}. Retrying with ${DEFAULT_AI_BACKEND_URL}...`);
+        aiBaseUrl = DEFAULT_AI_BACKEND_URL;
+        response = await callAiRag(aiBaseUrl);
+      }
     } catch (primaryErr) {
       if (aiBaseUrl !== DEFAULT_AI_BACKEND_URL) {
         console.warn(`[AI BACKEND FALLBACK] Primary RAG at ${aiBaseUrl} failed (${primaryErr.message}). Connecting to ${DEFAULT_AI_BACKEND_URL}...`);
@@ -1970,10 +1975,21 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
       }
     }
 
+    if (response.status === 502 || response.status === 503 || response.status === 504) {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      response = await callAiRag(aiBaseUrl);
+    }
+
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`AI RAG service error response (${response.status} from ${aiBaseUrl}):`, errorText);
-      throw new Error(`AI RAG service returned status ${response.status}`);
+      if (response.status === 401 || response.status === 403) {
+        return res.status(502).json({ error: 'AI service authentication failed (API_TOKEN mismatch between Render and Hugging Face Space).' });
+      }
+      if (response.status === 502 || response.status === 503 || response.status === 504) {
+        return res.status(503).json({ error: 'AI service is waking up or temporarily unavailable. Please try again in a few seconds.' });
+      }
+      return res.status(502).json({ error: `AI RAG service returned HTTP ${response.status}` });
     }
 
     const data = await response.json();
