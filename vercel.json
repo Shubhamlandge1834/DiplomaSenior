@@ -2,7 +2,7 @@
     "rewrites": [
         {
             "source": "/api/ai/:path*",
-            "destination": "https://puneri-diplomasenior.hf.space/:path*"
+            "destination": "https://puneri-diplomasenior-ai.hf.space/:path*"
         },
         {
             "source": "/api/:path*",

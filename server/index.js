@@ -31,6 +31,29 @@ const PORT = process.env.SERVER_PORT || 4002;
 const JWT_SECRET = process.env.JWT_SECRET || 'diploma_senior_secret_key_2026_fallback_secure';
 const COOKIE_NAME = 'auth_token';
 const NODE_ENV = process.env.NODE_ENV || 'development';
+const DEFAULT_AI_BACKEND_URL = 'https://puneri-diplomasenior-ai.hf.space';
+
+function getAiBackendUrl() {
+  return (process.env.AI_BACKEND_URL || DEFAULT_AI_BACKEND_URL).replace(/\/+$/, '');
+}
+
+function getAuthCookieOptions(req) {
+  const isProd = NODE_ENV === 'production';
+  const crossSite = process.env.CROSS_SITE_COOKIES === 'true';
+  const opts = {
+    httpOnly: true,
+    sameSite: crossSite ? 'none' : 'lax',
+    secure: isProd || crossSite,
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    path: '/'
+  };
+  const cookieDomain = (process.env.COOKIE_DOMAIN || '').trim();
+  const reqHost = (req?.hostname || '').toLowerCase();
+  if (isProd && cookieDomain && reqHost && (reqHost === cookieDomain.replace(/^\./, '') || reqHost.endsWith(cookieDomain))) {
+    opts.domain = cookieDomain;
+  }
+  return opts;
+}
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp-relay.brevo.com',
@@ -257,19 +280,26 @@ const otpLimiter = rateLimit({
 app.use(limiter);
 
 // CORS configuration
+const extraOrigins = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
+
 const allowedOrigins = NODE_ENV === 'production'
-  ? [process.env.FRONTEND_URL, 'https://diplomasenior.com', 'https://www.diplomasenior.com']
-  : ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:4173'];
+  ? [process.env.FRONTEND_URL, 'https://diplomasenior.com', 'https://www.diplomasenior.com', ...extraOrigins].filter(Boolean)
+  : ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:4173', ...extraOrigins];
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, etc.)
+    // Allow requests with no origin (mobile apps, same-origin server rewrites, etc.)
     if (!origin) return callback(null, true);
 
     const lowerOrigin = origin.toLowerCase();
     const isAllowed = allowedOrigins.includes(origin) ||
       lowerOrigin.includes('localhost') ||
-      lowerOrigin.includes('diplomasenior');
+      lowerOrigin.includes('diplomasenior') ||
+      lowerOrigin.includes('diploma-cutoff-site') ||
+      lowerOrigin.endsWith('.vercel.app');
 
     if (isAllowed) {
       callback(null, true);
@@ -692,13 +722,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
     const token = signToken(user);
 
     // Secure cookie settings
-    res.cookie(COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: NODE_ENV === 'production',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      path: '/'
-    });
+    res.cookie(COOKIE_NAME, token, getAuthCookieOptions(req));
 
     res.json({ user, token });
   } catch (error) {
@@ -808,13 +832,7 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
     const token = signToken(user);
 
     // Secure cookie settings
-    res.cookie(COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: NODE_ENV === 'production',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      path: '/'
-    });
+    res.cookie(COOKIE_NAME, token, getAuthCookieOptions(req));
 
     res.json({ user, token });
   } catch (error) {
@@ -993,16 +1011,9 @@ app.post('/api/auth/verify-admin-otp', authLimiter, async (req, res) => {
     const token = signToken(user);
 
     // Secure cookie settings
-    res.cookie(COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'strict',
-      secure: NODE_ENV === 'production',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      path: '/',
-      domain: NODE_ENV === 'production' ? process.env.COOKIE_DOMAIN : undefined
-    });
+    res.cookie(COOKIE_NAME, token, getAuthCookieOptions(req));
 
-    res.json({ user });
+    res.json({ user, token });
   } catch (error) {
     console.error('Verify admin OTP error:', error);
     res.status(500).json({ error: 'Server error during OTP verification' });
@@ -1030,13 +1041,9 @@ app.post('/api/auth/logout', async (req, res) => {
     console.error('Logout session invalidation error:', err);
   }
 
-  res.clearCookie(COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: 'strict',
-    secure: NODE_ENV === 'production',
-    path: '/',
-    domain: NODE_ENV === 'production' ? process.env.COOKIE_DOMAIN : undefined
-  });
+  const clearOpts = getAuthCookieOptions(req);
+  delete clearOpts.maxAge;
+  res.clearCookie(COOKIE_NAME, clearOpts);
   res.json({ ok: true });
 });
 
@@ -1385,7 +1392,7 @@ app.get('/api/coins/transactions', authMiddleware, async (req, res) => {
 
 app.get('/api/admin/files', authMiddleware, adminMiddleware, async (req, res) => {
   try {
-    const response = await fetch('http://localhost:8000/api/files', {
+    const response = await fetch(`${getAiBackendUrl()}/api/files`, {
       headers: {
         'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
       }
@@ -1401,7 +1408,7 @@ app.get('/api/admin/files', authMiddleware, adminMiddleware, async (req, res) =>
 
 app.post('/api/admin/add-text', authMiddleware, adminMiddleware, async (req, res) => {
   try {
-    const response = await fetch('http://localhost:8000/api/add-text', {
+    const response = await fetch(`${getAiBackendUrl()}/api/add-text`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1419,7 +1426,7 @@ app.post('/api/admin/add-text', authMiddleware, adminMiddleware, async (req, res
 
 app.delete('/api/admin/files/:filename', authMiddleware, adminMiddleware, async (req, res) => {
   try {
-    const response = await fetch(`http://localhost:8000/api/files/${req.params.filename}`, {
+    const response = await fetch(`${getAiBackendUrl()}/api/files/${req.params.filename}`, {
       method: 'DELETE',
       headers: {
         'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
@@ -1435,7 +1442,7 @@ app.delete('/api/admin/files/:filename', authMiddleware, adminMiddleware, async 
 
 app.post('/api/admin/train', authMiddleware, adminMiddleware, async (req, res) => {
   try {
-    const response = await fetch('http://localhost:8000/api/train', {
+    const response = await fetch(`${getAiBackendUrl()}/api/train`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
@@ -1454,7 +1461,7 @@ app.post('/api/admin/upload', authMiddleware, adminMiddleware, async (req, res) 
   try {
     // Note: This requires Node 18+ native fetch or similar that supports stream body
     // We pass the req stream directly to preserve multipart/form-data
-    const response = await fetch('http://localhost:8000/api/upload', {
+    const response = await fetch(`${getAiBackendUrl()}/api/upload`, {
       method: 'POST',
       headers: {
         'Content-Type': req.headers['content-type'],
@@ -1927,36 +1934,37 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
     }
 
     // 2. Call Python AI RAG backend service (Primary with automatic live Hugging Face fallback)
-    let aiBaseUrl = process.env.AI_BACKEND_URL || 'https://puneri-diplomasenior.hf.space';
+    let aiBaseUrl = getAiBackendUrl();
     let response;
 
-    try {
-      response = await fetch(`${aiBaseUrl}/main`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
-        },
-        body: JSON.stringify({
-          query: message,
-          chat_history: history || []
-        })
-      });
-    } catch (primaryErr) {
-      if (aiBaseUrl !== 'https://puneri-diplomasenior.hf.space') {
-        console.warn(`[AI BACKEND FALLBACK] Primary RAG at ${aiBaseUrl} offline. Connecting to live HuggingFace space...`);
-        aiBaseUrl = 'https://puneri-diplomasenior.hf.space';
-        response = await fetch(`${aiBaseUrl}/main`, {
+    const callAiRag = async (baseUrl) => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 55000);
+      try {
+        return await fetch(`${baseUrl}/main`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${process.env.API_TOKEN || '12345678'}`
           },
+          signal: controller.signal,
           body: JSON.stringify({
             query: message,
             chat_history: history || []
           })
         });
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    };
+
+    try {
+      response = await callAiRag(aiBaseUrl);
+    } catch (primaryErr) {
+      if (aiBaseUrl !== DEFAULT_AI_BACKEND_URL) {
+        console.warn(`[AI BACKEND FALLBACK] Primary RAG at ${aiBaseUrl} failed (${primaryErr.message}). Connecting to ${DEFAULT_AI_BACKEND_URL}...`);
+        aiBaseUrl = DEFAULT_AI_BACKEND_URL;
+        response = await callAiRag(aiBaseUrl);
       } else {
         throw primaryErr;
       }
@@ -1964,7 +1972,7 @@ app.post('/api/chat', authMiddleware, async (req, res) => {
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('AI RAG service error response:', errorText);
+      console.error(`AI RAG service error response (${response.status} from ${aiBaseUrl}):`, errorText);
       throw new Error(`AI RAG service returned status ${response.status}`);
     }
 

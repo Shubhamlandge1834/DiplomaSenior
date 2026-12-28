@@ -52,6 +52,9 @@ class FirestoreAdapter {
       if (cleanSqlLower.includes('from daily_chat_counts')) {
         const coll = this.fs.collection('daily_chat_counts');
         if (cleanSqlLower.includes('where user_id = ? and date = ?')) {
+          const docId = `${params[0]}_${params[1]}`;
+          const doc = await coll.doc(docId).get();
+          if (doc.exists) return { id: doc.id, ...doc.data() };
           const snap = await coll
             .where('user_id', '==', String(params[0]))
             .where('date', '==', String(params[1]))
@@ -129,7 +132,11 @@ class FirestoreAdapter {
         if (cleanSqlLower.includes('where id = ?')) {
           const doc = await coll.doc(String(params[0])).get();
           if (!doc.exists) return null;
-          return { id: doc.id, ...doc.data() };
+          const data = doc.data();
+          if (params.length > 1 && String(data.user_id) !== String(params[1])) {
+            return null;
+          }
+          return { id: doc.id, ...data };
         }
       }
 
@@ -367,6 +374,14 @@ class FirestoreAdapter {
       }
 
       if (cleanSqlLower.startsWith('update')) {
+        if (cleanSqlLower.includes('chat_sessions')) {
+          const sessionId = String(params[params.length - 1]);
+          await this.fs.collection('chat_sessions').doc(sessionId).set({
+            updated_at: new Date().toISOString()
+          }, { merge: true });
+          return { changes: 1 };
+        }
+
         if (cleanSqlLower.includes('daily_chat_counts')) {
           if (cleanSqlLower.includes('set count = ?')) {
             const countVal = params[0];

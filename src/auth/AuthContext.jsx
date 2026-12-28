@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { getApiUrl } from '../config/api';
 
 const AuthContext = createContext({ user: null, loading: true, login: async () => { }, logout: async () => { }, refresh: async () => { } });
 
@@ -15,7 +16,7 @@ export function AuthProvider({ children }) {
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
     try {
-      const res = await fetch('/api/auth/me', { credentials: 'include', headers, signal: controller.signal });
+      const res = await fetch(getApiUrl('/api/auth/me'), { credentials: 'include', headers, signal: controller.signal });
       if (!res.ok) { setUser(null); return; }
       const data = await res.json().catch(() => ({}));
       setUser(data.user || null);
@@ -32,6 +33,8 @@ export function AuthProvider({ children }) {
     const originalFetch = window.fetch;
     window.fetch = async (resource, config = {}) => {
       try {
+        const isApiCall = typeof resource === 'string' && resource.startsWith('/api/') && !resource.startsWith('/api/ai/');
+        const targetResource = isApiCall ? getApiUrl(resource) : resource;
         const token = localStorage.getItem('token');
         if (token) {
           config.headers = {
@@ -39,7 +42,10 @@ export function AuthProvider({ children }) {
             'Authorization': `Bearer ${token}`
           };
         }
-        const response = await originalFetch(resource, config);
+        if (isApiCall && !config.credentials) {
+          config.credentials = 'include';
+        }
+        const response = await originalFetch(targetResource, config);
         if (response.status === 401) {
           const clone = response.clone();
           try {
@@ -48,7 +54,7 @@ export function AuthProvider({ children }) {
               localStorage.removeItem('token');
               setUser(null);
               // Call the logout endpoint to clear the cookie from the browser
-              originalFetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+              originalFetch(getApiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' }).catch(() => {});
               setShowMultipleLoginModal(true);
             }
           } catch (e) {
